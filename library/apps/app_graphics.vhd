@@ -121,17 +121,16 @@ architecture mix of app_graphics is
 
 	type latencies is record
 		ddro    : natural;
-		dmaio   : natural;
 		sodata  : natural;
 		adapter : natural;
 	end record;
 
 	type latencies_vector is array (natural range <>) of latencies;
 	constant latencies_tab : latencies_vector := (
-		0 => (ddro => 2, dmaio => 3, sodata => 1, adapter => 1),  -- ULX3S BOARD
-		1 => (ddro => 3, dmaio => 2, sodata => 0, adapter => 0),  -- NUHS3ADSP BOARD 200 MHz
-		2 => (ddro => 3, dmaio => 3, sodata => 3, adapter => 3),  -- ULX4M BOARD
-		3 => (ddro => 3, dmaio => 2, sodata => 1, adapter => 1)); -- NUHS3ADSP BOARD 166 MHz
+		0 => (ddro => 2, sodata => 1, adapter => 1),  -- ULX3S BOARD
+		1 => (ddro => 3, sodata => 0, adapter => 0),  -- NUHS3ADSP BOARD 200 MHz
+		2 => (ddro => 3, sodata => 3, adapter => 3),  -- ULX4M BOARD
+		3 => (ddro => 3, sodata => 1, adapter => 1)); -- NUHS3ADSP BOARD 166 MHz
 
 	constant coln_bits    : natural := coln_size-(unsigned_num_bits(gear)-1);
 	constant byte_size    : natural := ctlrphy_dqo'length/ctlrphy_dmo'length;
