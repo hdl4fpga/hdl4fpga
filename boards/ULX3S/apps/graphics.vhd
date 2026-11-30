@@ -372,17 +372,17 @@ begin
 		fifo_size    => mem_size)
 
 	port map (
-		-- tp => tp,
-		sin_clk      => sio_clk,
-		sin_frm      => so_frm,
-		sin_irdy     => so_irdy,
-		sin_trdy     => so_trdy,
-		sin_data     => so_data,
-		sout_clk     => sio_clk,
-		sout_frm     => si_frm,
-		sout_irdy    => si_irdy,
-		sout_trdy    => si_trdy,
-		sout_data    => si_data,
+--		tp => tp,
+		si_clk      => sio_clk,
+		si_frm      => so_frm,
+		si_irdy     => so_irdy,
+		si_trdy     => so_trdy,
+		si_data     => so_data,
+		so_clk     => sio_clk,
+		so_frm     => si_frm,
+		so_irdy    => si_irdy,
+		so_trdy    => si_trdy,
+		so_data    => si_data,
 
 		video_clk    => video_clk,
 		video_shift_clk => video_shift_clk,

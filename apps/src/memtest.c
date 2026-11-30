@@ -63,7 +63,7 @@ void arith_init ()
 
 void arith_fill (char *buffer, int length)
 {
-	typedef char word;
+	typedef short word;
 	for (int i = 0; i < length; i += sizeof(word)) {
 		memcpy(buffer+i, &seq, sizeof(seq));
 		*(word *)&seq += 1;
@@ -208,22 +208,23 @@ int main (int argc, char *argv[])
 		init_usb (vendor, product, endp);
 	}
 
+	int  length;
 #define LSR
 #ifdef LSR
 	seq_init = lfsr_init;
 	seq_fill = lfsr_fill;
+	length  = 1*1024;
 #else
 	seq_init = arith_init;
 	seq_fill = arith_fill;
+	length  = 1*256;
 #endif
 
 	char wr_buffer[8*1024];
 	char rd_buffer[8*1024];
 	int  address;
-	int  length;
 
 	seq_init();
-	length  = 1*1024;
 	// length  = 1*96;
 	// length  = 1*32;
 	// length  = 1*48;

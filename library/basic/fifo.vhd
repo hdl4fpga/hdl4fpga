@@ -80,14 +80,16 @@ begin
 		variable cntr : unsigned(wr_gptr'range) := (others => '0');
 		variable cmp  : unsigned(wr_gptr'range) := (others => '0');
 		variable gcmp : std_logic_vector(wr_gptr'range) := (others => '0');
+		variable gptr : std_logic_vector(rd_gptr'range) := (others => '0');
 	begin
 		if rising_edge(dst_clk) then
 			wr_gcmp <= gcmp; 
+			gptr := rd_gptr;
 		end if;
 		if rising_edge(src_clk) then
 			case mode is
 			when flush =>
-				cntr := gray2bin(rd_gptr);
+				cntr := gray2bin(gptr);
 				if src_irdy='1' then
 					cntr := cntr + 1;
 				end if;

@@ -41,16 +41,16 @@ entity app_graphics is
 		burst_length : natural := 0;
 		dvid_fifo    : boolean := false);
 	port (
-		sin_clk       : in  std_logic;
-		sin_frm       : in  std_logic;
-		sin_irdy      : in  std_logic := '1';
-		sin_trdy      : out std_logic := '1';
-		sin_data      : in  std_logic_vector;
-		sout_clk      : in  std_logic;
-		sout_frm      : out std_logic;
-		sout_irdy     : out std_logic;
-		sout_trdy     : in  std_logic;
-		sout_data     : out std_logic_vector;
+		si_clk       : in  std_logic;
+		si_frm       : in  std_logic;
+		si_irdy      : in  std_logic := '1';
+		si_trdy      : buffer std_logic := '1';
+		si_data      : in  std_logic_vector;
+		so_clk       : in  std_logic;
+		so_frm       : buffer std_logic;
+		so_irdy      : buffer std_logic;
+		so_trdy      : in  std_logic;
+		so_data      : buffer std_logic_vector;
 
 		video_clk     : in  std_logic := '0';
 		video_shift_clk :  in std_logic := '-';
@@ -187,6 +187,11 @@ architecture mix of app_graphics is
 
 begin
 
+	si_trdy <= si_irdy;
+	tp(1) <= so_frm or si_frm;
+	tp(2) <= (so_irdy and so_trdy) or (si_irdy and si_trdy);
+	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else si_data;
+
 	sio_b : block
 
 		constant rid_ack     : string := "0x01";
@@ -215,10 +220,10 @@ begin
 
 		signal txrgtr0_irdy  : std_logic;
 		signal txrgtr0_trdy  : std_logic;
-		signal txrgtr0_data  : std_logic_vector(sout_data'range);
+		signal txrgtr0_data  : std_logic_vector(so_data'range);
 
-		signal sout_req      : std_logic := '0';
-		signal sout_rdy      : std_logic := '0';
+		signal so_req        : std_logic := '0';
+		signal so_rdy        : std_logic := '0';
 
 
 		signal dmaio_irdy    : std_logic;
@@ -229,10 +234,10 @@ begin
 
 		siosin_e : entity hdl4fpga.sio_sin
 		port map (
-			clk       => sin_clk,
-			frm       => sin_frm,
-			irdy      => sin_irdy,
-			data      => sin_data,
+			clk       => si_clk,
+			frm       => si_frm,
+			irdy      => si_irdy,
+			data      => si_data,
 			rid_act   => rid_act,
 			len_act   => length_act,
 			pyl_act   => pyl_act,
@@ -243,11 +248,11 @@ begin
 		generic map (
 			rids       => rids)
 		port map (
-			clk        => sin_clk,
+			clk        => si_clk,
 			frm        => rgtr_frm,
 			irdy       => rgtr_irdy,
 			trdy       => rgtr_trdy,
-			data       => sin_data,
+			data       => si_data,
 			rid_act    => rid_act,
 			pyl_act    => pyl_act,
 			pyl_frms   => pyl_frms,
@@ -277,25 +282,25 @@ begin
 			signal mode0    : std_logic;
 		begin
 			
-			process (sin_frm, sin_irdy, sin_clk)
+			process (si_frm, si_irdy, si_clk)
 				type states is (s_flush, s_commit);
 				variable state : states;
 			begin
-				if rising_edge(sin_clk) then
+				if rising_edge(si_clk) then
 					case state is
 					when s_flush =>
-						if (sin_frm or sin_irdy)='1' then
+						if (si_frm or si_irdy)='1' then
 							state := s_commit;
 						end if;
 					when s_commit =>
-						if (sin_frm or sin_irdy)='0' then
+						if (si_frm or si_irdy)='0' then
 							state := s_flush;
 						end if;
 					end case;
 				end if;
 				case state is
 				when s_flush =>
-					mode0 <= not (sin_frm or sin_irdy);
+					mode0 <= not (si_frm or si_irdy);
 				when s_commit =>
 					mode0 <= '1';
 				end case;
@@ -305,27 +310,27 @@ begin
 				signal dst_trdy : std_logic;
 			begin
 
-				process (sin_frm, sin_irdy, pyl0_frm, pyl0_irdy, sin_clk)
+				process (si_frm, si_irdy, pyl0_frm, pyl0_irdy, si_clk)
 					type states is (s_pyl0, s_others);
 					variable state : states;
 				begin
-					if rising_edge(sin_clk) then
+					if rising_edge(si_clk) then
 						case state is
 						when s_pyl0 =>
-							if sin_frm='0' then
+							if si_frm='0' then
 								state := s_pyl0;
 							elsif (pyl0_frm or pyl0_irdy)='1' then
 								state := s_others;
 							end if;
 						when s_others =>
-							if sin_frm='0' then
+							if si_frm='0' then
 								state := s_pyl0;
 							end if;
 						end case;
 					end if;
 					if state=s_pyl0 then
-						frm  <= sin_frm;
-						irdy <= sin_irdy;
+						frm  <= si_frm;
+						irdy <= si_irdy;
 					else
 						frm  <= pyl0_frm;
 						irdy <= pyl0_irdy;
@@ -334,7 +339,7 @@ begin
 
 				fifo_e : entity hdl4fpga.fifo
 				generic map (
-					max_depth => (8*64)/sin_data'length,
+					max_depth => (8*64)/si_data'length,
 					latency   => 0,
 					check_sov => false,
 					check_dov => true)
@@ -342,11 +347,11 @@ begin
 					mode(0)  => mode0,
 					mode(1)  => '0',
 
-					src_clk  => sin_clk,
+					src_clk  => si_clk,
 					src_irdy => irdy,
-					src_data => sin_data,
+					src_data => si_data,
 
-					dst_clk  => sout_clk,
+					dst_clk  => so_clk,
 					dst_irdy => txrgtr0_irdy,
 					dst_trdy => txrgtr0_trdy,
 					dst_data => txrgtr0_data);
@@ -356,24 +361,23 @@ begin
 			ack_frm <= pyl_frms(1); -- or pyl_irdys(1);
 			ack_e : entity hdl4fpga.serlzr
 			port map (
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_frm  => ack_frm,
 				src_irdy => ack_irdy,
-				src_data => sin_data,
-				dst_clk  => sin_clk,
+				src_data => si_data,
+				dst_clk  => si_clk,
 				dst_irdy => ack_trdy,
 				dst_trdy => ack_trdy,
 				dst_data => ack_rgtr);
 
---			tp(1 to 8) <= ack_rgtr;
 			addr_frm <= pyl_frms(2) or pyl_irdys(2);
 			addr_e : entity hdl4fpga.serlzr
 			port map (
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_frm  => addr_frm,
 				src_irdy => addr_irdy,
-				src_data => sin_data,
-				dst_clk  => sin_clk,
+				src_data => si_data,
+				dst_clk  => si_clk,
 				dst_irdy => dmaio_irdy,
 				dst_data => addr_rgtr);
 			dmaio_addr <= std_logic_vector(shift_right(unsigned('0' & addr_rgtr(1 to addr_rgtr'right)), word_bits));
@@ -382,32 +386,24 @@ begin
 			length_frm <= pyl_frms(3) or pyl_irdys(3);
 			length_e : entity hdl4fpga.serlzr
 			port map (
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_frm  => length_frm,
 				src_irdy => length_irdy,
-				src_data => sin_data,
+				src_data => si_data,
 				dst_data => length_rgtr);
 
 			dmaio_len <= std_logic_vector(resize(shift_right(unsigned(length_rgtr), blword_bits), dmaio_len'length));
 			datain_e : entity hdl4fpga.serlzr
 			port map (
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_frm  => data_frm,
 				src_irdy => data_irdy,
-				src_data => sin_data,
-				dst_clk  => sin_clk,
+				src_data => si_data,
+				dst_clk  => si_clk,
 				dst_frm  => fifo_frm,
 				dst_irdy => fifo_irdy,
 				dst_trdy => fifo_trdy,
 				dst_data => data_rgtr);
-
---			tp(1) <= data_frm;
---			tp(2) <= data_irdy;
---			tp(3 to 3+8-1) <= sin_data;
-
---			tp(1) <= data_frm;
---			tp(2) <= fifo_irdy and fifo_trdy;
---			tp(3 to 3+8-1) <= reverse(data_rgtr(16-1 downto 8));
 
 			data_e : entity hdl4fpga.fifo
 			generic map (
@@ -419,7 +415,7 @@ begin
 				mode(0)  => mode0,
 				mode(1)  => '0',
 
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_irdy => fifo_irdy,
 				src_trdy => fifo_trdy,
 				src_data => data_rgtr,
@@ -430,10 +426,10 @@ begin
 
 			baddr_e : entity hdl4fpga.serlzr
 			port map (
-				src_clk  => sin_clk,
+				src_clk  => si_clk,
 				src_frm  => '-',
 				src_irdy => '-',
-				src_data => sin_data,
+				src_data => si_data,
 				dst_data => baddr_rgtr);
 		end block;
 
@@ -441,7 +437,7 @@ begin
 
 		sio_dmahdsk_e : entity hdl4fpga.sio_dmahdsk
 		port map (
-			dmacfg_clk  => sin_clk,
+			dmacfg_clk  => si_clk,
 			ctlr_inirdy => ctlr_inirdy,
 			dmaio_irdy  => dmaio_irdy,
 			dmaio_trdy  => open,
@@ -470,24 +466,24 @@ begin
 			signal r1src_trdy     : std_logic;
 			signal txrgtr1_irdy   : std_logic;
 			signal txrgtr1_trdy   : std_logic;
-			signal txrgtr1_data   : std_logic_vector(sout_data'range);
+			signal txrgtr1_data   : std_logic_vector(so_data'range);
 			signal sodata_irdy    : std_logic;
 			signal sodata_trdy    : std_logic;
-			signal sodata_data    : std_logic_vector(sout_data'range);
+			signal sodata_data    : std_logic_vector(so_data'range);
 
 			signal payload_length : unsigned(trans_length'range);
 			signal data_length    : unsigned(trans_length'range);
 			signal header_length  : unsigned(trans_length'range);
-			constant status_size  : unsigned := to_unsigned(dmaio_data'length/sout_data'length, trans_length'length);
+			constant status_size  : unsigned := to_unsigned(dmaio_data'length/so_data'length, trans_length'length);
 
 			signal xxx_xxx : std_logic;
-			signal xxx_data : std_logic_vector(sout_data'range);
+			signal xxx_data : std_logic_vector(so_data'range);
 		begin
 
-			process (sout_clk)
+			process (so_clk)
 				variable value : unsigned(payload_length'range);
 			begin
-				if rising_edge(sout_clk) then
+				if rising_edge(so_clk) then
 					value := to_unsigned(1, value'length);
 					value := shift_left(value, unsigned_num_bits(2**blword_bits*byte_size/sodata_data'length-1))-1;
 					value := value or resize(unsigned(length_rgtr), value'length);
@@ -522,9 +518,9 @@ begin
 				xxx_decode_i : entity hdl4fpga.frame_decode
 				generic map (
 					frame => xxx_frame,
-					size  => sout_data'length)
+					size  => so_data'length)
 				port map (
-					clk   => sout_clk,
+					clk   => so_clk,
 					frm   => xxx_frm,
 					irdy  => xxx_irdy,
 					trdy  => open,
@@ -533,10 +529,10 @@ begin
 					irdys => xxx_irdys,
 					trdys => xxx_trdys);
 
-				process (sout_clk)
+				process (so_clk)
 					variable shr : unsigned(0 to 16-1);
 				begin
-					if rising_edge(sout_clk) then
+					if rising_edge(so_clk) then
 						if (xxx_irdys(1) and xxx_trdys(1))='1' then
 							shr := shift_left(shr, xxx_data'length);
 						elsif (txrgtr0_req xor txrgtr0_rdy)='0' then
@@ -545,27 +541,27 @@ begin
 						xxx_data <= std_logic_vector(shr(0 to xxx_data'length-1));
 					end if;
 				end process;
-				xxx_trdys <= (others => sout_trdy);
+				xxx_trdys <= (others => so_trdy);
 			end block;
 
-			sout_req_p : process (ctlr_clk)
+			so_req_p : process (ctlr_clk)
 			begin
 				if rising_edge(ctlr_clk) then
 					if (dmaio_rdy xor dmaio_req)='1' then
-						sout_req <= not sout_rdy;
+						so_req <= not so_rdy;
 					end if;
 				end if;
 			end process;
 
-			sout_rdy_p : process (sout_clk)
+			so_rdy_p : process (so_clk)
 				type states is (s_idle, s_rgtr0, s_rgtr1, s_data);
 				variable state : states;
 			begin
-				if rising_edge(sout_clk) then
-					if (sout_rdy xor sout_req)='1' then
+				if rising_edge(so_clk) then
+					if (so_rdy xor so_req)='1' then
 						case state is
 						when s_idle =>
-							if (sout_rdy xor sout_req)='1' then
+							if (so_rdy xor so_req)='1' then
 								if (dmaio_req xor dmaio_rdy)='0' then
 									txrgtr0_req <= not txrgtr0_rdy;
 									txrgtr1_req <= not txrgtr1_rdy;
@@ -584,13 +580,13 @@ begin
 									pack_req <= not pack_rdy;
 									state := s_data;
 								else
-									sout_rdy <= sout_req;
+									so_rdy <= so_req;
 									state := s_idle;
 								end if;
 							end if;
 						when s_data =>
 							if (pack_req xor pack_rdy)='0' then
-								sout_rdy <= sout_req;
+								so_rdy <= so_req;
 								state := s_idle;
 							end if;
 						end case;
@@ -602,7 +598,7 @@ begin
 				end if;
 			end process;
 
-			txrgtr0_trdy <= sout_trdy when (txrgtr0_rdy xor txrgtr0_req)='1' else '0';
+			txrgtr0_trdy <= so_trdy when (txrgtr0_rdy xor txrgtr0_req)='1' else '0';
 
 			rgtr1_b : block
 				signal src_frm  : std_logic;
@@ -616,15 +612,15 @@ begin
 				src_irdy <= txrgtr1_rdy xor txrgtr1_req;
 				txrgtr1_trdy <= 
 					'0'       when (txrgtr0_rdy xor txrgtr0_req)='1' else
-					sout_trdy when (txrgtr1_rdy xor txrgtr1_req)='1' else
+					so_trdy when (txrgtr1_rdy xor txrgtr1_req)='1' else
 					'0';
 				serlzr_e : entity hdl4fpga.serlzr
 				port map (
-					src_clk  => sout_clk,
+					src_clk  => so_clk,
 					src_irdy => src_irdy,
 					src_trdy => r1src_trdy,
 					src_data => dmaio_data,
-					dst_clk  => sout_clk,
+					dst_clk  => so_clk,
 					dst_irdy => txrgtr1_irdy,
 					dst_trdy => txrgtr1_trdy,
 					dst_data => txrgtr1_data);
@@ -641,7 +637,7 @@ begin
 				signal pack_frm    : std_logic;
 				signal pack_irdy   : std_logic;
 				signal pack_trdy   : std_logic;
-				signal pack_data   : std_logic_vector(sout_data'range);
+				signal pack_data   : std_logic_vector(so_data'range);
 				signal pack_length : std_logic_vector(8-1 downto 0);
 
 				signal dmaso_irdy  : std_logic;
@@ -672,7 +668,7 @@ begin
 				mode1 <= ctlr_inirdy and (dmaio_req xor dmaio_rdy);
 				fifo_e : entity hdl4fpga.fifo
 				generic map (
-					max_depth => (dataout_size*sout_data'length/ctlr_di'length),
+					max_depth => (dataout_size*so_data'length/ctlr_di'length),
 					latency   => 1,
 					check_sov => false,
 					check_dov => true)
@@ -684,16 +680,16 @@ begin
 					src_trdy => dmaso_trdy,
 					src_data => dmaso_data,
 
-					dst_clk  => sout_clk,
+					dst_clk  => so_clk,
 					dst_irdy => fifo_irdy,
 					dst_trdy => serlzr_trdy,
 					dst_data => serlzr_data);
 
-				process (pack_req, pack_rdy, sout_clk)
+				process (pack_req, pack_rdy, so_clk)
 					variable value : unsigned(data_length'length downto 0) := (others => '1');
 				begin
-					if rising_edge(sout_clk) then
-						if (sout_rdy xor sout_req)='1' then
+					if rising_edge(so_clk) then
+						if (so_rdy xor so_req)='1' then
 							if (pack_rdy xor pack_req)='1' then
 								if (pack_irdy and pack_trdy)='1' then
 									value := value - 1;
@@ -724,19 +720,19 @@ begin
 				generic map (
 					lsdfirst => false)
 				port map (
-					src_clk  => sout_clk,
+					src_clk  => so_clk,
 					src_frm  => serlzr_frm,
 					src_irdy => serlzr_irdy,
 					src_trdy => serlzr_trdy,
 					src_data => serlzr_data,
-					dst_clk  => sout_clk,
+					dst_clk  => so_clk,
 					dst_irdy => pack_irdy,
 					dst_trdy => pack_trdy,
 					dst_data => pack_data);
 
 				sopack_e : entity hdl4fpga.sio_pack
 				port map (
-					sio_clk => sout_clk,
+					sio_clk => so_clk,
 					si_frm  => pack_frm,
 					si_rid  => x"18",
 					si_len  => pack_length,
@@ -748,27 +744,27 @@ begin
 					so_trdy => sodata_trdy,
 					so_data => sodata_data);
 
-				sout_frm <= 
+				so_frm <= 
 					(txrgtr0_rdy xor txrgtr0_req) or
 					(txrgtr1_rdy xor txrgtr1_req) or
 					(pack_rdy    xor pack_req);
 -- 
 				sodata_trdy <=
-					sout_trdy when (pack_rdy  xor  pack_req)='1' else
+					so_trdy when (pack_rdy  xor  pack_req)='1' else
 					'0';
 
-				sout_irdy <= 
+				so_irdy <= 
 					txrgtr0_irdy when (txrgtr0_rdy xor txrgtr0_req)='1' else
 					txrgtr1_irdy when (txrgtr1_rdy xor txrgtr1_req)='1' else
 					sodata_irdy  when (pack_rdy    xor pack_req)='1'    else
 					'0';
 -- 
-				sout_data <= 
+				so_data <= 
 					xxx_data     when ((txrgtr0_rdy xor txrgtr0_req) and xxx_xxx)='1' else
 					txrgtr0_data when (txrgtr0_rdy xor txrgtr0_req)='1' else
 					txrgtr1_data when (txrgtr1_rdy xor txrgtr1_req)='1' else
 					reverse(sodata_data,8)  when (pack_rdy    xor pack_req)='1'    else
-					(sout_data'range => '-');
+					(so_data'range => '-');
 
 			end block;
 
@@ -848,7 +844,7 @@ begin
 			ctlr_di_dv  => graphics_dv,
 			ctlr_di     => graphics_di,
 			base_addr   => base_addr,
-			dmacfg_clk  => sin_clk,
+			dmacfg_clk  => si_clk,
 			dmacfg_req  => dmacfgvideo_req,
 			dmacfg_rdy  => dmacfgvideo_rdy,
 			dma_req     => dmavideo_req,
@@ -962,7 +958,7 @@ begin
 			addr_size    => ctlrphy_a'length,
 			coln_size    => coln_size)
 		port map (
-			devcfg_clk   => sin_clk,
+			devcfg_clk   => si_clk,
 			devcfg_req   => dmacfg_req,
 			devcfg_rdy   => dmacfg_rdy,
 			dev_len      => dev_len,

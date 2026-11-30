@@ -593,6 +593,6 @@ begin
 	end block;
 	tp(1) <= so_frm or si_frm;
 	tp(2) <= (so_irdy and so_trdy) or (si_irdy and si_trdy);
-	tp(3 to 3+tx_data'length-1) <= so_data when so_frm='1' else si_data;
+	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else si_data;
 
 end;
