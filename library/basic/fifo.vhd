@@ -84,7 +84,6 @@ begin
 	begin
 		if rising_edge(dst_clk) then
 			wr_gcmp <= gcmp; 
-			gptr := rd_gptr;
 		end if;
 		if rising_edge(src_clk) then
 			case mode is
@@ -109,6 +108,7 @@ begin
 			wr_bptr <= std_logic_vector(cntr(wr_bptr'range));
 			wr_gptr <= bin2gray(cntr);
 			gcmp    := bin2gray(cmp); 
+			gptr    := rd_gptr;
 		end if;
 	end process;
 	src_trdy <= 

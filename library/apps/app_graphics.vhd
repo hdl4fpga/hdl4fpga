@@ -556,17 +556,16 @@ begin
 			so_rdy_p : process (so_clk)
 				type states is (s_idle, s_rgtr0, s_rgtr1, s_data);
 				variable state : states;
+				variable syn_req : std_logic;
 			begin
 				if rising_edge(so_clk) then
-					if (so_rdy xor so_req)='1' then
+					if (so_rdy xor syn_req)='1' then
 						case state is
 						when s_idle =>
-							if (so_rdy xor so_req)='1' then
-								if (dmaio_req xor dmaio_rdy)='0' then
-									txrgtr0_req <= not txrgtr0_rdy;
-									txrgtr1_req <= not txrgtr1_rdy;
-									state := s_rgtr0;
-								end if;
+							if (dmaio_req xor dmaio_rdy)='0' then
+								txrgtr0_req <= not txrgtr0_rdy;
+								txrgtr1_req <= not txrgtr1_rdy;
+								state := s_rgtr0;
 							end if;
 						when s_rgtr0 =>
 							if txrgtr0_irdy='0' then
@@ -581,14 +580,14 @@ begin
 									pack_req <= not pack_rdy;
 									state := s_data;
 								else
-									so_rdy <= so_req;
+									so_rdy <= syn_req;
 									state := s_idle;
 								end if;
 							end if;
 							tp(31 to 32) <= "10";
 						when s_data =>
 							if (pack_req xor pack_rdy)='0' then
-								so_rdy <= so_req;
+								so_rdy <= syn_req;
 								state := s_idle;
 							end if;
 							tp(31 to 32) <= "11";
@@ -599,6 +598,7 @@ begin
 						txrgtr1_rdy <= txrgtr1_req;
 						state := s_idle;
 					end if;
+					syn_req := so_req;
 				end if;
 			end process;
 			tp(30) <= txrgtr0_irdy;
