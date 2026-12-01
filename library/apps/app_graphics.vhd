@@ -570,7 +570,6 @@ begin
 						when s_rgtr0 =>
 							if txrgtr0_irdy='0' then
 								txrgtr0_rdy <= txrgtr0_req;
-
 								state := s_rgtr1;
 							end if;
 							tp(31 to 32) <= "01";
