@@ -100,7 +100,7 @@ architecture graphics of ulx3s is
 	signal si_end          : std_logic;
 	signal si_data         : std_logic_vector(0 to 8-1);
 
-	constant monitor       : boolean := false;
+	constant monitor       : boolean := true;
 	signal ser_clk         : std_logic;
 	signal ser_frm         : std_logic;
 	signal ser_irdy        : std_logic :='1';
@@ -241,7 +241,7 @@ begin
 			ipv4addr   => aton("192.168.0.14"),
 			n          => 2)
 		port map (
-			tp => tp,
+--			tp => tp,
 			si_frm     => si_frm,
 			si_irdy    => si_irdy,
 			si_trdy    => si_trdy,
@@ -372,7 +372,7 @@ begin
 		fifo_size    => mem_size)
 
 	port map (
---		tp => tp,
+		tp => tp,
 		si_clk      => sio_clk,
 		si_frm      => so_frm,
 		si_irdy     => so_irdy,
@@ -408,9 +408,13 @@ begin
 		ctlrphy_dqo  => ctlrphy_dqo,
 		ctlrphy_sto  => ctlrphy_sto,
 		ctlrphy_sti  => ctlrphy_sti);
-	led(0) <= si_frm;
-	led(1) <= si_irdy;
-	led(2) <= si_trdy;
+--	led(0) <= si_frm;
+--	led(1) <= si_irdy;
+--	led(2) <= si_trdy;
+	led(0) <= tp(32);
+	led(4) <= tp(31);
+	led(7) <= tp(30);
+	led(6) <= tp(30);
 
 	latsti_e : entity hdl4fpga.latency
 	generic map (
@@ -465,7 +469,7 @@ begin
 	-- VGA --
 	---------
 
-	monitor_g : if monitor generate
+	monitor_g : if true or monitor generate
 		signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
 		signal irdy : std_logic;
 	begin
@@ -553,17 +557,34 @@ begin
 	end generate;
 
 
-	-- SDRAM-clk-divided-by-2 monitor
-	tp_p : process (ctlr_clk)
-		variable q0 : std_logic;
-		variable q1 : std_logic;
+	hdmiext_g : if string'(settings**".video.gear")="2"  generate 
+		signal crgb         : std_logic_vector(graphichs_crgb'range);
+		signal latency_crgb : std_logic_vector(graphichs_crgb'range);
 	begin
-		if rising_edge(ctlr_clk) then
-			gp(27) <= q0;
-			gn(27) <= q1;
-			q0 := not q0;
-			q1 := not q1;
-		end if;
-	end process;
+		crgb <= monitor_crgb when not monitor else graphichs_crgb;
+		reg_e : entity hdl4fpga.latency
+		generic map (
+			n => graphichs_crgb'length,
+			d => (graphichs_crgb'range => 1))
+		port map (
+			clk => video_shift_clk,
+			di  => crgb,
+			do  => latency_crgb);
+
+		hdmi_ext_g : entity hdl4fpga.ecp5_ogbx
+	   	generic map (
+			mem_mode  => false,
+			lfbt_frst => false,
+			interlace => true,
+			size      => gpdi_d'length,
+			gear      => settings**".video.gear")
+	   	port map (
+			eclk      => video_eclk,
+			sclk      => video_shift_clk,
+			d         => crgb,
+			q         => gp(27 downto 24));
+
+		wifi_en   <= '0';
+	end generate;
 
 end;

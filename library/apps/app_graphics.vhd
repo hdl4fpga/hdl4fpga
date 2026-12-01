@@ -573,6 +573,7 @@ begin
 								txrgtr0_rdy <= txrgtr0_req;
 								state := s_rgtr1;
 							end if;
+							tp(31 to 32) <= "01";
 						when s_rgtr1 =>
 							if (r1src_trdy and txrgtr1_irdy and txrgtr1_trdy)='1' then
 								txrgtr1_rdy <= txrgtr1_req;
@@ -584,19 +585,23 @@ begin
 									state := s_idle;
 								end if;
 							end if;
+							tp(31 to 32) <= "10";
 						when s_data =>
 							if (pack_req xor pack_rdy)='0' then
 								so_rdy <= so_req;
 								state := s_idle;
 							end if;
+							tp(31 to 32) <= "11";
 						end case;
 					else
+						tp(31 to 32) <= "00";
 						txrgtr0_rdy <= txrgtr0_req;
 						txrgtr1_rdy <= txrgtr1_req;
 						state := s_idle;
 					end if;
 				end if;
 			end process;
+			tp(30) <= txrgtr0_irdy;
 
 			txrgtr0_trdy <= so_trdy when (txrgtr0_rdy xor txrgtr0_req)='1' else '0';
 
