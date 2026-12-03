@@ -230,7 +230,7 @@ begin
 			end if;
 		end process;
 
-		step_p : process (sclk, read_req)
+		step_p : process (sclk, read_rdy)
 			type states is (s_start, s_read);
 			variable state : states;
 		begin

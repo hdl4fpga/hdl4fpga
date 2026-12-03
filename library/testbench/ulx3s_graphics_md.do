@@ -7,8 +7,6 @@ quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_
 quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e { (context /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e )( tx_data(7) & tx_data(6) & tx_data(5) & tx_data(4) & tx_data(3) & tx_data(2) & tx_data(1) & tx_data(0) )} rev_tx_data
 quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/so_data  } rev_so_data
 quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e { (context /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e )( so_data(7) & so_data(6) & so_data(5) & so_data(4) & so_data(3) & so_data(2) & so_data(1) & so_data(0) )} rev_so_data001
-quietly virtual signal -install /testbench/du_e/graphics_e { (context /testbench/du_e/graphics_e )( sin_data(7) & sin_data(6) & sin_data(5) & sin_data(4) & sin_data(3) & sin_data(2) & sin_data(1) & sin_data(0) )} rev_sin_data
-quietly virtual signal -install /testbench/du_e/graphics_e { (context /testbench/du_e/graphics_e )( sout_data(7) & sout_data(6) & sout_data(5) & sout_data(4) & sout_data(3) & sout_data(2) & sout_data(1) & sout_data(0) )} rev_sout_data
 quietly virtual signal -install /testbench/du_e/graphics_e/sio_b/rx_b/data_e { (context /testbench/du_e/graphics_e/sio_b/rx_b/data_e )( src_data(0) & src_data(1) & src_data(2) & src_data(3) & src_data(4) & src_data(5) & src_data(6) & src_data(7) & src_data(8) & src_data(9) & src_data(10) & src_data(11) & src_data(12) & src_data(13) & src_data(14) & src_data(15) )} rev_srcdata
 quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e { (context /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e )( tx_data(7) & tx_data(6) & tx_data(5) & tx_data(4) & tx_data(3) & tx_data(2) & tx_data(1) & tx_data(0) )} rev_txdata
 quietly WaveActivateNextPane {} 0
@@ -99,15 +97,6 @@ add wave -noupdate -group sio_udp -expand -group sio_flow /testbench/du_e/ipoe_g
 add wave -noupdate -group sio_udp -expand -group sio_flow /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_trdy
 add wave -noupdate -group sio_udp -expand -group sio_flow -radix hexadecimal -childformat {{/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(0) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(1) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(2) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(3) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(4) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(5) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(6) -radix hexadecimal} {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(7) -radix hexadecimal}} -subitemconfig {/testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(0) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(1) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(2) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(3) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(4) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(5) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(6) {-height 20 -radix hexadecimal} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data(7) {-height 20 -radix hexadecimal}} /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/tx_data
 add wave -noupdate -group sio_udp -expand -group sio_flow -radix hexadecimal /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e/rev_tx_data
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sin_clk
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sin_frm
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sin_irdy
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sin_trdy
-add wave -noupdate -group app_graphics -radix hexadecimal /testbench/du_e/graphics_e/sin_data
-add wave -noupdate -group app_graphics -radix hexadecimal /testbench/du_e/graphics_e/rev_sin_data
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sout_frm
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sout_irdy
-add wave -noupdate -group app_graphics /testbench/du_e/graphics_e/sout_trdy
 add wave -noupdate -group app_graphics -group sdram -group ctlr /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/ctlr_alat
 add wave -noupdate -group app_graphics -group sdram -group ctlr /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/ctlr_blat
 add wave -noupdate -group app_graphics -group sdram -group ctlr /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/ctlr_al
@@ -165,8 +154,6 @@ add wave -noupdate -group app_graphics -group sdram -expand -group phy -radix he
 add wave -noupdate -group app_graphics -group sdram /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/ctlr_tcp
 add wave -noupdate -group app_graphics -group sdram -expand /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/chip_data
 add wave -noupdate -group app_graphics -group sdram /testbench/du_e/graphics_e/sdrctlr_b/sdrctlr_e/phy_data
-add wave -noupdate -group app_graphics -group sdram -radix hexadecimal /testbench/du_e/graphics_e/sout_data
-add wave -noupdate -group app_graphics -group sdram -radix hexadecimal /testbench/du_e/graphics_e/rev_sout_data
 add wave -noupdate -group app_graphics -expand -group graphics_e /testbench/du_e/graphics_e/adapter_b/graphics_e/ctlr_inirdy
 add wave -noupdate -group app_graphics -expand -group graphics_e /testbench/du_e/graphics_e/adapter_b/graphics_e/ctlr_clk
 add wave -noupdate -group app_graphics -expand -group graphics_e /testbench/du_e/graphics_e/adapter_b/graphics_e/ctlr_di_dv
@@ -191,9 +178,24 @@ add wave -noupdate -divider {New Divider}
 add wave -noupdate -radix ascii /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_codes
 add wave -noupdate /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_we
 add wave -noupdate -divider {New Divider}
+add wave -noupdate /testbench/du_e/graphics_e/so_frm
+add wave -noupdate /testbench/du_e/graphics_e/so_irdy
+add wave -noupdate /testbench/du_e/graphics_e/so_trdy
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/so_data
 add wave -noupdate -divider {New Divider}
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/tx_b/xxx_xxx
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/tx_b/xxx_data
 add wave -noupdate -divider {New Divider}
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/mode
 add wave -noupdate -divider {New Divider}
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_clk
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_irdy
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_trdy
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_data
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_clk
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_irdy
+add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_trdy
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_data
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
@@ -202,7 +204,7 @@ add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 TreeUpdate [SetDefaultTree]
-WaveRestoreCursors {{Cursor 1} {7664051920 fs} 0} {{Cursor 2} {69960244070 fs} 0}
+WaveRestoreCursors {{Cursor 1} {33820000000 fs} 0} {{Cursor 2} {5250000000 fs} 0}
 quietly wave cursor active 1
 configure wave -namecolwidth 205
 configure wave -valuecolwidth 100
@@ -218,4 +220,4 @@ configure wave -griddelta 40
 configure wave -timeline 0
 configure wave -timelineunits us
 update
-WaveRestoreZoom {75012500 ps} {80262500 ps}
+WaveRestoreZoom {33509617480 fs} {34083836240 fs}

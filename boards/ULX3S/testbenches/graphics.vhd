@@ -206,11 +206,11 @@ begin
 	rmii_txd <= (gp(10), gn(9));
 	tb_ipoe_b : block
 		constant data : string := "{"                      &
-			"arp:{"                                        &
+			"arp:{"                                        & -- 0
 				   "mac:{tha:0xff_ff_ff_ff_ff_ff},"        &
 				   "spa:192.168.0.2,"                      & 
 				   "tpa:192.168.0.14},"                    &
-			"icmp:{"                                       &
+			"icmp:{"                                       & -- 1
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			    "length:0x0054,"                           &
@@ -225,7 +225,7 @@ begin
 				    "101112131415161718191a1b1c1d1e1f"     &
 					"202122232425262728292a2b2c2d2e2f"     &
 					"3031323334353637},"                   &
-			"udp:{"                                        &
+			"udp:{"                                        & -- 2
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			        "length:0x0054,"                       &
@@ -237,7 +237,7 @@ begin
 				"data:0x"                                  &
 					"010099"                               &
 					"},"                                   &
-			"udp:{"                                        &
+			"udp:{"                                        & -- 3
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			    "length:0x0054,"                           &
@@ -260,7 +260,7 @@ begin
 					"17020000ff"                           & 
 					"160300000000"                         &
 					"},"                                   &
-			"udp:{"                                        &
+			"udp:{"                                        & -- 4
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			    "length:0x0054,"                           &
@@ -283,7 +283,7 @@ begin
 					"17020000ff"                           & 
 					"160300000000"                         &
 					"},"                                   &
-			"udp:{"                                        &
+			"udp:{"                                        & -- 5
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			        "length:0x0054,"                       &
@@ -297,7 +297,7 @@ begin
 					"17020000ff"                           & 
 					"160380000000"                         &
 					"},"                                   &
-			"udp:{"                                        &
+			"udp:{"                                        & -- 6
 				   "mac:{tha:0x00_40_00_01_02_03},"        &
 				  "ipv4:{"                                 &
 			        "length:0x0054,"                       &
@@ -317,11 +317,13 @@ begin
 		generic map(
 			sha  => "0x00_27_0e_0f_f5_95",
 			data => "{"  &
---				"udp:" & string'(hdo(data)**"[2]") & "," &
---				"udp:" & string'(hdo(data)**"[3]") & "," &
 --				"arp:" & string'(hdo(data)**"[0]") & "," &
 --				"icmp:" & string'(hdo(data)**"[1]") & "," &
-				"udp:" & string'(hdo(data)**"[4]") &
+				"udp:" & string'(hdo(data)**"[5]") & "," &
+				"udp:" & string'(hdo(data)**"[4]") & "," &
+				"udp:" & string'(hdo(data)**"[5]") & "," &
+				"udp:" & string'(hdo(data)**"[4]") & "," &
+				"udp:" & string'(hdo(data)**"[5]") &
 				"}")
 		port map (
 			req  => rmii_req,

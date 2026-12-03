@@ -214,7 +214,7 @@ int main (int argc, char *argv[])
 	seq_init = lfsr_init;
 	seq_fill = lfsr_fill;
 	length  = 1*1024;
-	length  = 1*256;
+	length  = 5*256;
 #else
 	seq_init = arith_init;
 	seq_fill = arith_fill;

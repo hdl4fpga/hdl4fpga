@@ -188,9 +188,9 @@ architecture mix of app_graphics is
 begin
 
 	si_trdy <= si_irdy;
-	tp(1) <= so_frm or si_frm;
-	tp(2) <= (so_irdy and so_trdy) or (si_irdy and si_trdy);
-	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else si_data;
+--	tp(1) <= so_frm; -- or si_frm;
+--	tp(2) <= (so_irdy and so_trdy); -- or (si_irdy and si_trdy);
+--	tp(3 to 3+so_data'length-1) <= so_data; -- when so_frm='1' else si_data;
 
 	sio_b : block
 
@@ -356,6 +356,16 @@ begin
 					dst_trdy => txrgtr0_trdy,
 					dst_data => txrgtr0_data);
 
+--	tp(1) <= si_frm; -- or si_frm;
+--	tp(2) <= irdy;
+--	tp(3 to 3+si_data'length-1) <= si_data;
+					
+tp(1) <= txrgtr0_irdy;
+tp(2) <= txrgtr0_trdy;
+tp(3 to 3+si_data'length-1) <= txrgtr0_data;
+					
+
+
 			end block;
 
 			ack_frm <= pyl_frms(1); -- or pyl_irdys(1);
@@ -509,7 +519,7 @@ begin
 				signal xxx_acts  : std_logic_vector(0 to length(xxx_frame));
 				signal xxx_frms  : std_logic_vector(xxx_acts'range);
 				signal xxx_irdys : std_logic_vector(xxx_acts'range);
-				signal xxx_trdys : std_logic_vector(xxx_acts'range) := (others => '1');
+				signal xxx_trdys : std_logic_vector(xxx_acts'range);
 
 			begin
 				xxx_frm  <= (txrgtr0_rdy xor txrgtr0_req);
@@ -770,6 +780,15 @@ begin
 					reverse(sodata_data,8)  when (pack_rdy    xor pack_req)='1'    else
 					(so_data'range => '-');
 
+--	tp(1) <= so_frm;
+--	tp(2) <= 
+--			txrgtr0_irdy and so_trdy when (txrgtr0_rdy xor txrgtr0_req)='1' else
+--			'0';
+--	tp(3 to 3+so_data'length-1) <=
+--					xxx_data     when ((txrgtr0_rdy xor txrgtr0_req) and xxx_xxx)='1' else
+--					txrgtr0_data when (txrgtr0_rdy xor txrgtr0_req)='1' else
+--					(1 to 8=> '0');
+--
 			end block;
 
 		end block;

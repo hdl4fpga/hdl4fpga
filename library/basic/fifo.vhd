@@ -126,7 +126,7 @@ begin
 			src_irdy;
 
 		wr_addr <= 
-			(others => '0') when mode=flush else
+			rd_bptr(addr_range) when mode=flush else
 			wr_bptr(addr_range);
 
 		mem_e : entity hdl4fpga.dpram(def)
