@@ -294,7 +294,7 @@ begin
 				  "dp:0x0066,"                             & 
 				"data:0x"                                  &
 					"010055"                               &
-					"1702000000"                           & 
+					"17020000ff"                           & 
 					"160380000000"                         &
 					"},"                                   &
 			"udp:{"                                        &
@@ -321,7 +321,7 @@ begin
 --				"udp:" & string'(hdo(data)**"[3]") & "," &
 --				"arp:" & string'(hdo(data)**"[0]") & "," &
 --				"icmp:" & string'(hdo(data)**"[1]") & "," &
-				"udp:" & string'(hdo(data)**"[5]") &
+				"udp:" & string'(hdo(data)**"[4]") &
 				"}")
 		port map (
 			req  => rmii_req,

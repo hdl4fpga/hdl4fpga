@@ -512,9 +512,9 @@ begin
 				signal xxx_trdys : std_logic_vector(xxx_acts'range) := (others => '1');
 
 			begin
-				xxx_frm <= (txrgtr0_rdy xor txrgtr0_req);
+				xxx_frm  <= (txrgtr0_rdy xor txrgtr0_req);
 				xxx_irdy <= xxx_frm and txrgtr0_irdy;
-				xxx_xxx <= xxx_irdys(1);
+				xxx_xxx  <= xxx_irdys(1);
 				xxx_decode_i : entity hdl4fpga.frame_decode
 				generic map (
 					frame => xxx_frame,
@@ -536,7 +536,7 @@ begin
 						if (xxx_irdys(1) and xxx_trdys(1))='1' then
 							shr := shift_left(shr, xxx_data'length);
 						elsif (txrgtr0_req xor txrgtr0_rdy)='0' then
-							shr := reverse(resize(payload_length, shr'length) + 1,8);
+							shr := reverse(resize(payload_length, shr'length) + 1, xxx_data'length);
 						end if;
 						xxx_data <= std_logic_vector(shr(0 to xxx_data'length-1));
 					end if;
@@ -556,14 +556,14 @@ begin
 			so_rdy_p : process (so_clk)
 				type states is (s_idle, s_rgtr0, s_rgtr1, s_data);
 				variable state : states;
-				variable sosyn_req : std_logic;
-				variable syn_iordy : std_logic;
+				variable sync_soreq : std_logic;
+				variable sync_iordy : std_logic;
 			begin
 				if rising_edge(so_clk) then
-					if (so_rdy xor sosyn_req)='1' then
+					if (so_rdy xor sync_soreq)='1' then
 						case state is
 						when s_idle =>
-							if syn_iordy='1' then
+							if sync_iordy='1' then
 								txrgtr0_req <= not txrgtr0_rdy;
 								txrgtr1_req <= not txrgtr1_rdy;
 								state := s_rgtr0;
@@ -581,14 +581,14 @@ begin
 									pack_req <= not pack_rdy;
 									state := s_data;
 								else
-									so_rdy <= sosyn_req;
+									so_rdy <= sync_soreq;
 									state := s_idle;
 								end if;
 							end if;
 							tp(31 to 32) <= "10";
 						when s_data =>
 							if (pack_req xor pack_rdy)='0' then
-								so_rdy <= sosyn_req;
+								so_rdy <= sync_soreq;
 								state := s_idle;
 							end if;
 							tp(31 to 32) <= "11";
@@ -599,8 +599,8 @@ begin
 						txrgtr1_rdy <= txrgtr1_req;
 						state := s_idle;
 					end if;
-					sosyn_req := so_req;
-					syn_iordy := dmaio_req xnor dmaio_rdy;
+					sync_soreq := so_req;
+					sync_iordy := dmaio_req xnor dmaio_rdy;
 				end if;
 			end process;
 			tp(30) <= txrgtr0_irdy;
@@ -694,24 +694,21 @@ begin
 
 				process (pack_req, pack_rdy, so_clk)
 					variable value : unsigned(data_length'length downto 0) := (others => '1');
+					variable sync_soreq : std_logic;
 				begin
 					if rising_edge(so_clk) then
-						if (so_rdy xor so_req)='1' then
-							if (pack_rdy xor pack_req)='1' then
-								if (pack_irdy and pack_trdy)='1' then
-									value := value - 1;
-									if value(value'left)='1' then
-										pack_rdy <= pack_req;
-									end if;
+						if (pack_rdy xor pack_req)='1' then
+							if (pack_irdy and pack_trdy)='1' then
+								value := value - 1;
+								if value(value'left)='1' then
+									pack_rdy <= pack_req;
 								end if;
-							else
-								value := resize(data_length, value'length);
 							end if;
 						else
-							pack_rdy <= pack_req;
 							value := resize(data_length, value'length);
 						end if;
 						pack_length <= std_logic_vector(value(8-1 downto 0));
+						sync_soreq := so_req;
 					end if;
 
 					if value(8-1 downto 0)=x"00" then

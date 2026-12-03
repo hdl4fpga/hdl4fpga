@@ -54,7 +54,7 @@ entity sio_udp is
 		so_clk     : in  std_logic;
 		so_frm     : out std_logic;
 		so_irdy    : buffer std_logic;
-		so_trdy    : in  std_logic := '1';
+		so_trdy    : in  std_logic;
 		so_data    : out std_logic_vector;
 
 		si_clk     : in  std_logic;
@@ -100,9 +100,9 @@ architecture struct of sio_udp is
 	signal si_acts       : std_logic_vector(0 to length(si_frame));
 	signal si_frms       : std_logic_vector(si_acts'range);
 	signal si_irdys      : std_logic_vector(si_acts'range);
-	signal si_trdys      : std_logic_vector(si_acts'range) := (others => '1');
+	signal si_trdys      : std_logic_vector(si_acts'range) := (others => '-');
 
-	signal pp : std_logic_vector(1 to 32);
+	signal tp_mii : std_logic_vector(1 to 32);
 begin
 
 	miiipoe_i : entity hdl4fpga.mii_ipoe
@@ -110,7 +110,7 @@ begin
 		hwaddr        => hwaddr,
 		ipv4addr      => ipv4addr)
 	port map (
-		tp            => pp,
+		tp            => tp_mii,
 		dhcpcd_req    => dhcpcd_req,
 		dhcpcd_rdy    => dhcpcd_rdy,
 
@@ -211,6 +211,7 @@ begin
 		frms  => si_frms,
 		irdys => si_irdys,
 		trdys => si_trdys);
+	si_trdys(0) <= si_irdy;
 
 -- tp(1) <= pylrx_frm;
 -- tp(2) <= pylrx_irdy and pylrx_trdy;

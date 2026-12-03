@@ -150,6 +150,7 @@ begin
 		so_clk     => mii_rxc,
 		so_frm     => udppylrx_frm,
 		so_irdy    => udppylrx_irdy,
+		so_trdy    => udppylrx_irdy,
 		so_data    => udppylrx_data,
 
 		si_clk     => mii_txc,
