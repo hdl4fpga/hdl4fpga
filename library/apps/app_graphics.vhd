@@ -188,9 +188,9 @@ architecture mix of app_graphics is
 begin
 
 	si_trdy <= si_irdy;
---	tp(1) <= so_frm; -- or si_frm;
---	tp(2) <= (so_irdy and so_trdy); -- or (si_irdy and si_trdy);
---	tp(3 to 3+so_data'length-1) <= so_data; -- when so_frm='1' else si_data;
+	tp(1) <= so_frm; -- or si_frm;
+	tp(2) <= (so_irdy and so_trdy); -- or (si_irdy and si_trdy);
+	tp(3 to 3+so_data'length-1) <= so_data; -- when so_frm='1' else si_data;
 
 	sio_b : block
 
@@ -360,9 +360,9 @@ begin
 --	tp(2) <= irdy;
 --	tp(3 to 3+si_data'length-1) <= si_data;
 					
-tp(1) <= txrgtr0_irdy;
-tp(2) <= txrgtr0_trdy;
-tp(3 to 3+si_data'length-1) <= txrgtr0_data;
+-- tp(1) <= txrgtr0_irdy;
+-- tp(2) <= txrgtr0_trdy;
+-- tp(3 to 3+si_data'length-1) <= txrgtr0_data;
 					
 
 
