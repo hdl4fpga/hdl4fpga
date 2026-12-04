@@ -186,8 +186,6 @@ begin
 		constant MRD     : natural := max(natural(real'(hdo(sdramtmng_data)**".tMRD=0")/ctlr_tcp),1);
 		constant REFi    : natural := max(natural(real'(hdo(sdramtmng_data)**".tREFI")/ctlr_tcp),1);
 		constant RFC     : natural := max(natural(real'(hdo(sdramtmng_data)**".tRFC")/ctlr_tcp),1);
-		constant tRFC10  : real    := (hdo(sdramtmng_data)**".tRFC"+10.0e-9)/ctlr_tcp;
-		constant RFC10   : natural := max(natural(tRFC10/ctlr_tcp),1);
 		constant cDLL    : natural := hdo(gentmng_data)**".cDLL=1";
 		constant ZQINIT  : natural := hdo(gentmng_data)**".ZQINIT=1";
 		constant MODu    : natural := hdo(gentmng_data)**".MODu=1";
