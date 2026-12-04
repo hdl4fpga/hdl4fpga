@@ -188,9 +188,9 @@ architecture mix of app_graphics is
 begin
 
 	si_trdy <= si_irdy;
-	tp(1) <= so_frm; -- or si_frm;
-	tp(2) <= (so_irdy and so_trdy); -- or (si_irdy and si_trdy);
-	tp(3 to 3+so_data'length-1) <= so_data; -- when so_frm='1' else si_data;
+	tp(1) <= so_frm or si_frm;
+	tp(2) <= (so_irdy and so_trdy) or (si_irdy and si_trdy);
+	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else si_data;
 
 	sio_b : block
 
@@ -717,7 +717,7 @@ begin
 						else
 							value := resize(data_length, value'length);
 						end if;
-						pack_length <= std_logic_vector(value(8-1 downto 0));
+						pack_length <= reverse(std_logic_vector(value(8-1 downto 0)));
 						sync_soreq := so_req;
 					end if;
 
