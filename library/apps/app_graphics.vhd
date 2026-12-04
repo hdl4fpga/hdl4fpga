@@ -340,7 +340,7 @@ begin
 				fifo_e : entity hdl4fpga.fifo
 				generic map (
 					max_depth => (8*64)/si_data'length,
-					latency   => 0,
+					latency   => 1,
 					check_sov => false,
 					check_dov => true)
 				port map (

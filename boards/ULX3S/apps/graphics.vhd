@@ -47,7 +47,7 @@ architecture graphics of ulx3s is
 				"G:8"                                                                               & ',' &
 				"B:8}}"                                                                             & ',' &
 		"sdram:{"                                                                                   &
-			"dcm:"       & string'(hdl4fpga.ecp5_profiles.sdram_dcm(".'25mhz'.'200mhz'"))           & ',' &
+			"dcm:"       & string'(hdl4fpga.ecp5_profiles.sdram_dcm(".'25mhz'.'166mhz'"))           & ',' &
 			"chip_data:" & string'(hdo(sdram_db)**".MT48LC16M16MA2-7E")                             & ',' &
 			"phy_data:"  & string'(hdo(phy_db)**".ecp5g1")                                          & ',' &
 			"cl:"        & "'011'}}";
