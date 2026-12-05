@@ -623,7 +623,7 @@ begin
 			begin
 
 				dmaio_data <= reverse(
-					to_stdlogicvector(rid_ack)  & x"00" & reverse(ack_rgtr) &
+					to_stdlogicvector(rid_ack)  & x"00" & reverse(ack_rgtr xor x"01") &
 					to_stdlogicvector(rid_addr) & x"00" & status);
 
 				src_irdy <= txrgtr1_rdy xor txrgtr1_req;
