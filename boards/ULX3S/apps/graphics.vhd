@@ -266,9 +266,6 @@ begin
 			rmii_rxd   => rmii_rxd);
 
 
---		rmii_tx_en <= rmii_txen;
---		(rmii_txd0, rmii_txd1) <= rmii_txd;
-
 		rmii_nintclk <= 'Z';
 		rmii_crsdv   <= 'Z';
 		rmii_rxd0    <= 'Z';
@@ -296,67 +293,61 @@ begin
 			end if;
 		end process;
 
-		req_p : process(md_clk)
-			type states is (s_rdy, s_req);
-			variable state : states;
+		auto_b : block
+			signal wr  : std_logic;
+			signal dev : std_logic_vector( 5-1 downto 0);
+			signal rid : std_logic_vector( 5-1 downto 0);
+			signal din : std_logic_vector(16-1 downto 0);
 		begin
-			if rising_edge(md_clk) then
-				case state is
-				when s_rdy =>
-					if md_btn='1' then
-						md_req <= not md_rdy;
-						state := s_req;
-					end if;
-				when s_req =>
-					if (md_req xor md_rdy)='0' then
-						if md_btn='0' then
-							state := s_rdy;
+			req_p : process(md_clk)
+				type states is (s_rdy, s_req);
+				variable state : states;
+			begin
+				if rising_edge(md_clk) then
+					case state is
+					when s_rdy =>
+						if (sys_rst or not video_lck)='1' then
+							wr  <= '1';
+							dev <= b"00001";
+							rid <= b"00000";
+							din <= x"1200";
+							md_req <= not md_rdy;
+							state := s_req;
+						else
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
 						end if;
-					end if;
-				end case;
---				led(0) <= md_req;
---				led(1) <= md_rdy;
-			end if;
-		end process;
+					when s_req =>
+						if (md_req xor md_rdy)='0' then
+							if md_btn='0' then
+								state := s_rdy;
+							end if;
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					end case;
+				end if;
+			end process;
 
-		mdio_e : entity hdl4fpga.mdio
-		port map (
-			clk => md_clk,
-			req => md_req,
-			rdy => md_rdy,
-			wr  => '1',
-			dev => b"00001",
-			rid => b"00000",
-			din => x"1200",
-			mdt => md_t);
+			mdio_e : entity hdl4fpga.mdio
+			port map (
+				clk => md_clk,
+				req => md_req,
+				rdy => md_rdy,
+				wr  => wr,
+				dev => dev,
+				rid => rid,
+				din => din,
+				mdt => md_t);
+		end block;
 
 		rmii_mdc  <= not md_clk; 
 		rmii_mdio <= '0' when md_t='0' else 'Z';
 
-		process(rmii_clk)
-		begin
-			if rising_edge(rmii_clk) then
-				if fcs_sb='1' then
---					led(7) <= fcs_vld;
-				end if;
-			end if;
-		end process;
-
-
-		ser_clk  <= rmii_clk;
-		process(ser_clk)
-		begin
-			if rising_edge(ser_clk) then
---				ser_frm  <= tp(1);
---				ser_irdy <= tp(2);
---				ser_data <= tp(3 to 3+rmii_txd'length-1);
---				ser_data <= tp(3 to 3+8-1);
---				ser_frm  <= rmii_txen;
---				ser_data <= rmii_txd;
---				ser_frm  <= rmii_crsdv;
---				ser_data <= rmii_rxd0 & rmii_rxd1;
-			end if;
-		end process;
 		wifi_en   <= '0';
 
 		sio_clk <= rmii_clk;
@@ -478,7 +469,7 @@ begin
 		generic map (
 			settings        => hdo(settings)**".video")
 		port map (
-			ser_clk         => ser_clk, 
+			ser_clk         => rmii_nintclk,
 --			ser_frm         => ser_frm, 
 --			ser_irdy        => ser_irdy, 
 --			ser_data        => ser_data, 

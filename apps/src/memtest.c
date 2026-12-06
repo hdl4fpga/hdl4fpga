@@ -218,7 +218,7 @@ int main (int argc, char *argv[])
 #else
 	seq_init = arith_init;
 	seq_fill = arith_fill;
-	length  = 1*256;
+	length  = 4*256;
 #endif
 
 	char wr_buffer[8*1024];
