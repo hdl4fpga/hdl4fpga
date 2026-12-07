@@ -691,7 +691,7 @@ begin
 					check_dov => true)
 				port map (
 					mode(0)  => ctlr_inirdy,
-					mode(1)  => mode1,
+					mode(1)  => '0', --mode1,
 					src_clk  => ctlr_clk,
 					src_irdy => dmaso_irdy,
 					src_trdy => dmaso_trdy,

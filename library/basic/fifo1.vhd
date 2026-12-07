@@ -164,22 +164,21 @@ end;
 architecture def of fifo is
 
 	subtype addr_range is natural range 1 to addr_length;
-	signal rd_data : std_logic_vector(0 to src_data'length-1);
+	signal rd_data     : std_logic_vector(0 to src_data'length-1);
 
-	signal wr_btpr    : std_logic_vector(0 to addr_length);
-	signal wr_bptr    : std_logic_vector(0 to addr_length);
+	signal src_bptr    : std_logic_vector(0 to addr_length);
 
-	signal sskid_irdy : std_logic;
-	signal sskid_trdy : std_logic;
-	signal sskid_data : std_logic_vector(src_data'range);
+	signal sskid_irdy  : std_logic;
+	signal sskid_trdy  : std_logic;
+	signal sskid_data  : std_logic_vector(src_data'range);
 
 	signal src_fwdaddr : std_logic_vector(0 to 0);
 	signal dst_fwdaddr : std_logic_vector(0 to 0);
 
-	signal srccmp_req : std_logic;
-	signal srccmp_rdy : std_logic;
-	signal dstcmp_req : std_logic;
-	signal dstcmp_rdy : std_logic;
+	signal srccmp_req  : std_logic_vector(0 to 0);
+	signal srccmp_rdy  : std_logic_vector(0 to 0);
+	signal dstcmp_req  : std_logic_vector(0 to 0);
+	signal dstcmp_rdy  : std_logic_vector(0 to 0);
 
 begin
 
@@ -209,7 +208,7 @@ begin
     		if rising_edge(src_clk) then
     			case mode is
     			when flush =>
-    				cntr := dst_cmp;
+    				cntr := src_cmp;
     				cmp  <= cntr;
     			when rollback =>
     				cntr := cmp;
@@ -223,22 +222,23 @@ begin
     					cmp <= cntr;
     				end if;
     			end case;
-    			wr_bptr     <= std_logic_vector(cntr);
-				srccmp_rdy  <= fwd_addr(0);
-				fwd_addr(0) <= not srccmp_req;
+    			src_bptr <= std_logic_vector(cntr);
+				src_fwdaddr(0) <= not srccmp_rdy;
+				srccmp_rdy <= srccmp_req;
     		end if;
     	end process;
 
    		forward_i : entity hdl4fpga.dpram
    		port map(
-   			wr_clk  => dst_clk,
-   			wr_addr => fwd_addr,
-   			wr_data => wr_bptr,
-   			rd_addr => dst_fwdaddr,
-   			rd_data => wr_cmp);
+   			wr_clk  => src_clk,
+   			wr_addr => srccmp_rdy,
+   			wr_data => src_bptr,
+   			rd_addr => dst_fwdaddr;
+   			rd_data => dst_cmp);
 
 	end block;
-	sskid_trdy <= '1' when wr_gptr /= rd_gcmp else '0';
+
+	sskid_trdy <= '1' when src_bptr(addr_range) /= src_cmp(addr_range) and src_bptr(0)=src_cmp(0) else '0';
 
 	fifo_b : block
 
@@ -249,7 +249,7 @@ begin
 	begin
 
 		wr_ena  <= sskid_irdy and sskid_trdy when check_sov else sskid_irdy;
-		wr_addr <= wr_bptr(addr_range);
+		wr_addr <= src_bptr(addr_range);
 		rd_addr <= dst_bptr(addr_range);
 
 		mem_e : entity hdl4fpga.dpram(def)
@@ -286,17 +286,17 @@ begin
     			end if;
     			dst_bptr <= std_logic_vector(cntr(dst_bptr'range));
     		end if;
-			dstcmp_rdy  <= fwd_addr(0);
-			fwd_addr(0) <= not dstcmp_req;
+			dst_fwdaddr(0) <= not dstcmp_rdy;
+			srccmp_rdy <= srccmp_req;
     	end process;
 
    		forward_i : entity hdl4fpga.dpram
    		port map(
    			wr_clk  => dst_clk,
-   			wr_addr => fwd_addr,
+   			wr_addr => srccmp_rdy,
    			wr_data => dst_bptr,
    			rd_addr => src_fwdaddr;
-   			rd_data => dst_cmp);
+   			rd_data => src_cmp);
 
     	latency_g : if latency > 0 generate 
     		dstskid_i : entity hdl4fpga.dst_skid
