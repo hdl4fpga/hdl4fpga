@@ -175,6 +175,12 @@ architecture def of fifo is
 
 	signal src_fwdaddr : std_logic_vector(0 to 0);
 	signal dst_fwdaddr : std_logic_vector(0 to 0);
+
+	signal srccmp_req : std_logic;
+	signal srccmp_rdy : std_logic;
+	signal dstcmp_req : std_logic;
+	signal dstcmp_rdy : std_logic;
+
 begin
 
 	assert max_depth=2**addr_length
@@ -218,8 +224,8 @@ begin
     				end if;
     			end case;
     			wr_bptr     <= std_logic_vector(cntr);
-				wrcmp_rdy   <= fwd_addr(0);
-				fwd_addr(0) <= not wrcmp_req;
+				srccmp_rdy  <= fwd_addr(0);
+				fwd_addr(0) <= not srccmp_req;
     		end if;
     	end process;
 
@@ -280,8 +286,8 @@ begin
     			end if;
     			dst_bptr <= std_logic_vector(cntr(dst_bptr'range));
     		end if;
-			rdcmp_rdy   <= fwd_addr(0);
-			fwd_addr(0) <= not rdcmp_req;
+			dstcmp_rdy  <= fwd_addr(0);
+			fwd_addr(0) <= not dstcmp_req;
     	end process;
 
    		forward_i : entity hdl4fpga.dpram
