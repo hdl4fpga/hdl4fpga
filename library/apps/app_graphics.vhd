@@ -227,6 +227,7 @@ begin
 
 
 		signal dmaio_irdy    : std_logic;
+		signal dmaio_trdy    : std_logic;
 		signal status        : std_logic_vector(0 to 8-1) := x"ff";
 		alias  status_rw     : std_logic is status(status'right);
 
@@ -389,6 +390,7 @@ begin
 				src_data => si_data,
 				dst_clk  => si_clk,
 				dst_irdy => dmaio_irdy,
+				dst_trdy => dmaio_trdy,
 				dst_data => addr_rgtr);
 			dmaio_addr <= std_logic_vector(shift_right(unsigned('0' & addr_rgtr(1 to addr_rgtr'right)), word_bits));
 			dmaio_rd <= addr_rgtr(0);
@@ -450,7 +452,7 @@ begin
 			dmacfg_clk  => si_clk,
 			ctlr_inirdy => ctlr_inirdy,
 			dmaio_irdy  => dmaio_irdy,
-			dmaio_trdy  => open,
+			dmaio_trdy  => dmaio_trdy,
 
 			dmacfg_req  => dmacfgio_req,
 			dmacfg_rdy  => dmacfgio_rdy,
@@ -691,7 +693,7 @@ begin
 					check_dov => true)
 				port map (
 					mode(0)  => ctlr_inirdy,
-					mode(1)  => '0', --mode1,
+					mode(1)  => mode1,
 					src_clk  => ctlr_clk,
 					src_irdy => dmaso_irdy,
 					src_trdy => dmaso_trdy,
@@ -962,8 +964,8 @@ begin
 	dev_len    <= dmavideo_len  & dmaio_len(dmactlr_len'range);
 	dev_addr   <= dmavideo_addr & dmaio_addr(dmactlr_addr'range);
 	dev_we     <= '0'           & not dmaio_rd;
-	(dmacfgvideo_rdy, dmacfgio_rdy) <= to_stdlogicvector(to_bitvector(dmacfg_rdy));
-	(dmavideo_rdy,    dmaio_rdy)    <= to_stdlogicvector(to_bitvector(dev_rdy));
+	(dmacfgvideo_rdy, dmacfgio_rdy) <= dmacfg_rdy;
+	(dmavideo_rdy,    dmaio_rdy)    <= dev_rdy;
 
 	dmactlr_b : block
 		constant buffdo_lat : natural := latencies_tab(profile).ddro;

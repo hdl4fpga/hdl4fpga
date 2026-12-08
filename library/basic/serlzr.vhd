@@ -364,7 +364,7 @@ begin
 		fifo_off_g : if not fifo_mode generate 
 			signal rgtr : std_logic_vector(mcm(src_data'length,dst_data'length)-1 downto 0);
 			signal sel  : unsigned(0 to unsigned_num_bits(rgtr'length/dst_data'length-1)-1) := (others => '0');
-			signal full : bit;
+			signal full : std_logic;
 			signal acc  : unsigned(0 to unsigned_num_bits(rgtr'length-1)-1) := (others => '0');
 		begin
 			full <= 
@@ -375,24 +375,18 @@ begin
 
 			process (src_clk, dst_clk)
 				variable shr  : unsigned(rgtr'range);
-				-- variable acc  : unsigned(0 to unsigned_num_bits(shr'length-1)-1); -- Xilinx 14.7 systenthis bug
-				-- variable full : bit; -- Xilinx 14.7 systenthis bug It should be wire not a ff
+				variable irdy : std_logic := '0';
 			begin 
 				if rising_edge(src_clk) then
-					if src_frm='0' then
+					if (src_frm or src_irdy)='0' and acc < dst_data'length then
 						acc  <= (others => '0');
-						-- full <= '0'; -- Xilinx 14.7 systenthis bug It should be wire not a ff
 					elsif src_irdy='1' then
 						if acc >= shr'length-src_data'length then 
 							acc  <= (others => '0');
-							-- full <= '1'; -- Xilinx 14.7 systenthis bug It should be wire not a ff
 						else
 							acc  <= acc + src_data'length;
-							-- full <= '0'; -- Xilinx 14.7 systenthis bug It should be wire not a ff
 						end if;
 						shr := shift_left(shr, src_data'length);
-						-- Xilinx 14.7 synthesys bug
-						-- shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(src_data), src_data));
 						if lsdfirst then
 							shr(src_data'length-1 downto 0) := unsigned(reverse(src_data));
 						else
@@ -401,24 +395,25 @@ begin
 						if full='1' then
 							rgtr <= std_logic_vector(shr);
 						end if;
-					else
-						-- full <= '0'; -- Xilinx 14.7 systenthis bug It should be wire not a ff
 					end if;
 				end if;
 
 				if rising_edge(dst_clk) then
 					if full='1' then
 						sel <= (others => '0');
-						dst_irdy <= '1';
+						irdy := '1';
 					elsif rgtr'length=dst_data'length then
-						sel <= (others => '0');
-						dst_irdy <= '0';
+						if (irdy and dst_trdy)='1' then
+							sel <= (others => '0');
+							irdy := '0';
+						end if;
 					elsif sel < unsigned_num_bits(rgtr'length/dst_data'length-1) then
 						sel <= sel + 1;
-						dst_irdy <= src_frm;
+						irdy := src_frm;
 					else
-						dst_irdy <= '0';
+						irdy := '0';
 					end if;
+					dst_irdy <= irdy;
 				end if;
 			end process;
 	

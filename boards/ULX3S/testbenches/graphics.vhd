@@ -319,9 +319,9 @@ begin
 			data => "{"  &
 --				"arp:" & string'(hdo(data)**"[0]") & "," &
 --				"icmp:" & string'(hdo(data)**"[1]") & "," &
-				"udp:" & string'(hdo(data)**"[5]") & "," &
-				"udp:" & string'(hdo(data)**"[4]") & "," &
-				"udp:" & string'(hdo(data)**"[5]") & "," &
+				-- "udp:" & string'(hdo(data)**"[5]") & "," &
+				-- "udp:" & string'(hdo(data)**"[4]") & "," &
+				-- "udp:" & string'(hdo(data)**"[5]") & "," &
 				"udp:" & string'(hdo(data)**"[4]") & "," &
 				"udp:" & string'(hdo(data)**"[5]") &
 				"}")

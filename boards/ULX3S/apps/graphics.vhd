@@ -573,7 +573,7 @@ begin
 			eclk      => video_eclk,
 			sclk      => video_shift_clk,
 			d         => crgb,
-			q         => gp(27 downto 24));
+			q         => gp(17 downto 14));
 
 		wifi_en   <= '0';
 	end generate;

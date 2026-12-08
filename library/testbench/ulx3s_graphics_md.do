@@ -186,17 +186,10 @@ add wave -noupdate -divider {New Divider}
 add wave -noupdate /testbench/du_e/graphics_e/sio_b/tx_b/xxx_xxx
 add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/tx_b/xxx_data
 add wave -noupdate -divider {New Divider}
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/mode
 add wave -noupdate -divider {New Divider}
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_clk
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_irdy
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_trdy
-add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/src_data
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_clk
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_irdy
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_trdy
-add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/rx_b/rgtr0_b/fifo_e/dst_data
 add wave -noupdate -divider {New Divider}
+add wave -noupdate /testbench/du_e/graphics_e/dmaio_req
+add wave -noupdate /testbench/du_e/graphics_e/dmaio_rdy
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
@@ -220,4 +213,4 @@ configure wave -griddelta 40
 configure wave -timeline 0
 configure wave -timelineunits us
 update
-WaveRestoreZoom {33509617480 fs} {34083836240 fs}
+WaveRestoreZoom {0 fs} {84 us}
