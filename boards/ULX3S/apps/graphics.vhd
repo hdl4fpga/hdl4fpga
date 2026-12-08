@@ -549,18 +549,20 @@ begin
 
 
 	hdmiext_g : if string'(settings**".video.gear")="2"  generate 
-		signal crgb         : std_logic_vector(graphichs_crgb'range);
-		signal latency_crgb : std_logic_vector(graphichs_crgb'range);
+		signal crgb : std_logic_vector(graphichs_crgb'range);
+		signal bgrc : std_logic_vector(graphichs_crgb'range);
+		signal latency_bgrc : std_logic_vector(graphichs_crgb'range);
 	begin
 		crgb <= monitor_crgb when not monitor else graphichs_crgb;
+		bgrc <= not reverse(reverse(crgb,2));
 		reg_e : entity hdl4fpga.latency
 		generic map (
 			n => graphichs_crgb'length,
 			d => (graphichs_crgb'range => 1))
 		port map (
 			clk => video_shift_clk,
-			di  => crgb,
-			do  => latency_crgb);
+			di  => bgrc,
+			do  => latency_bgrc);
 
 		hdmi_ext_g : entity hdl4fpga.ecp5_ogbx
 	   	generic map (
@@ -572,7 +574,7 @@ begin
 	   	port map (
 			eclk      => video_eclk,
 			sclk      => video_shift_clk,
-			d         => crgb,
+			d         => latency_bgrc,
 			q         => gp(17 downto 14));
 
 		wifi_en   <= '0';

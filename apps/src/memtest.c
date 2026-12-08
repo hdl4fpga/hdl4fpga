@@ -209,7 +209,7 @@ int main (int argc, char *argv[])
 	}
 
 	int  length;
-#define LSR
+//#define LSR
 #ifdef LSR
 	seq_init = lfsr_init;
 	seq_fill = lfsr_fill;
