@@ -963,12 +963,13 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 				if (LOG2) print_rgtrs(queue_out);
 
 				data = rgtr2int(lookup(RGTRDMAADDR_ID, queue_out));
+				/* The parsed request is temporary; release it on every path. */
+				delete_queue(queue_out);
 				if (data & 0x80000000L) {
 					ack++;
 				} else {
 					break;
 				}
-				delete_queue(queue_out);
 			} else {
 				break;
 			}

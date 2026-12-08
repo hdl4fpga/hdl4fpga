@@ -551,10 +551,14 @@ begin
 	hdmiext_g : if string'(settings**".video.gear")="2"  generate 
 		signal crgb : std_logic_vector(graphichs_crgb'range);
 		signal bgrc : std_logic_vector(graphichs_crgb'range);
+		alias clk   is crgb(4*natural'(settings**".video.gear=2")-1 downto 3*natural'(settings**".video.gear=2"));
+		alias red   is crgb(3*natural'(settings**".video.gear=2")-1 downto 2*natural'(settings**".video.gear=2"));
+		alias green is crgb(2*natural'(settings**".video.gear=2")-1 downto 1*natural'(settings**".video.gear=2"));
+		alias blue  is crgb(1*natural'(settings**".video.gear=2")-1 downto 0*natural'(settings**".video.gear=2"));
 		signal latency_bgrc : std_logic_vector(graphichs_crgb'range);
 	begin
 		crgb <= monitor_crgb when not monitor else graphichs_crgb;
-		bgrc <= not reverse(reverse(crgb,2));
+		bgrc <= not (red & green & blue & clk);
 		reg_e : entity hdl4fpga.latency
 		generic map (
 			n => graphichs_crgb'length,
