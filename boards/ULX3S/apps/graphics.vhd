@@ -38,10 +38,12 @@ architecture graphics of ulx3s is
 	constant settings : string := "{"                                                               &
 		"io_link: io_ipoe,"                                                                         &
 		"video:{"                                                                                   &
-			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'40mhz'", 36.0e6)) & ',' &
+--			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'40mhz'", 36.0e6)) & ',' &
+			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'98mhz'", 36.0e6)) & ',' &
 			"videoio_freq:" & "36.0e6"                                                              & ',' &
 			"gear:"         & "2"                                                                   & ',' &
-			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'")     & ',' &
+--			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'")     & ',' &
+			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'1600x900'.'@60'.'98mhz'")     & ',' &
 			"pixel:{"                                                                               &
 				"R:8"                                                                               & ',' &
 				"G:8"                                                                               & ',' &
@@ -241,7 +243,7 @@ begin
 			ipv4addr   => aton("192.168.0.14"),
 			n          => 2)
 		port map (
---			tp => tp,
+			tp         => tp,
 			si_frm     => si_frm,
 			si_irdy    => si_irdy,
 			si_trdy    => si_trdy,
@@ -353,6 +355,9 @@ begin
 		sio_clk <= rmii_clk;
 	end generate;
 
+--		tp(1) <= so_frm;
+--		tp(2) <= so_irdy and so_trdy;
+--		tp(3 to 3+so_data'length-1) <= so_data;
 	graphics_e : entity hdl4fpga.app_graphics
 	generic map (
 		debug        => debug,
@@ -363,7 +368,7 @@ begin
 		fifo_size    => mem_size)
 
 	port map (
-		tp => tp,
+--		tp => tp,
 		si_clk      => sio_clk,
 		si_frm      => so_frm,
 		si_irdy     => so_irdy,
@@ -399,13 +404,6 @@ begin
 		ctlrphy_dqo  => ctlrphy_dqo,
 		ctlrphy_sto  => ctlrphy_sto,
 		ctlrphy_sti  => ctlrphy_sti);
---	led(0) <= si_frm;
---	led(1) <= si_irdy;
---	led(2) <= si_trdy;
-	led(0) <= tp(32);
-	led(4) <= tp(31);
-	led(7) <= tp(30);
-	led(6) <= tp(30);
 
 	latsti_e : entity hdl4fpga.latency
 	generic map (
@@ -470,11 +468,9 @@ begin
 			settings        => hdo(settings)**".video")
 		port map (
 			ser_clk         => rmii_nintclk,
---			ser_frm         => ser_frm, 
---			ser_irdy        => ser_irdy, 
---			ser_data        => ser_data, 
 			ser_frm         => tp(1), 
 			ser_irdy        => tp(2), 
+--			ser_data        => tp(3 to 3+2-1), -- mii
 			ser_data        => tp(3 to 3+8-1), 
 --			ser_frm         => si_frm, 
 --			ser_irdy        => irdy, 
@@ -579,7 +575,8 @@ begin
 			eclk      => video_eclk,
 			sclk      => video_shift_clk,
 			d         => latency_bgrc,
-			q         => gp(17 downto 14));
+--			q         => gp(17 downto 14));
+			q         => gp(27 downto 24));
 
 		wifi_en   <= '0';
 	end generate;

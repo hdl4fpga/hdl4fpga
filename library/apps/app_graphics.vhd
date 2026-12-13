@@ -393,7 +393,14 @@ begin
 				dst_trdy => dmaio_trdy,
 				dst_data => addr_rgtr);
 			dmaio_addr <= std_logic_vector(shift_right(unsigned('0' & addr_rgtr(1 to addr_rgtr'right)), word_bits));
-			dmaio_rd <= addr_rgtr(0);
+			process (si_clk)
+			begin
+				if rising_edge(si_clk) then
+					if dmaio_irdy='1' then
+						dmaio_rd <= addr_rgtr(0);
+					end if;
+				end if;
+			end process;
 
 			length_frm <= pyl_frms(3) or pyl_irdys(3);
 			length_e : entity hdl4fpga.serlzr
@@ -706,7 +713,6 @@ begin
 
 				process (pack_req, pack_rdy, so_clk)
 					variable value : unsigned(data_length'length downto 0) := (others => '1');
-					variable sync_soreq : std_logic;
 				begin
 					if rising_edge(so_clk) then
 						if (pack_rdy xor pack_req)='1' then
@@ -720,7 +726,6 @@ begin
 							value := resize(data_length, value'length);
 						end if;
 						pack_length <= reverse(std_logic_vector(value(8-1 downto 0)));
-						sync_soreq := so_req;
 					end if;
 
 					if value(8-1 downto 0)=x"00" then

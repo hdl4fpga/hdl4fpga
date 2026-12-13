@@ -52,7 +52,7 @@ static int sckt;
 #define LOG1 (loglevel & (1 << 1))
 #define LOG2 (loglevel & (1 << 2))
 #define LOG3 (loglevel & (1 << 3))
-static int loglevel = -0;
+static int loglevel = -1;
 
 struct object_pool *init_pool (struct object_pool *pool)
 {
@@ -284,7 +284,6 @@ void fprint_rgtrs (FILE *file, struct rgtr_node *node)
 
 #define RGTR0_ID       0x00
 #define RGTRACK_ID     0x01
-#define RGTRDMAADDR_ID 0x16
 
 struct rgtr_node *set_acknode(struct rgtr_node *node, int ack)
 {
@@ -866,7 +865,8 @@ void sio_setloglevel(int level)
 	loglevel = -1;
 }
 
-char ack = -1;
+static unsigned char ack = 0;
+static int ack_initialized = 0;
 
 int sio_init (int ack_val)
 {
@@ -904,6 +904,8 @@ int sio_init (int ack_val)
 	}
 
 	if (((ack ^ rgtr2int(ack_in)) & 0x3f) == 0) {
+		ack_initialized = 1;
+		ack = (unsigned char)(ack + 1);
 		queue_in = delete_queue(queue_in);
 		return 0;
 	} else {
@@ -920,20 +922,20 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 	struct rgtr_node *ack_out;
 	char unsigned ackout_buffer[3];
 
-	if (ack == -1) {
+	if (!ack_initialized) {
 		while(sio_init(0));
 	}
 
-	ack++;
 	if (LOG0) fprintf (stderr, ">>> SENDING PACKET <<<\n");
 
 	ack_out = set_rgtrnode(new_rgtrnode(), RGTRACK_ID, ackout_buffer, sizeof(ackout_buffer));
-	set_acknode(ack_out, ack);
-	send_rgtrrawdata(ack_out, buffer, length);
 
 	if (LOG0) fprintf (stderr, ">>> CHECKING ACK <<<\n");
 
 	for(;;) {
+		set_acknode(ack_out, ack);
+		send_rgtrrawdata(ack_out, buffer, length);
+
 		if (LOG1) fprintf (stderr, "\twaiting for acknowlege\n");
 
 		queue_in = delete_queue(queue_in);
@@ -951,38 +953,25 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 			if (LOG1) fprintf(stderr, "\tack_in\n");
 			if (LOG1) print_rgtr(ack_in);
 
-			if ((ack ^ rgtr2int(ack_in)) != 0x80) {
-				struct rgtr_node *queue_out;
-				int data;
+				unsigned char sent_ack = ack;
+				unsigned char received_ack = (unsigned char)rgtr2int(ack_in);
 
-				if (LOG1) fprintf (stderr, "\t----> 0x%02x\n", ack);
-
-				queue_out = rawdata2rgtr(buffer, length);
-
-				if (LOG1) fprintf (stderr, "\tqueue_out\n");
-				if (LOG2) print_rgtrs(queue_out);
-
-				data = rgtr2int(lookup(RGTRDMAADDR_ID, queue_out));
-				/* The parsed request is temporary; release it on every path. */
-				delete_queue(queue_out);
-				if (data & 0x80000000L) {
-					ack++;
-				} else {
-					break;
+				/* ACK sequence advances only after an ACK is received. */
+				ack = (unsigned char)(ack + 1);
+				if (received_ack == sent_ack) {
+					if (LOG1) fprintf(stderr,
+					                 "ACK 0x%02x repeated; resending as 0x%02x\n",
+					                 received_ack, ack);
+					abort();
+					continue;
 				}
-			} else {
 				break;
-			}
 
 		}
 
 		if (LOG1) fprintf (stderr, "\twaiting time out\n");
 		if (LOG2) print_rgtrs(ack_out);
 		if (LOG1) fprintf (stderr, "\tsending package again\n");
-		if (LOG1) fprintf (stderr, "\trgtr_out\n");
-		set_acknode(ack_out, ack);
-		send_rgtrrawdata(ack_out, buffer, length);
-		if (LOG1) fprintf (stderr, "\trgtr_out\n");
 	}
 
 	delete_rgtrnode(ack_out);

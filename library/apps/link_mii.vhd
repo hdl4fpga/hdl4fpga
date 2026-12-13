@@ -128,6 +128,7 @@ begin
 		miitx_irdy => open,
 		miitx_data => miitx_d,
 	
+		si_clk     => mii_rxc,
 		si_frm     => si_frm,
 		si_irdy    => si_irdy,
 		si_trdy    => si_trdy,

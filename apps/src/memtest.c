@@ -209,16 +209,16 @@ int main (int argc, char *argv[])
 	}
 
 	int  length;
-//#define LSR
+#define LSR
 #ifdef LSR
 	seq_init = lfsr_init;
 	seq_fill = lfsr_fill;
 	length  = 1*1024;
-	//length  = 1*256;
+//	length  = 2*256;
 #else
 	seq_init = arith_init;
 	seq_fill = arith_fill;
-	length  = 4*256;
+	length  = 2*256;
 #endif
 
 	char wr_buffer[8*1024];

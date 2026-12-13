@@ -52,15 +52,16 @@ entity sio_dayudp is
 		miitx_trdy : in  std_logic := '1';
 		miitx_data : out std_logic_vector;
 
-		si_frm     : in  std_logic := '0';
-		si_irdy    : in  std_logic := '0';
-		si_trdy    : out std_logic := '0';
+		si_clk     : in  std_logic;
+		si_frm     : in  std_logic;
+		si_irdy    : in  std_logic;
+		si_trdy    : out std_logic;
 		si_data    : in  std_logic_vector;
 
 		so_clk     : in  std_logic;
 		so_frm     : out std_logic;
 		so_irdy    : out std_logic;
-		so_trdy    : in  std_logic := '1';
+		so_trdy    : in  std_logic;
 		so_data    : out std_logic_vector;
 
 		tp         : out std_logic_vector(1 to 32));
@@ -69,12 +70,10 @@ end;
 
 architecture beh of sio_dayudp is
 
-	signal siudp_clk  : std_logic;
 	signal siudp_frm  : std_logic;
 	signal siudp_irdy : std_logic;
 	signal siudp_trdy : std_logic;
 
-	signal soudp_clk  : std_logic;
 	signal soudp_frm  : std_logic;
 	signal soudp_irdy : std_logic;
 	signal soudp_trdy : std_logic;
@@ -82,15 +81,16 @@ architecture beh of sio_dayudp is
 
 begin
 
-	siudp_frm  <= '0' when sio_addr/='0' else si_frm;
-	siudp_irdy <= '0' when sio_addr/='0' else si_irdy;
-	soudp_trdy <= '0' when sio_addr/='0' else so_trdy;
+	siudp_frm  <= '0'     when sio_addr/='0' else si_frm;
+	siudp_irdy <= '0'     when sio_addr/='0' else si_irdy;
+	si_trdy    <= so_trdy when sio_addr/='0' else siudp_trdy;
 
 	sio_udp_e : entity hdl4fpga.sio_udp
 	generic map (
 		ipv4addr   => ipv4addr,
 		hwaddr     => hwaddr)
 	port map (
+		tp         => tp,
 
 		dhcpcd_req => dhcpcd_req,
 		dhcpcd_rdy => dhcpcd_rdy,
@@ -109,7 +109,7 @@ begin
 		miitx_trdy => miitx_trdy,
 		miitx_data => miitx_data,
 
-		si_clk     => so_clk,
+		si_clk     => si_clk,
 		si_frm     => siudp_frm,
 		si_irdy    => siudp_irdy,
 		si_trdy    => siudp_trdy,
@@ -119,12 +119,15 @@ begin
 		so_frm     => soudp_frm,
 		so_irdy    => soudp_irdy,
 		so_trdy    => soudp_trdy,
-		so_data    => soudp_data,
-		tp         => tp);
+		so_data    => soudp_data);
 
-	si_trdy <= so_trdy when sio_addr/='0' else siudp_trdy;
-	so_frm  <= si_frm  when sio_addr/='0' else soudp_frm;
-	so_irdy <= si_irdy when sio_addr/='0' else soudp_irdy;
-	so_data <= si_data when sio_addr/='0' else soudp_data;
+--	tp(1) <= soudp_frm;
+--	tp(2) <= (soudp_irdy and soudp_trdy);
+--	tp(3 to 3+soudp_data'length-1) <= soudp_data;
+
+	so_frm     <= si_frm  when sio_addr/='0' else soudp_frm;
+	so_irdy    <= si_irdy when sio_addr/='0' else soudp_irdy;
+	so_data    <= si_data when sio_addr/='0' else soudp_data;
+	soudp_trdy <= '0'     when sio_addr/='0' else so_trdy;
 
 end;

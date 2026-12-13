@@ -52,7 +52,7 @@ begin
 	process (frm, irdy, trdys, clk)
 		constant total : natural := summation(frame)/size;
 	
-		function boundaries
+		impure function boundaries
 			return natural_vector is
 			variable boundary : natural;
 			constant psize  : natural := 2**unsigned_num_bits(total-1);
