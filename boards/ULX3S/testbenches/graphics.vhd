@@ -120,7 +120,7 @@ architecture ulx3s_graphics of testbench is
 			gpdi_scl       : inout std_logic := '-';
 
 			gp             : inout std_logic_vector(28-1 downto 0) := (others => '-');
-			gn             : inout std_logic_vector(28-1 downto 0) := (others => '-');
+			gn             : inout std_logic_vector(14-1 downto 0) := (others => '-');
 			gp_i           : in    std_logic_vector(12 downto 9) := (others => '-');
 
 			user_programn  : out   std_logic := '1'; -- '0' loads next bitstream from SPI FLASH (e.g. bootloader)
@@ -163,7 +163,7 @@ architecture ulx3s_graphics of testbench is
 	signal ftdi_txd    : std_logic;
 	signal ftdi_rxd    : std_logic;
 	signal gp          : std_logic_vector(28-1 downto 0);
-	signal gn          : std_logic_vector(28-1 downto 0);
+	signal gn          : std_logic_vector(14-1 downto 0);
 
 	signal fire1       : std_logic;
 	signal fire2       : std_logic;
@@ -179,7 +179,7 @@ architecture ulx3s_graphics of testbench is
 
 	alias rmii_mdc    is gp(13);
 	alias rmii_mdio   is gn(13);
-	constant delay : time := 100 ns;
+	constant delay : time := 38 us;
 
 begin
 

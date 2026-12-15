@@ -103,11 +103,13 @@ architecture graphics of ulx3s is
 	signal si_data         : std_logic_vector(0 to 8-1);
 
 	constant monitor       : boolean := true;
+	constant monitor2      : boolean := true;
 	signal ser_clk         : std_logic;
 	signal ser_frm         : std_logic;
 	signal ser_irdy        : std_logic :='1';
 	signal ser_data        : std_logic_vector(0 to setif(io_link="io_ipoe", 2,1)-1);
 	signal monitor_crgb    : std_logic_vector(graphichs_crgb'range);
+	signal monitor2_crgb   : std_logic_vector(graphichs_crgb'range);
 	signal tp              : std_logic_vector(1 to 32);
 begin
 
@@ -460,9 +462,7 @@ begin
 
 	monitor_g : if true or monitor generate
 		signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
-		signal irdy : std_logic;
 	begin
-		irdy <= si_irdy and si_trdy;
 		ser_debug_e : entity hdl4fpga.ser_debug
 		generic map (
 			settings        => hdo(settings)**".video")
@@ -472,33 +472,12 @@ begin
 			ser_irdy        => tp(2), 
 --			ser_data        => tp(3 to 3+2-1), -- mii
 			ser_data        => tp(3 to 3+8-1), 
---			ser_frm         => si_frm, 
---			ser_irdy        => irdy, 
---			ser_data        => si_data, 
 			
 			video_clk       => video_clk,
 			video_shift_clk => video_shift_clk,
 			video_pixel     => video_pixel,
 			dvid_crgb       => monitor_crgb);
 	end generate;
-		
---	monitor_g : if monitor generate
---		signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
---	begin
---		ser_debug_e : entity hdl4fpga.ser_debug
---		generic map (
---			settings        => hdo(settings)**".video")
---		port map (
---			ser_clk         => ser_clk, 
---			ser_frm         => ser_frm, 
---			ser_irdy        => ser_irdy, 
---			ser_data        => ser_data, 
---			
---			video_clk       => video_clk,
---			video_shift_clk => video_shift_clk,
---			video_pixel     => video_pixel,
---			dvid_crgb       => monitor_crgb);
---	end generate;
 		
 	gpdix4x7_g : if settings**".video.gear"=7 or settings**".video.gear"=4 generate 
 		signal crgb : std_logic_vector(graphichs_crgb'range);
@@ -544,27 +523,46 @@ begin
 	end generate;
 
 
-	hdmiext_g : if string'(settings**".video.gear")="2"  generate 
+	monitor2_g : if monitor generate
+		signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+	begin
+		ser_debug_e : entity hdl4fpga.ser_debug
+		generic map (
+			settings        => hdo(settings)**".video")
+		port map (
+			ser_clk         => rmii_nintclk,
+			ser_frm         => tp(16), 
+			ser_irdy        => tp(17),
+			ser_data        => tp(18 to 18+8-1), 
+			
+			video_clk       => video_clk,
+			video_shift_clk => video_shift_clk,
+			video_pixel     => video_pixel,
+			dvid_crgb       => monitor2_crgb);
+	end generate;
+		
+	gpdi2_g : if string'(settings**".video.gear")="2"  generate 
 		signal crgb : std_logic_vector(graphichs_crgb'range);
-		signal bgrc : std_logic_vector(graphichs_crgb'range);
+		signal rgbc : std_logic_vector(graphichs_crgb'range);
+
 		alias clk   is crgb(4*natural'(settings**".video.gear=2")-1 downto 3*natural'(settings**".video.gear=2"));
 		alias red   is crgb(3*natural'(settings**".video.gear=2")-1 downto 2*natural'(settings**".video.gear=2"));
 		alias green is crgb(2*natural'(settings**".video.gear=2")-1 downto 1*natural'(settings**".video.gear=2"));
 		alias blue  is crgb(1*natural'(settings**".video.gear=2")-1 downto 0*natural'(settings**".video.gear=2"));
-		signal latency_bgrc : std_logic_vector(graphichs_crgb'range);
+		signal latency_rgbc : std_logic_vector(graphichs_crgb'range);
 	begin
-		crgb <= monitor_crgb when not monitor else graphichs_crgb;
-		bgrc <= not (red & green & blue & clk);
+		crgb <= monitor2_crgb when monitor2 else graphichs_crgb;
+		rgbc <= not (red & green & blue & clk);
 		reg_e : entity hdl4fpga.latency
 		generic map (
 			n => graphichs_crgb'length,
 			d => (graphichs_crgb'range => 1))
 		port map (
 			clk => video_shift_clk,
-			di  => bgrc,
-			do  => latency_bgrc);
+			di  => rgbc,
+			do  => latency_rgbc);
 
-		hdmi_ext_g : entity hdl4fpga.ecp5_ogbx
+		gpdi_g : entity hdl4fpga.ecp5_ogbx
 	   	generic map (
 			mem_mode  => false,
 			lfbt_frst => false,
@@ -574,11 +572,45 @@ begin
 	   	port map (
 			eclk      => video_eclk,
 			sclk      => video_shift_clk,
-			d         => latency_bgrc,
---			q         => gp(17 downto 14));
+			d         => latency_rgbc,
+			q         => gp(17 downto 14));
+
+	end generate;
+
+	dummy_g : if string'(settings**".video.gear")="2"  generate 
+		signal crgb : std_logic_vector(graphichs_crgb'range);
+		signal rgbc : std_logic_vector(graphichs_crgb'range);
+
+		alias clk   is crgb(4*natural'(settings**".video.gear=2")-1 downto 3*natural'(settings**".video.gear=2"));
+		alias red   is crgb(3*natural'(settings**".video.gear=2")-1 downto 2*natural'(settings**".video.gear=2"));
+		alias green is crgb(2*natural'(settings**".video.gear=2")-1 downto 1*natural'(settings**".video.gear=2"));
+		alias blue  is crgb(1*natural'(settings**".video.gear=2")-1 downto 0*natural'(settings**".video.gear=2"));
+		signal latency_rgbc : std_logic_vector(graphichs_crgb'range);
+	begin
+		crgb <= graphichs_crgb;
+		rgbc <= not (red & green & blue & clk);
+		reg_e : entity hdl4fpga.latency
+		generic map (
+			n => graphichs_crgb'length,
+			d => (graphichs_crgb'range => 1))
+		port map (
+			clk => video_shift_clk,
+			di  => rgbc,
+			do  => latency_rgbc);
+
+		gpdi_g : entity hdl4fpga.ecp5_ogbx
+	   	generic map (
+			mem_mode  => false,
+			lfbt_frst => false,
+			interlace => true,
+			size      => gpdi_d'length,
+			gear      => settings**".video.gear")
+	   	port map (
+			eclk      => video_eclk,
+			sclk      => video_shift_clk,
+			d         => latency_rgbc,
 			q         => gp(27 downto 24));
 
-		wifi_en   <= '0';
 	end generate;
 
 end;

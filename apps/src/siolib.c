@@ -52,7 +52,7 @@ static int sckt;
 #define LOG1 (loglevel & (1 << 1))
 #define LOG2 (loglevel & (1 << 2))
 #define LOG3 (loglevel & (1 << 3))
-static int loglevel = -1;
+static int loglevel = -0;
 
 struct object_pool *init_pool (struct object_pool *pool)
 {
@@ -962,7 +962,7 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 					if (LOG1) fprintf(stderr,
 					                 "ACK 0x%02x repeated; resending as 0x%02x\n",
 					                 received_ack, ack);
-					abort();
+//					abort();
 					continue;
 				}
 				break;

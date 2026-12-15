@@ -393,14 +393,7 @@ begin
 				dst_trdy => dmaio_trdy,
 				dst_data => addr_rgtr);
 			dmaio_addr <= std_logic_vector(shift_right(unsigned('0' & addr_rgtr(1 to addr_rgtr'right)), word_bits));
-			process (si_clk)
-			begin
-				if rising_edge(si_clk) then
-					if dmaio_irdy='1' then
-						dmaio_rd <= addr_rgtr(0);
-					end if;
-				end if;
-			end process;
+			dmaio_rd <= addr_rgtr(0);
 
 			length_frm <= pyl_frms(3) or pyl_irdys(3);
 			length_e : entity hdl4fpga.serlzr
@@ -771,7 +764,7 @@ begin
 					(pack_rdy    xor pack_req);
 -- 
 				sodata_trdy <=
-					so_trdy when (pack_rdy  xor  pack_req)='1' else
+					so_trdy when (pack_rdy xor pack_req)='1' else
 					'0';
 
 				so_irdy <= 

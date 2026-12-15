@@ -109,7 +109,7 @@ entity ulx3s is
 		gpdi_scl       : inout std_logic := '-';
 
 		gp             : inout std_logic_vector(28-1 downto 0) := (others => 'Z');
-		gn             : inout std_logic_vector(28-1 downto 0) := (others => 'Z');
+		gn             : inout std_logic_vector(14-1 downto 0) := (others => 'Z');
 		
 		gp_i           : in    std_logic_vector(12 downto 9);
 
@@ -134,10 +134,10 @@ entity ulx3s is
 	alias hdmi0_red    : std_logic is gpdi_d(2);
 	alias hdmi0_clock  : std_logic is gpdi_d(3);
 
-	alias hdmiext_blue   : std_logic is gp(27);
-	alias hdmiext_green  : std_logic is gp(26);
-	alias hdmiext_red    : std_logic is gp(25);
-	alias hdmiext_clock  : std_logic is gp(24);
+	alias hdmiext_blue   : std_logic is gp(0);
+	alias hdmiext_green  : std_logic is gp(1);
+	alias hdmiext_red    : std_logic is gp(2);
+	alias hdmiext_clock  : std_logic is gp(3);
 
 	constant clk25mhz_freq : real := 25.0e6;
 

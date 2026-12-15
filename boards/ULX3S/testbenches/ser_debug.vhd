@@ -110,7 +110,7 @@ architecture ulx3s_serdebug of testbench is
 			gpdi_scl       : inout std_logic := '-';
 
 			gp             : inout std_logic_vector(28-1 downto 0) := (others => '-');
-			gn             : inout std_logic_vector(28-1 downto 0) := (others => '-');
+			gn             : inout std_logic_vector(14-1 downto 0) := (others => '-');
 			gp_i           : in    std_logic_vector(12 downto 9) := (others => '-');
 
 			user_programn  : out   std_logic := '1';  -- '0' loads next bitstream from SPI FLASH (e.g. bootloader)
@@ -123,7 +123,7 @@ architecture ulx3s_serdebug of testbench is
 	signal ftdi_txd   : std_logic;
 	signal ftdi_rxd   : std_logic;
 	signal gp         : std_logic_vector(28-1 downto 0);
-	signal gn         : std_logic_vector(28-1 downto 0);
+	signal gn         : std_logic_vector(14-1 downto 0);
 
 	signal fire1      : std_logic;
 	signal fire2      : std_logic;
