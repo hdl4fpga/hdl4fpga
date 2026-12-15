@@ -43,7 +43,7 @@ architecture graphics of ulx3s is
 			"videoio_freq:" & "36.0e6"                                                              & ',' &
 			"gear:"         & "2"                                                                   & ',' &
 --			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'")     & ',' &
-			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'1600x900'.'@60'.'98mhz'")     & ',' &
+			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'1600x900'.'@60'.'98mhz'")    & ',' &
 			"pixel:{"                                                                               &
 				"R:8"                                                                               & ',' &
 				"G:8"                                                                               & ',' &
