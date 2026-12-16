@@ -427,9 +427,11 @@ package body hdo is
 				pos := pos + 1;
 				exit;
 			end if;
-			assert isdigit(value(pos))
-				report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
-				severity failure;
+			if not isdigit(value(pos)) then
+				assert false
+					report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
+					severity failure;
+			end if;
 			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
 			pos  := pos + 1;
 		end loop;
@@ -629,9 +631,11 @@ package body hdo is
 				end if;
 		end loop;
 		value_length := position-value_position;
-		assert quote=NUL
-			report "unterminated quoted string " & field(object, value_position, value_length)
-			severity failure;
+		if quote/=NUL then
+			assert false
+				report "unterminated quoted string " & field(object, value_position, value_length)
+				severity failure;
+		end if;
 		assert (log_flags/log_parsestring) mod 2=0                                  --|note
 			report "@parse_string : " & field(object, value_position, value_length) --|note
 			severity note;                                                          --|note
@@ -921,9 +925,11 @@ package body hdo is
 								list := true;
 							end if;
 						end if;
-						assert stptr<=stack'right
-							report "parse_value nesting exceeds " & natural'image(stack'length)
-							severity failure;
+						if not (stptr<=stack'right) then
+							assert false
+								report "parse_value nesting exceeds " & natural'image(stack'length)
+								severity failure;
+						end if;
 						if stptr<=stack'right then
 							push(stptr, object(position));
 						end if;
@@ -973,19 +979,23 @@ package body hdo is
 				end if;
 		end loop;
 		value_length := position-value_position;
-		assert quote=NUL
-			report "unterminated quoted value " & field(object, value_position, value_length)
-			severity failure;
-		assert stptr=stack'left
+		if not (quote=NUL) then
+			assert false
+				report "unterminated quoted value " & field(object, value_position, value_length)
+				severity failure;
+		end if;
+		if not (stptr=stack'left) then 
+			assert FALSE
 			report "unterminated nested value " & field(object, value_position, value_length)
 			severity failure;
-			assert ((log_flags/log_parsevalue) mod 2=0)                            --|note
-				report indent(field("value", object,value_position, value_length)) --|note
-				severity note;                                                     --|note
+		end if;
+		assert ((log_flags/log_parsevalue) mod 2=0)                            --|note
+			report indent(field("value", object,value_position, value_length)) --|note
+			severity note;                                                     --|note
 
-			assert ((log_flags/log_parsevalue) mod 2=0) --|note
-				report indent("#parsevalue")            --|note
-				severity note;                          --|note
+		assert ((log_flags/log_parsevalue) mod 2=0) --|note
+			report indent("#parsevalue")            --|note
+			severity note;                          --|note
 		end;
 
 		procedure parse_tagvaluepath (
@@ -1226,7 +1236,7 @@ package body hdo is
 				end if;
 
 				if not isdigit(object(domain_position)) then
-					assert ((log_flags/log_locatevalue) mod 2=0)                                                                                                --|note
+n					assert ((log_flags/log_locatevalue) mod 2=0)                                                                                                --|note
 						report indent("object requested path " & field("domain", object, domain_position, domain_length) & " " & field("tag", object, tag_position, tag_length)) --|note
 						severity note;                                                                                                                          --|note
 

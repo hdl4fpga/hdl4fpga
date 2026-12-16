@@ -511,10 +511,6 @@ begin
 			dst_trdy => dst_trdy,
 			dst_data => dst_data);
 
---		tp(1) <= rx_frm;
---		tp(2) <= pyl0_irdy;
---		tp(3 to 3+rx_data'length-1) <= rx_data;
-
 		dp_i : entity hdl4fpga.sio_ram
 		generic map (
 			bitdata => x"0000")

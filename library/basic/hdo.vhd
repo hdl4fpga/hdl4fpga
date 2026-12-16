@@ -427,9 +427,11 @@ package body hdo is
 				pos := pos + 1;
 				exit;
 			end if;
-			assert isdigit(value(pos))
-				report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
-				severity failure;
+			if not isdigit(value(pos)) then
+				assert false
+					report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
+					severity failure;
+			end if;
 			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
 			pos  := pos + 1;
 		end loop;
@@ -626,9 +628,11 @@ package body hdo is
 				end if;
 		end loop;
 		value_length := position-value_position;
-		assert quote=NUL
-			report "unterminated quoted string " & field(object, value_position, value_length)
-			severity failure;
+		if quote/=NUL then
+			assert false
+				report "unterminated quoted string " & field(object, value_position, value_length)
+				severity failure;
+		end if;
 	end;
 
 	function compare_string (
@@ -858,9 +862,11 @@ package body hdo is
 								list := true;
 							end if;
 						end if;
-						assert stptr<=stack'right
-							report "parse_value nesting exceeds " & natural'image(stack'length)
-							severity failure;
+						if not (stptr<=stack'right) then
+							assert false
+								report "parse_value nesting exceeds " & natural'image(stack'length)
+								severity failure;
+						end if;
 						if stptr<=stack'right then
 							push(stptr, object(position));
 						end if;
@@ -910,12 +916,16 @@ package body hdo is
 				end if;
 		end loop;
 		value_length := position-value_position;
-		assert quote=NUL
-			report "unterminated quoted value " & field(object, value_position, value_length)
-			severity failure;
-		assert stptr=stack'left
+		if not (quote=NUL) then
+			assert false
+				report "unterminated quoted value " & field(object, value_position, value_length)
+				severity failure;
+		end if;
+		if not (stptr=stack'left) then 
+			assert FALSE
 			report "unterminated nested value " & field(object, value_position, value_length)
 			severity failure;
+		end if;
 
 		end;
 

@@ -547,9 +547,9 @@ begin
 				settings        => hdo(settings)**".video")
 			port map (
 				ser_clk         => rmii_nintclk,
-				ser_frm         => tp(16), 
-				ser_irdy        => tp(17),
-				ser_data        => tp(18 to 18+8-1), 
+				ser_frm         => tp(1), 
+				ser_irdy        => tp(2),
+				ser_data        => tp(3 to 3+8-1), 
 				
 				video_clk       => video_clk,
 				video_shift_clk => video_shift_clk,

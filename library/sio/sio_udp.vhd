@@ -46,21 +46,21 @@ entity sio_udp is
 		fcs_vld    : buffer std_logic;
 
 		miitx_clk  : in  std_logic;
-		miitx_frm  : buffer std_logic;
-		miitx_irdy : buffer std_logic;
+		miitx_frm  : out std_logic;
+		miitx_irdy : out std_logic;
 		miitx_trdy : in  std_logic := '1';
 		miitx_data : out std_logic_vector;
 
 		so_clk     : in  std_logic;
-		so_frm     : buffer std_logic;
-		so_irdy    : buffer std_logic;
+		so_frm     : out std_logic;
+		so_irdy    : out std_logic;
 		so_trdy    : in  std_logic;
-		so_data    : buffer std_logic_vector;
+		so_data    : out std_logic_vector;
 
 		si_clk     : in  std_logic;
 		si_frm     : in  std_logic;
 		si_irdy    : in  std_logic;
-		si_trdy    : buffer std_logic;
+		si_trdy    : out std_logic;
 		si_data    : in  std_logic_vector;
 
 		tp         : out std_logic_vector(1 to 32));
@@ -217,21 +217,9 @@ begin
 		trdys => si_trdys);
 	si_trdys(0) <= si_irdy;
 
---  tp(1) <= pylrx_frm;
---  tp(2) <= pylrx_irdy and pylrx_trdy;
---  tp(3 to 3+pylrx_data'length-1) <= pylrx_data;
-
---	tp(1) <= so_frm or pylrx_frm;
---	tp(2) <= (so_irdy and so_trdy) or (pylrx_irdy and pylrx_trdy);
---	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else pylrx_data;
-
-	tp(16) <= srztx_frm or pylrx_frm;
-	tp(17) <= (srztx_irdy and srztx_trdy) or (pylrx_irdy and pylrx_trdy);
-	tp(18 to 18+srztx_data'length-1) <= srztx_data when srztx_frm='1' else pylrx_data;
-
-	tp(1) <= si_frm or so_frm;
-	tp(2) <= (si_irdy and si_trdy) or (so_irdy and so_trdy);
-	tp(3 to 3+si_data'length-1) <= si_data when si_frm='1' else so_data;
+	tp(1) <= srztx_frm or pylrx_frm;
+	tp(2) <= (srztx_irdy and srztx_trdy) or (pylrx_irdy and pylrx_trdy);
+	tp(3 to 3+srztx_data'length-1) <= srztx_data when srztx_frm='1' else pylrx_data;
 
 	sio_flow_e : entity hdl4fpga.sio_flow
 	port map (

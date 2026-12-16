@@ -400,7 +400,7 @@ begin
 		alias ipv4da_irdy     is ipv4_irdys(6);
 		signal ipv4da_data     : std_logic_vector(ipv4tx_data'range);
 
-		alias  rom_frm        is ipv4_frm;
+		alias  rom_frm        is header_fins(0);
 		signal rom_irdy        : std_logic;
 		signal rom_data        : std_logic_vector(ipv4tx_data'range);
 

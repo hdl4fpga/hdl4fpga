@@ -215,18 +215,22 @@ begin
 		begin
 			n := 0;
 			for i in 0 to init_seq_length-1 loop
-				assert n < timers'length
-					report "get_timers () : n => " & natural'image(n) & " greater than timers length " & natural'image(timers'length)
-					severity failure;
+				if not (n < timers'length) then
+					assert false
+						report "get_timers () : n => " & natural'image(n) & " greater than timers length " & natural'image(timers'length)
+						severity failure;
+				end if;
 				assert not debug
 					report  "get_timers () : timer id => " & string'(hdo(init_seq)**('['&natural'image(n)&"].timer"))
 					severity note;
 				timers(n) := hdo(sdram_timers)**('.' & string'(hdo(init_seq)**('['&natural'image(n)&"].timer")));
 				n := n + 1;
 			end loop;
-			assert n/=0 
-				report "get_timers() : init_seq => "&'"'& init_seq & '"' & " invalid init_seq"
-				severity failure;
+			if not (n/=0) then
+				assert false
+					report "get_timers() : init_seq => "&'"'& init_seq & '"' & " invalid init_seq"
+					severity failure;
+			end if;
 			return timers(0 to n-1);
 		end;
 
