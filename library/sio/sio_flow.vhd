@@ -42,22 +42,22 @@ entity sio_flow is
 		fcs_vld : in  std_logic;
 
 		so_clk  : in  std_logic;
-		so_frm  : buffer std_logic;
-		so_irdy : buffer std_logic;
+		so_frm  : out std_logic;
+		so_irdy : out std_logic;
 		so_trdy : in  std_logic := '1';
-		so_data : buffer std_logic_vector;
+		so_data : out std_logic_vector;
 
 		si_clk  : in  std_logic := '-';
 		si_frm  : in  std_logic;
 		si_irdy : in  std_logic;
-		si_trdy : buffer std_logic;
+		si_trdy : out std_logic;
 		si_data : in  std_logic_vector;
 
 		tx_clk  : in  std_logic;
-		tx_frm  : buffer std_logic;
-		tx_irdy : buffer std_logic;
+		tx_frm  : out std_logic;
+		tx_irdy : out std_logic;
 		tx_trdy : in  std_logic;
-		tx_data : buffer std_logic_vector;
+		tx_data : out std_logic_vector;
 		tp      : out std_logic_vector(1 to 32));
 
 end;
@@ -591,8 +591,5 @@ begin
 		end block;
 
 	end block;
-	tp(1) <= so_frm or si_frm;
-	tp(2) <= (so_irdy and so_trdy) or (si_irdy and si_trdy);
-	tp(3 to 3+so_data'length-1) <= so_data when so_frm='1' else si_data;
 
 end;
