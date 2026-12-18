@@ -526,9 +526,9 @@ begin
 		process (video_clk)
 		begin
 			if rising_edge(video_clk) then
-				red   <= multiplex(pixel, std_logic_vector(to_unsigned(0,2)), 1)(0);
-				green <= multiplex(pixel, std_logic_vector(to_unsigned(1,2)), 1)(8);
-				blue  <= multiplex(pixel, std_logic_vector(to_unsigned(2,2)), 1)(16);
+				red   <= multiplex(pixel, std_logic_vector(to_unsigned(0,2)), 8)(0);
+				green <= multiplex(pixel, std_logic_vector(to_unsigned(1,2)), 8)(0);
+				blue  <= multiplex(pixel, std_logic_vector(to_unsigned(2,2)), 8)(0);
 				vs    <= vt;
 				hs    <= hz;
 			end if;
