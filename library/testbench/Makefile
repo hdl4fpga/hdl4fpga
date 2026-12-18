@@ -104,6 +104,8 @@ HDL4FPGA__tmds_encoder__def = $(LIB_HDL4FPGA)/tmds_encoder/def.dat
 HDL4FPGA__tmds_encoder = $(LIB_HDL4FPGA)/tmds_encoder/_primary.dat
 HDL4FPGA__timer__def = $(LIB_HDL4FPGA)/timer/def.dat
 HDL4FPGA__timer = $(LIB_HDL4FPGA)/timer/_primary.dat
+HDL4FPGA__src_skid__beh = $(LIB_HDL4FPGA)/src_skid/beh.dat
+HDL4FPGA__src_skid = $(LIB_HDL4FPGA)/src_skid/_primary.dat
 HDL4FPGA__sio_udp__struct = $(LIB_HDL4FPGA)/sio_udp/struct.dat
 HDL4FPGA__sio_udp = $(LIB_HDL4FPGA)/sio_udp/_primary.dat
 HDL4FPGA__sio_sin__beh = $(LIB_HDL4FPGA)/sio_sin/beh.dat
@@ -114,16 +116,12 @@ HDL4FPGA__sio_ram__def = $(LIB_HDL4FPGA)/sio_ram/def.dat
 HDL4FPGA__sio_ram = $(LIB_HDL4FPGA)/sio_ram/_primary.dat
 HDL4FPGA__sio_pack__def = $(LIB_HDL4FPGA)/sio_pack/def.dat
 HDL4FPGA__sio_pack = $(LIB_HDL4FPGA)/sio_pack/_primary.dat
-HDL4FPGA__sio_muxcmp__def = $(LIB_HDL4FPGA)/sio_muxcmp/def.dat
-HDL4FPGA__sio_muxcmp = $(LIB_HDL4FPGA)/sio_muxcmp/_primary.dat
 HDL4FPGA__sio_mux__def = $(LIB_HDL4FPGA)/sio_mux/def.dat
 HDL4FPGA__sio_mux = $(LIB_HDL4FPGA)/sio_mux/_primary.dat
 HDL4FPGA__sio_hdlc__def = $(LIB_HDL4FPGA)/sio_hdlc/def.dat
 HDL4FPGA__sio_hdlc = $(LIB_HDL4FPGA)/sio_hdlc/_primary.dat
 HDL4FPGA__sio_flow__struct = $(LIB_HDL4FPGA)/sio_flow/struct.dat
 HDL4FPGA__sio_flow = $(LIB_HDL4FPGA)/sio_flow/_primary.dat
-HDL4FPGA__sio_ff__def = $(LIB_HDL4FPGA)/sio_ff/def.dat
-HDL4FPGA__sio_ff = $(LIB_HDL4FPGA)/sio_ff/_primary.dat
 HDL4FPGA__sio_dmahdsk__def = $(LIB_HDL4FPGA)/sio_dmahdsk/def.dat
 HDL4FPGA__sio_dmahdsk = $(LIB_HDL4FPGA)/sio_dmahdsk/_primary.dat
 HDL4FPGA__sio_decode__beh = $(LIB_HDL4FPGA)/sio_decode/beh.dat
@@ -266,6 +264,8 @@ HDL4FPGA__dvi_subpxl__def = $(LIB_HDL4FPGA)/dvi_subpxl/def.dat
 HDL4FPGA__dvi_subpxl = $(LIB_HDL4FPGA)/dvi_subpxl/_primary.dat
 HDL4FPGA__dvi__def = $(LIB_HDL4FPGA)/dvi/def.dat
 HDL4FPGA__dvi = $(LIB_HDL4FPGA)/dvi/_primary.dat
+HDL4FPGA__dst_skid__beh = $(LIB_HDL4FPGA)/dst_skid/beh.dat
+HDL4FPGA__dst_skid = $(LIB_HDL4FPGA)/dst_skid/_primary.dat
 HDL4FPGA__draw_vline__def = $(LIB_HDL4FPGA)/draw_vline/def.dat
 HDL4FPGA__draw_vline = $(LIB_HDL4FPGA)/draw_vline/_primary.dat
 HDL4FPGA__draw_line__def = $(LIB_HDL4FPGA)/draw_line/def.dat
@@ -435,6 +435,8 @@ whole_library :     $(HDL4FPGA__xc_sdrphy__xilinx) \
     $(HDL4FPGA__tmds_encoder) \
     $(HDL4FPGA__timer__def) \
     $(HDL4FPGA__timer) \
+    $(HDL4FPGA__src_skid__beh) \
+    $(HDL4FPGA__src_skid) \
     $(HDL4FPGA__sio_udp__struct) \
     $(HDL4FPGA__sio_udp) \
     $(HDL4FPGA__sio_sin__beh) \
@@ -445,16 +447,12 @@ whole_library :     $(HDL4FPGA__xc_sdrphy__xilinx) \
     $(HDL4FPGA__sio_ram) \
     $(HDL4FPGA__sio_pack__def) \
     $(HDL4FPGA__sio_pack) \
-    $(HDL4FPGA__sio_muxcmp__def) \
-    $(HDL4FPGA__sio_muxcmp) \
     $(HDL4FPGA__sio_mux__def) \
     $(HDL4FPGA__sio_mux) \
     $(HDL4FPGA__sio_hdlc__def) \
     $(HDL4FPGA__sio_hdlc) \
     $(HDL4FPGA__sio_flow__struct) \
     $(HDL4FPGA__sio_flow) \
-    $(HDL4FPGA__sio_ff__def) \
-    $(HDL4FPGA__sio_ff) \
     $(HDL4FPGA__sio_dmahdsk__def) \
     $(HDL4FPGA__sio_dmahdsk) \
     $(HDL4FPGA__sio_decode__beh) \
@@ -597,6 +595,8 @@ whole_library :     $(HDL4FPGA__xc_sdrphy__xilinx) \
     $(HDL4FPGA__dvi_subpxl) \
     $(HDL4FPGA__dvi__def) \
     $(HDL4FPGA__dvi) \
+    $(HDL4FPGA__dst_skid__beh) \
+    $(HDL4FPGA__dst_skid) \
     $(HDL4FPGA__draw_vline__def) \
     $(HDL4FPGA__draw_vline) \
     $(HDL4FPGA__draw_line__def) \
@@ -1206,15 +1206,6 @@ $(HDL4FPGA__eth_tx__def) : ../mii/eth_tx.vhd \
 		$(STD__textio)
 	$(VCOM) -93 -work hdl4fpga ../mii/eth_tx.vhd
 
-$(HDL4FPGA__fifo) \
-$(HDL4FPGA__fifo__def) : ../basic/fifo.vhd \
-		$(HDL4FPGA__dpram) \
-		$(HDL4FPGA__base) \
-		$(IEEE__numeric_std) \
-		$(STD__textio) \
-		$(IEEE__std_logic_1164)
-	$(VCOM) -93 -work hdl4fpga ../basic/fifo.vhd
-
 $(HDL4FPGA__frame_decode) \
 $(HDL4FPGA__frame_decode__def) : ../mii/frame_decode.vhd \
 		$(HDL4FPGA__ipoepkg) \
@@ -1728,14 +1719,6 @@ $(HDL4FPGA__sio_dmahdsk__def) : ../sio/sio_dmahdsk.vhd \
 		$(IEEE__std_logic_1164)
 	$(VCOM) -93 -work hdl4fpga ../sio/sio_dmahdsk.vhd
 
-$(HDL4FPGA__sio_ff) \
-$(HDL4FPGA__sio_ff__def) : ../sio/sio_ff.vhd \
-		$(HDL4FPGA__base) \
-		$(IEEE__numeric_std) \
-		$(STD__textio) \
-		$(IEEE__std_logic_1164)
-	$(VCOM) -93 -work hdl4fpga ../sio/sio_ff.vhd
-
 $(HDL4FPGA__sio_flow) \
 $(HDL4FPGA__sio_flow__struct) : ../sio/sio_flow.vhd \
 		$(HDL4FPGA__mii_arbiter) \
@@ -1774,15 +1757,6 @@ $(HDL4FPGA__sio_mux__def) : ../sio/sio_mux.vhd \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
 	$(VCOM) -93 -work hdl4fpga ../sio/sio_mux.vhd
-
-$(HDL4FPGA__sio_muxcmp) \
-$(HDL4FPGA__sio_muxcmp__def) : ../sio/sio_muxcmp.vhd \
-		$(HDL4FPGA__sio_mux) \
-		$(HDL4FPGA__base) \
-		$(IEEE__numeric_std) \
-		$(STD__textio) \
-		$(IEEE__std_logic_1164)
-	$(VCOM) -93 -work hdl4fpga ../sio/sio_muxcmp.vhd
 
 $(HDL4FPGA__sio_pack) \
 $(HDL4FPGA__sio_pack__def) : ../sio/sio_pack.vhd \
@@ -1835,6 +1809,19 @@ $(HDL4FPGA__sio_udp__struct) : ../sio/sio_udp.vhd \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
 	$(VCOM) -93 -work hdl4fpga ../sio/sio_udp.vhd
+
+$(HDL4FPGA__dst_skid) \
+$(HDL4FPGA__dst_skid__beh) \
+$(HDL4FPGA__fifo) \
+$(HDL4FPGA__fifo__def) \
+$(HDL4FPGA__src_skid) \
+$(HDL4FPGA__src_skid__beh) : ../basic/fifo.vhd \
+		$(HDL4FPGA__dpram) \
+		$(IEEE__numeric_std) \
+		$(HDL4FPGA__base) \
+		$(STD__textio) \
+		$(IEEE__std_logic_1164)
+	$(VCOM) -93 -work hdl4fpga ../basic/fifo.vhd
 
 $(HDL4FPGA__timer) \
 $(HDL4FPGA__timer__def) : ../basic/timer.vhd \

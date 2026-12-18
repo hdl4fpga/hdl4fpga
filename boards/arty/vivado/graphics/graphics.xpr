@@ -534,15 +534,6 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PSRCDIR/sources_1/imports/hdl4fpga/library/basic/adder.vhd">
-        <FileInfo>
-          <Attr Name="Library" Val="hdl4fpga"/>
-          <Attr Name="ImportPath" Val="$PPRDIR/../../../../library/basic/adder.vhd"/>
-          <Attr Name="ImportTime" Val="1759192710"/>
-          <Attr Name="UsedIn" Val="synthesis"/>
-          <Attr Name="UsedIn" Val="simulation"/>
-        </FileInfo>
-      </File>
       <File Path="$PSRCDIR/sources_1/imports/hdl4fpga/library/mii/icmpd.vhd">
         <FileInfo>
           <Attr Name="Library" Val="hdl4fpga"/>

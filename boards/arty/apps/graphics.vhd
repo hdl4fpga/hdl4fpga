@@ -37,18 +37,18 @@ use unisim.vcomponents.all;
 
 architecture graphics of arty is
 
-	constant settings : string := "{"                                                      &
-		"io_link: io_ipoe,"                                                                &
-		"video:{"                                                                          &
-			"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))    & ',' &
+	constant settings : string := "{"                                                       &
+		"io_link: io_ipoe,"                                                                 &
+		"video:{"                                                                           &
+			"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))     & ',' &
 			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1280x720'.'@60'.'64mhz'") & ',' &
-			"gear:2," &
-			"pixel:"   & "{R:8,G:8,B:8}}"                                                  & ',' &
-		"sdram:{"                                                                          &
-			"dcm:"       & string'(hdl4fpga.xc7a_profiles.sdram_dcm(".'100mhz'.'400mhz'")) & ',' &
-			"chip_data:" & string'(hdo(sdram_db)**".MT41K128M16-125")                     & ',' &
-			"phy_data:"  & string'(hdo(phy_db)**".xc7vg4")                                 & ',' &
-			"cwl:"       & "'000'"                                              & ',' &
+			"gear:2,"  &
+			"pixel:"   & "{R:8,G:8,B:8}}"                                                   & ',' &
+		"sdram:{"                                                                           &
+			"dcm:"       & string'(hdl4fpga.xc7a_profiles.sdram_dcm(".'100mhz'.'400mhz'"))  & ',' &
+			"chip_data:" & string'(hdo(sdram_db)**".MT41K128M16-125")                       & ',' &
+			"phy_data:"  & string'(hdo(phy_db)**".xc7vg4")                                  & ',' &
+			"cwl:"       & "'000'"                                                          & ',' &
 			"cl:"        & "'0010'}}";
 	constant io_link      : string  := settings**".io_link";
 
@@ -59,7 +59,6 @@ architecture graphics of arty is
 	signal si_frm         : std_logic;
 	signal si_irdy        : std_logic := '1';
 	signal si_trdy        : std_logic := '1';
-	signal si_end         : std_logic;
 	signal si_data        : std_logic_vector(0 to 8-1);
 	signal so_frm         : std_logic;
 	signal so_irdy        : std_logic := '1';
@@ -130,10 +129,6 @@ architecture graphics of arty is
 	signal iodctrl_rst    : std_logic;
 	signal iodctrl_clk    : std_logic;
 	signal iodctrl_rdy    : std_logic;
-
-	signal dd_hs          : std_logic;
-	signal dd_vs          : std_logic;
-	signal dd_pixel       : std_logic_vector(0 to 3-1);
 
 	alias red             : std_logic is ja(1);
 	alias green           : std_logic is ja(2);
@@ -223,28 +218,27 @@ begin
 	ipoe_g : if io_link="io_ipoe" generate
 		mii_e : entity hdl4fpga.link_mii
 		generic map (
-			default_mac   => x"00_40_00_01_02_03",
-			default_ipv4a => aton("192.168.0.14"),
-			n             => eth_rxd'length)
+			hwaddr   => x"00_40_00_01_02_03",
+			ipv4addr => aton("192.168.0.14"),
+			n        => eth_rxd'length)
 		port map (
-			si_frm     => si_frm,
-			si_irdy    => si_irdy,
-			si_trdy    => si_trdy,
-			si_end     => si_end,
-			si_data    => si_data,
+			si_frm   => si_frm,
+			si_irdy  => si_irdy,
+			si_trdy  => si_trdy,
+			si_data  => si_data,
 		
-			so_frm     => so_frm,
-			so_irdy    => so_irdy,
-			so_trdy    => so_trdy,
-			so_data    => so_data,
-			dhcp_btn   => btn0,
-			mii_txc    => eth_tx_clk,
-			mii_txen   => eth_tx_en,
-			mii_txd    => eth_txd,
+			so_frm   => so_frm,
+			so_irdy  => so_irdy,
+			so_trdy  => so_trdy,
+			so_data  => so_data,
+			dhcp_btn => btn0,
+			mii_txc  => eth_tx_clk,
+			mii_txen => eth_tx_en,
+			mii_txd  => eth_txd,
 
-			mii_rxc    => eth_rx_clk,
-			mii_rxdv   => eth_rx_dv, 
-			mii_rxd    => eth_rxd);   
+			mii_rxc  => eth_rx_clk,
+			mii_rxdv => eth_rx_dv, 
+			mii_rxd  => eth_rxd);   
 	end generate;
 
 	graphics_e : entity hdl4fpga.app_graphics
@@ -257,17 +251,16 @@ begin
 		settings     => settings,
 		fifo_size    => mem_size)
 	port map (
-		sin_clk      => sio_clk,
-		sin_frm      => so_frm,
-		sin_irdy     => so_irdy,
-		sin_trdy     => so_trdy,
-		sin_data     => so_data,
-		sout_clk     => sio_clk,
-		sout_frm     => si_frm,
-		sout_irdy    => si_irdy,
-		sout_trdy    => si_trdy,
-		sout_end     => si_end,
-		sout_data    => si_data,
+		si_clk      => sio_clk,
+		si_frm      => so_frm,
+		si_irdy     => so_irdy,
+		si_trdy     => so_trdy,
+		si_data     => so_data,
+		so_clk     => sio_clk,
+		so_frm     => si_frm,
+		so_irdy    => si_irdy,
+		so_trdy    => si_trdy,
+		so_data    => si_data,
 
 		video_clk    => video_clk,
 		video_shift_clk => video_shift_clk,
@@ -508,33 +501,35 @@ begin
 	end block;
 
 	serdebug_b : block
-		signal ser_irdy : std_logic;
+		signal irdy  : std_logic;
+		signal pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+		signal hz    : std_logic;
+		signal vt    : std_logic;
+
 	begin
-		ser_irdy <= si_irdy and si_trdy and not si_end;
-		-- serdebug_e : entity hdl4fpga.ser_debug
-		-- generic map (
-			-- red_length   => 1,
-			-- green_length => 1,
-			-- blue_length  => 1)
-		-- port map (
-			-- ser_clk      => sio_clk,
-			-- ser_frm      => si_frm,
-			-- ser_irdy     => ser_irdy,
-			-- ser_data     => si_data,
+		irdy <= si_irdy and si_trdy;
+		serdebug_e : entity hdl4fpga.ser_debug
+		generic map (
+			settings     => hdo(settings)**".video")
+		port map (
+			ser_clk      => sio_clk,
+			ser_frm      => si_frm,
+			ser_irdy     => irdy,
+			ser_data     => si_data,
 -- 
-			-- video_clk    => video_clk,
-			-- video_hzsync => dd_hs,
-			-- video_vtsync => dd_vs,
-			-- video_pixel  => dd_pixel);
+			video_clk    => video_clk,
+			video_hzsync => hz,
+			video_vtsync => vt,
+			video_pixel  => pixel);
 
 		process (video_clk)
 		begin
 			if rising_edge(video_clk) then
-				red   <= multiplex(dd_pixel, std_logic_vector(to_unsigned(0,2)), 1)(0);
-				green <= multiplex(dd_pixel, std_logic_vector(to_unsigned(1,2)), 1)(0);
-				blue  <= multiplex(dd_pixel, std_logic_vector(to_unsigned(2,2)), 1)(0);
-				vs    <= dd_vs;
-				hs    <= dd_hs;
+				red   <= multiplex(pixel, std_logic_vector(to_unsigned(0,2)), 1)(0);
+				green <= multiplex(pixel, std_logic_vector(to_unsigned(1,2)), 1)(8);
+				blue  <= multiplex(pixel, std_logic_vector(to_unsigned(2,2)), 1)(16);
+				vs    <= vt;
+				hs    <= hz;
 			end if;
 		end process;
 	end block;

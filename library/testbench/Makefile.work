@@ -11,6 +11,10 @@ LIB_HDL4FPGA = hdl4fpga
 LIB_WORK = work
 
 # Define path to each design unit
+HDL4FPGA__xc7a_profiles = $(LIB_HDL4FPGA)/xc7a_profiles/_primary.dat
+HDL4FPGA__xc7a_videodcm = $(LIB_HDL4FPGA)/xc7a_videodcm/_primary.dat
+HDL4FPGA__xc7a_sdramdcm = $(LIB_HDL4FPGA)/xc7a_sdramdcm/_primary.dat
+HDL4FPGA__ogbx = $(LIB_HDL4FPGA)/ogbx/_primary.dat
 HDL4FPGA__xc3s_sdramdcm = $(LIB_HDL4FPGA)/xc3s_sdramdcm/_primary.dat
 HDL4FPGA__xc_sdrphy = $(LIB_HDL4FPGA)/xc_sdrphy/_primary.dat
 HDL4FPGA__cgafonts = $(LIB_HDL4FPGA)/cgafonts/_primary.dat
@@ -25,10 +29,12 @@ HDL4FPGA__xc3s_videodcm = $(LIB_HDL4FPGA)/xc3s_videodcm/_primary.dat
 HDL4FPGA__xc3s_dcm = $(LIB_HDL4FPGA)/xc3s_dcm/_primary.dat
 HDL4FPGA__sio_udp = $(LIB_HDL4FPGA)/sio_udp/_primary.dat
 MICRON__ddr_model = $(LIB_MICRON)/ddr_model/_primary.dat
+HDL4FPGA__rom = $(LIB_HDL4FPGA)/rom/_primary.dat
 HDL4FPGA__eth_tx = $(LIB_HDL4FPGA)/eth_tx/_primary.dat
 HDL4FPGA__uart_tx = $(LIB_HDL4FPGA)/uart_tx/_primary.dat
 HDL4FPGA__uart_rx = $(LIB_HDL4FPGA)/uart_rx/_primary.dat
 HDL4FPGA__hdlcdll_rx = $(LIB_HDL4FPGA)/hdlcdll_rx/_primary.dat
+HDL4FPGA__hdoutils = $(LIB_HDL4FPGA)/hdoutils/_primary.dat
 HDL4FPGA__eth_rx = $(LIB_HDL4FPGA)/eth_rx/_primary.dat
 HDL4FPGA__hdlcdll_tx = $(LIB_HDL4FPGA)/hdlcdll_tx/_primary.dat
 HDL4FPGA__serlzr = $(LIB_HDL4FPGA)/serlzr/_primary.dat
@@ -38,7 +44,6 @@ HDL4FPGA__usbpkg = $(LIB_HDL4FPGA)/usbpkg/_primary.dat
 HDL4FPGA__usbhostdvr = $(LIB_HDL4FPGA)/usbhostdvr/_primary.dat
 HDL4FPGA__usbphy = $(LIB_HDL4FPGA)/usbphy/_primary.dat
 HDL4FPGA__usbfltr_sof = $(LIB_HDL4FPGA)/usbfltr_sof/_primary.dat
-HDL4FPGA__ser_debug = $(LIB_HDL4FPGA)/ser_debug/_primary.dat
 HDL4FPGA__sdrampkg = $(LIB_HDL4FPGA)/sdrampkg/_primary.dat
 IEEE__math_real = $(LIB_IEEE)/math_real/_primary.dat
 HDL4FPGA__ecp5_profiles = $(LIB_HDL4FPGA)/ecp5_profiles/_primary.dat
@@ -54,14 +59,15 @@ HDL4FPGA__mdio = $(LIB_HDL4FPGA)/mdio/_primary.dat
 HDL4FPGA__app_graphics = $(LIB_HDL4FPGA)/app_graphics/_primary.dat
 HDL4FPGA__latency = $(LIB_HDL4FPGA)/latency/_primary.dat
 HDL4FPGA__ecp5_sdrphy = $(LIB_HDL4FPGA)/ecp5_sdrphy/_primary.dat
+HDL4FPGA__ser_debug = $(LIB_HDL4FPGA)/ser_debug/_primary.dat
 HDL4FPGA__ecp5_ogbx = $(LIB_HDL4FPGA)/ecp5_ogbx/_primary.dat
 HDL4FPGA__ipoepkg = $(LIB_HDL4FPGA)/ipoepkg/_primary.dat
-HDL4FPGA__hdo = $(LIB_HDL4FPGA)/hdo/_primary.dat
 MICRON__mt48lc32m16a2 = $(LIB_MICRON)/mt48lc32m16a2/_primary.dat
 VERILOG__vl_types = $(LIB_VERILOG)/vl_types/_primary.dat
 IEEE__std_logic_1164 = $(LIB_IEEE)/std_logic_1164/_primary.dat
 STD__textio = $(LIB_STD)/textio/_primary.dat
 IEEE__numeric_std = $(LIB_IEEE)/numeric_std/_primary.dat
+HDL4FPGA__hdo = $(LIB_HDL4FPGA)/hdo/_primary.dat
 HDL4FPGA__base = $(LIB_HDL4FPGA)/base/_primary.dat
 WORK__ulx3s_serdebug_structure_md = $(LIB_WORK)/ulx3s_serdebug_structure_md/_primary.dat
 WORK__ulx3s_serdebug_md = $(LIB_WORK)/ulx3s_serdebug_md/_primary.dat
@@ -70,9 +76,9 @@ WORK__ulx3s_graphics_md = $(LIB_WORK)/ulx3s_graphics_md/_primary.dat
 WORK__ulx3s__graphics = $(LIB_WORK)/ulx3s/graphics.dat
 WORK__ulx3s__ser_debug = $(LIB_WORK)/ulx3s/ser_debug.dat
 WORK__ulx3s = $(LIB_WORK)/ulx3s/_primary.dat
+WORK__testbench__tb_mio = $(LIB_WORK)/testbench/tb_mio.dat
 WORK__testbench__ulx3s_serdebug = $(LIB_WORK)/testbench/ulx3s_serdebug.dat
 WORK__testbench__ulx3s_graphics = $(LIB_WORK)/testbench/ulx3s_graphics.dat
-WORK__testbench__tb_mio = $(LIB_WORK)/testbench/tb_mio.dat
 WORK__testbench__nuhs3adsp_graphics = $(LIB_WORK)/testbench/nuhs3adsp_graphics.dat
 WORK__testbench__nuhs3adsp_serdebug = $(LIB_WORK)/testbench/nuhs3adsp_serdebug.dat
 WORK__testbench = $(LIB_WORK)/testbench/_primary.dat
@@ -89,6 +95,8 @@ WORK__nuhs3adsp_graphics_md = $(LIB_WORK)/nuhs3adsp_graphics_md/_primary.dat
 WORK__nuhs3adsp__ser_debug = $(LIB_WORK)/nuhs3adsp/ser_debug.dat
 WORK__nuhs3adsp__graphics = $(LIB_WORK)/nuhs3adsp/graphics.dat
 WORK__nuhs3adsp = $(LIB_WORK)/nuhs3adsp/_primary.dat
+WORK__arty__graphics = $(LIB_WORK)/arty/graphics.dat
+WORK__arty = $(LIB_WORK)/arty/_primary.dat
 VCOM = vcom
 VLOG = vlog
 VOPT = vopt
@@ -101,9 +109,9 @@ whole_library :     $(WORK__ulx3s_serdebug_structure_md) \
     $(WORK__ulx3s__graphics) \
     $(WORK__ulx3s__ser_debug) \
     $(WORK__ulx3s) \
+    $(WORK__testbench__tb_mio) \
     $(WORK__testbench__ulx3s_serdebug) \
     $(WORK__testbench__ulx3s_graphics) \
-    $(WORK__testbench__tb_mio) \
     $(WORK__testbench__nuhs3adsp_graphics) \
     $(WORK__testbench__nuhs3adsp_serdebug) \
     $(WORK__testbench) \
@@ -119,7 +127,36 @@ whole_library :     $(WORK__ulx3s_serdebug_structure_md) \
     $(WORK__nuhs3adsp_graphics_md) \
     $(WORK__nuhs3adsp__ser_debug) \
     $(WORK__nuhs3adsp__graphics) \
-    $(WORK__nuhs3adsp)
+    $(WORK__nuhs3adsp) \
+    $(WORK__arty__graphics) \
+    $(WORK__arty)
+
+$(WORK__arty) : ../../boards/arty/common/arty.vhd \
+		$(STD__textio) \
+		$(IEEE__std_logic_1164)
+	$(VCOM) -93  ../../boards/arty/common/arty.vhd
+
+$(WORK__arty__graphics) : ../../boards/arty/apps/graphics.vhd \
+		$(HDL4FPGA__ser_debug) \
+		$(HDL4FPGA__ogbx) \
+		$(HDL4FPGA__xc_sdrphy) \
+		$(HDL4FPGA__app_graphics) \
+		$(HDL4FPGA__link_mii) \
+		$(HDL4FPGA__xc7a_sdramdcm) \
+		$(HDL4FPGA__xc7a_videodcm) \
+		$(WORK__arty) \
+		$(UNISIM__vcomponents) \
+		$(HDL4FPGA__xc7a_profiles) \
+		$(HDL4FPGA__ipoepkg) \
+		$(HDL4FPGA__videopkg) \
+		$(HDL4FPGA__sdrampkg) \
+		$(HDL4FPGA__hdo) \
+		$(HDL4FPGA__base) \
+		$(IEEE__math_real) \
+		$(IEEE__numeric_std) \
+		$(STD__textio) \
+		$(IEEE__std_logic_1164)
+	$(VCOM) -93  ../../boards/arty/apps/graphics.vhd
 
 $(WORK__nuhs3adsp) : ../../boards/nuhs3adsp/common/nuhs3adsp.vhd \
 		$(STD__textio) \
@@ -172,13 +209,15 @@ $(WORK__nuhs3adsp__ser_debug) : ../../boards/nuhs3adsp/apps/ser_debug.vhd \
 $(WORK__tb_ethtx) \
 $(WORK__tb_ethtx__beh) : tb_ethtx.vhd \
 		$(HDL4FPGA__eth_tx) \
+		$(HDL4FPGA__rom) \
 		$(HDL4FPGA__ipoepkg) \
 		$(HDL4FPGA__base) \
-		$(IEEE__numeric_std) \
+		$(HDL4FPGA__hdoutils) \
 		$(HDL4FPGA__hdo) \
+		$(IEEE__numeric_std) \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
-	$(VCOM) -93  tb_ethtx.vhd
+	$(VCOM) -93 tb_ethtx.vhd
 
 $(WORK__tb_hdlc) \
 $(WORK__tb_hdlc__def) : tb_hdlc.vhd \
@@ -197,13 +236,14 @@ $(WORK__tb_ipoe) \
 $(WORK__tb_ipoe__def) : tb_ipoe.vhd \
 		$(HDL4FPGA__eth_rx) \
 		$(HDL4FPGA__ipoepkg) \
-		$(HDL4FPGA__base) \
-		$(IEEE__numeric_std) \
-		$(HDL4FPGA__hdo) \
+		$(HDL4FPGA__hdoutils) \
 		$(WORK__tb_ethtx) \
+		$(HDL4FPGA__base) \
+		$(HDL4FPGA__hdo) \
+		$(IEEE__numeric_std) \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
-	$(VCOM) -93  tb_ipoe.vhd
+	$(VCOM) -93 tb_ipoe.vhd
 
 $(WORK__tb_usb) \
 $(WORK__tb_usb__def) : tb_usb.vhd \
@@ -286,6 +326,7 @@ $(WORK__ulx3s__ser_debug) : ../../boards/ULX3S/apps/ser_debug.vhd \
 
 $(WORK__ulx3s__graphics) : ../../boards/ULX3S/apps/graphics.vhd \
 		$(HDL4FPGA__ecp5_ogbx) \
+		$(HDL4FPGA__ser_debug) \
 		$(HDL4FPGA__ecp5_sdrphy) \
 		$(HDL4FPGA__latency) \
 		$(HDL4FPGA__app_graphics) \
@@ -313,8 +354,7 @@ $(WORK__ulx3s__graphics) : ../../boards/ULX3S/apps/graphics.vhd \
 $(WORK__testbench__ulx3s_graphics) \
 $(WORK__ulx3s_graphics_md) \
 $(WORK__ulx3s_graphics_structure_md) : ../../boards/ULX3S/testbenches/graphics.vhd \
-		$(WORK__tb_usb) \
-		$(WORK__tb_hdlc) \
+		$(WORK__tb_ipoe) \
 		$(VERILOG__vl_types) \
 		$(MICRON__mt48lc32m16a2) \
 		$(WORK__ulx3s) \
@@ -333,6 +373,7 @@ $(WORK__ulx3s_serdebug_structure_md) : ../../boards/ULX3S/testbenches/ser_debug.
 		$(WORK__tb_ipoe) \
 		$(WORK__ulx3s) \
 		$(HDL4FPGA__base) \
+		$(HDL4FPGA__hdo) \
 		$(IEEE__numeric_std) \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164) \
