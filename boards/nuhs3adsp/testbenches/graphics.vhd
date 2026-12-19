@@ -146,37 +146,6 @@ architecture nuhs3adsp_graphics of testbench is
 			dqs   : inout std_logic_vector(data_bytes - 1 downto 0));
 	end component;
 
-	constant data : string := "{"           &
-		"tha:0x"                 &
-			"00_40_00_01_02_03," & -- target hardware address
-		"udp:0x"                 &
-			"0800"               & -- mac type
-			"4500"               & -- IP Version, TOS
-			"0054"               & -- IP Length
-			"0000"               & -- IP Identification
-			"0000"               & -- IP Fragmentation
-			"0511"               & -- IP TTL, protocol
-			"0000"               & -- IP Header Checksum
-			"21436587"           & -- IP Source IP address
-			"c0a8000e"           & -- IP Destiantion IP Address
-			"482c"               & -- UDP source port 
-			"6a1e"               & -- UDP destination port 
-			"ffff"               & -- UDP length
-			"0000"               & -- UDP checksum
-			"010042"             &
-    		"1702_000103_1603_0000_0000_ffff" &
-		"}";
-    		-- "18ff"               &
-    		-- "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" &
-    		-- "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" &
-    		-- "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f" &
-    		-- "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" &
-    		-- "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" &
-    		-- "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf" &
-    		-- "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf" &
-    		-- "e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" &
-    		-- "1702_000003_1603_0000_0000"                                       &
-
 	constant baudrate : natural := 1e6;
 
 	signal rst        : std_logic;
@@ -217,16 +186,168 @@ begin
 	mii_rxc <= mii_refclk after 5 ps;
 	mii_txc <= mii_refclk after 5 ps;
 
-	process (mii_rxc)
-		variable rst : std_logic := '1';
+	process (rst, mii_rxc)
+		variable req : std_logic;
 	begin
-		if rising_edge(mii_rxc) then
-			if rst='1' then
-				rst := '0';
-				mii_req <= not mii_rdy;
+		if rst='1' then
+			mii_req <= mii_rdy;
+			req := mii_rdy;
+		elsif rising_edge(mii_rxc) then
+			if rst='0' then
+				mii_req <= not req;
 			end if;
 		end if;
 	end process;
+
+	tb_ipoe_b : block
+		constant data : string := "{"                      &
+			"arp:{"                                        & -- 0
+				   "mac:{tha:0xff_ff_ff_ff_ff_ff},"        &
+				   "spa:192.168.0.2,"                      & 
+				   "tpa:192.168.0.14},"                    &
+			"icmp:{"                                       & -- 1
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			    "length:0x0054,"                           &
+					"sa:192.168.0.2,"                      &
+					"da:192.168.0.14},"                    &
+				  "type:0x08,"                             &
+				  "code:0x00,"                             & 
+				"chksum:0xebc7,"                           &
+				"extn:0x39720003,"                         &
+				"data:0x"                                  &
+					"d7189f6a00000000946c090000000000"     &
+				    "101112131415161718191a1b1c1d1e1f"     &
+					"202122232425262728292a2b2c2d2e2f"     &
+					"3031323334353637},"                   &
+			"udp:{"                                        & -- 2
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			        "length:0x0054,"                       &
+					    "sa:192.168.0.2,"                  &
+					    "da:192.168.0.14},"                &
+				  "length:0x000b,"                         &
+				  "sp:0x0099,"                             &
+				  "dp:0x0066,"                             & 
+				"data:0x"                                  &
+					"010099"                               &
+					"},"                                   &
+			"udp:{"                                        & -- 3
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			    "length:0x0054,"                           &
+					"sa:192.168.0.2,"                      &
+					"da:192.168.0.14},"                    &
+				  "sp:0x0099,"                             &
+				  "dp:0x0066,"                             & 
+				  "length:0x0118,"                         &
+				"data:0x"                                  &
+					"01007f" &
+					"18ff"   &
+					"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" &
+					"202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" &
+					"404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f" &
+					"606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" &
+					"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" &
+					"a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf" &
+					"c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf" &
+					"e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" &
+					"18ff"   &
+					"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" &
+					"202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" &
+					"404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f" &
+					"606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" &
+					"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" &
+					"a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf" &
+					"c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf" &
+					"e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" &
+					"18ff"   &
+					"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" &
+					"202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" &
+					"404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f" &
+					"606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" &
+					"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" &
+					"a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf" &
+					"c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf" &
+					"e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" &
+					"18ff"   &
+					"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" &
+					"202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" &
+					"404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f" &
+					"606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f" &
+					"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" &
+					"a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf" &
+					"c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf" &
+					"e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" &
+					"17020003ff"                           & 
+					"160300000000"                         &
+					"},"                                   &
+			"udp:{"                                        & -- 4
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			    "length:0x0054,"                           &
+					"sa:192.168.0.2,"                      &
+					"da:192.168.0.14},"                    &
+				  "sp:0x0099,"                             &
+				  "dp:0x0066,"                             & 
+				  "length:0x0118,"                         &
+				"data:0x"                                  &
+					"010065" &
+					"1801a5a5"   &
+					"1702000001"                           & 
+					"160300000000"                         &
+					"},"                                   &
+			"udp:{"                                        & -- 5
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			        "length:0x0054,"                       &
+					    "sa:192.168.0.2,"                  &
+					    "da:192.168.0.14},"                &
+				  "length:0x0016,"                         &
+				  "sp:0x0099,"                             &
+				  "dp:0x0066,"                             & 
+				"data:0x"                                  &
+					"010055"                               &
+					"17020003ff"                           & 
+					"160380000000"                         &
+					"},"                                   &
+			"udp:{"                                        & -- 6
+				   "mac:{tha:0x00_40_00_01_02_03},"        &
+				  "ipv4:{"                                 &
+			        "length:0x0054,"                       &
+					    "sa:192.168.0.2,"                  &
+					    "da:192.168.0.14},"                &
+				  "length:0x0016,"                         &
+				  "sp:0x0099,"                             &
+				  "dp:0x0066,"                             & 
+				"data:0x"                                  &
+					"0100aa"                               &
+					"1702000000"                           & 
+					"160380000000"                         &
+					"}}";
+
+	begin
+		tbipoe_e : entity work.tb_ipoe
+		generic map(
+			sha  => "0x00_27_0e_0f_f5_95",
+			data => "{"  &
+--				"arp:" & string'(hdo(data)**"[0]") & "," &
+--				"icmp:" & string'(hdo(data)**"[1]") & "," &
+				-- "udp:" & string'(hdo(data)**"[5]") & "," &
+--				"udp:" & string'(hdo(data)**"[4]") & "," &
+				"udp:" & string'(hdo(data)**"[4]") &
+				"}")
+		port map (
+			req  => mii_req,
+			rdy  => mii_rdy,
+			txc  => mii_rxc,
+			txen => mii_rxdv,
+			txd  => mii_rxd,
+
+			rxc  => mii_txc,
+			rxdv => mii_txen,
+			rxd  => mii_txd);
+	end block;
 
 	du_e : nuhs3adsp
 	port map (
@@ -245,10 +366,10 @@ begin
 		hd_t_clock => rst,
 
 		mii_refclk => mii_refclk,
-		mii_rxc    => mii_refclk,
+		mii_rxc    => mii_rxc,
 		mii_rxdv   => mii_rxdv,
 		mii_rxd    => mii_rxd,
-		mii_txc    => mii_refclk,
+		mii_txc    => mii_txc,
 		mii_txen   => mii_txen,
 		mii_txd    => mii_txd,
 		-------------
