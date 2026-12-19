@@ -216,6 +216,10 @@ begin
 	end block;
 
 	ipoe_g : if io_link="io_ipoe" generate
+		signal mii_txc  : std_logic;
+		signal mii_txd  : std_logic_vector(eth_rxd'range);
+		signal mii_txen : std_logic;
+	begin
 		mii_e : entity hdl4fpga.link_mii
 		generic map (
 			rmii_enable => false,
@@ -233,13 +237,23 @@ begin
 			so_trdy  => so_trdy,
 			so_data  => so_data,
 			dhcp_btn => btn0,
+
 			mii_txc  => eth_tx_clk,
-			mii_txen => eth_tx_en,
-			mii_txd  => eth_txd,
+			mii_txen => mii_txen,
+			mii_txd  => mii_txd,
 
 			mii_rxc  => eth_rx_clk,
 			mii_rxdv => eth_rx_dv, 
 			mii_rxd  => eth_rxd);   
+
+		process(eth_rx_clk)
+		begin
+			if rising_edge(eth_rx_clk) then
+				eth_tx_en  <= mii_txen;
+				eth_txd    <= mii_txd;
+			end if;
+		end process;
+
 	end generate;
 
 	graphics_e : entity hdl4fpga.app_graphics

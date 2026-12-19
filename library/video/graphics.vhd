@@ -270,7 +270,6 @@ begin
 			src_irdy => ctlr_di_dv,
 
     		dst_clk  => video_clk,
-    		-- dst_frm  => video_frm,
     		dst_irdy => vram_irdy,
     		dst_trdy => vram_trdy,
     		dst_data => vram_word);
@@ -284,7 +283,6 @@ begin
 			src_irdy  => vram_irdy,
 			src_trdy  => vram_trdy,
     		src_data  => vram_word,
-    		dst_frm   => video_frm,
     		dst_clk   => video_clk,
 			dst_trdy  => video_on,
     		dst_data  => video_pixel);

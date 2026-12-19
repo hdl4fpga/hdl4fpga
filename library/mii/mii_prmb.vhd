@@ -39,7 +39,7 @@ end;
 
 architecture def of mii_prmb is
 begin
-	process(mii_frm, mii_clk)
+	process(mii_frm, mii_irdy, mii_clk)
 		variable vld  : std_logic;
 		variable data : unsigned(0 to mii_data'length);
 		variable cy   : std_logic;
