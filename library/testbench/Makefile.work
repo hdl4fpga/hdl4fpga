@@ -15,6 +15,7 @@ HDL4FPGA__xc7a_profiles = $(LIB_HDL4FPGA)/xc7a_profiles/_primary.dat
 HDL4FPGA__xc7a_videodcm = $(LIB_HDL4FPGA)/xc7a_videodcm/_primary.dat
 HDL4FPGA__xc7a_sdramdcm = $(LIB_HDL4FPGA)/xc7a_sdramdcm/_primary.dat
 HDL4FPGA__ogbx = $(LIB_HDL4FPGA)/ogbx/_primary.dat
+MICRON__ddr3 = $(LIB_MICRON)/ddr3/_primary.dat
 HDL4FPGA__xc3s_sdramdcm = $(LIB_HDL4FPGA)/xc3s_sdramdcm/_primary.dat
 HDL4FPGA__xc_sdrphy = $(LIB_HDL4FPGA)/xc_sdrphy/_primary.dat
 HDL4FPGA__cgafonts = $(LIB_HDL4FPGA)/cgafonts/_primary.dat
@@ -39,6 +40,7 @@ HDL4FPGA__eth_rx = $(LIB_HDL4FPGA)/eth_rx/_primary.dat
 HDL4FPGA__hdlcdll_tx = $(LIB_HDL4FPGA)/hdlcdll_tx/_primary.dat
 HDL4FPGA__serlzr = $(LIB_HDL4FPGA)/serlzr/_primary.dat
 HDL4FPGA__usbphycrc = $(LIB_HDL4FPGA)/usbphycrc/_primary.dat
+IEEE__std_logic_textio = $(LIB_IEEE)/std_logic_textio/_primary.dat
 HDL4FPGA__usbdev = $(LIB_HDL4FPGA)/usbdev/_primary.dat
 HDL4FPGA__usbpkg = $(LIB_HDL4FPGA)/usbpkg/_primary.dat
 HDL4FPGA__usbhostdvr = $(LIB_HDL4FPGA)/usbhostdvr/_primary.dat
@@ -76,11 +78,12 @@ WORK__ulx3s_graphics_md = $(LIB_WORK)/ulx3s_graphics_md/_primary.dat
 WORK__ulx3s__graphics = $(LIB_WORK)/ulx3s/graphics.dat
 WORK__ulx3s__ser_debug = $(LIB_WORK)/ulx3s/ser_debug.dat
 WORK__ulx3s = $(LIB_WORK)/ulx3s/_primary.dat
-WORK__testbench__tb_mio = $(LIB_WORK)/testbench/tb_mio.dat
 WORK__testbench__ulx3s_serdebug = $(LIB_WORK)/testbench/ulx3s_serdebug.dat
-WORK__testbench__ulx3s_graphics = $(LIB_WORK)/testbench/ulx3s_graphics.dat
+WORK__testbench__tb_mio = $(LIB_WORK)/testbench/tb_mio.dat
 WORK__testbench__nuhs3adsp_graphics = $(LIB_WORK)/testbench/nuhs3adsp_graphics.dat
 WORK__testbench__nuhs3adsp_serdebug = $(LIB_WORK)/testbench/nuhs3adsp_serdebug.dat
+WORK__testbench__ulx3s_graphics = $(LIB_WORK)/testbench/ulx3s_graphics.dat
+WORK__testbench__arty_graphics = $(LIB_WORK)/testbench/arty_graphics.dat
 WORK__testbench = $(LIB_WORK)/testbench/_primary.dat
 WORK__tb_usb__def = $(LIB_WORK)/tb_usb/def.dat
 WORK__tb_usb = $(LIB_WORK)/tb_usb/_primary.dat
@@ -95,6 +98,8 @@ WORK__nuhs3adsp_graphics_md = $(LIB_WORK)/nuhs3adsp_graphics_md/_primary.dat
 WORK__nuhs3adsp__ser_debug = $(LIB_WORK)/nuhs3adsp/ser_debug.dat
 WORK__nuhs3adsp__graphics = $(LIB_WORK)/nuhs3adsp/graphics.dat
 WORK__nuhs3adsp = $(LIB_WORK)/nuhs3adsp/_primary.dat
+WORK__arty_graphics_structure_md = $(LIB_WORK)/arty_graphics_structure_md/_primary.dat
+WORK__arty_graphics_md = $(LIB_WORK)/arty_graphics_md/_primary.dat
 WORK__arty__graphics = $(LIB_WORK)/arty/graphics.dat
 WORK__arty = $(LIB_WORK)/arty/_primary.dat
 VCOM = vcom
@@ -109,11 +114,12 @@ whole_library :     $(WORK__ulx3s_serdebug_structure_md) \
     $(WORK__ulx3s__graphics) \
     $(WORK__ulx3s__ser_debug) \
     $(WORK__ulx3s) \
-    $(WORK__testbench__tb_mio) \
     $(WORK__testbench__ulx3s_serdebug) \
-    $(WORK__testbench__ulx3s_graphics) \
+    $(WORK__testbench__tb_mio) \
     $(WORK__testbench__nuhs3adsp_graphics) \
     $(WORK__testbench__nuhs3adsp_serdebug) \
+    $(WORK__testbench__ulx3s_graphics) \
+    $(WORK__testbench__arty_graphics) \
     $(WORK__testbench) \
     $(WORK__tb_usb__def) \
     $(WORK__tb_usb) \
@@ -128,6 +134,8 @@ whole_library :     $(WORK__ulx3s_serdebug_structure_md) \
     $(WORK__nuhs3adsp__ser_debug) \
     $(WORK__nuhs3adsp__graphics) \
     $(WORK__nuhs3adsp) \
+    $(WORK__arty_graphics_structure_md) \
+    $(WORK__arty_graphics_md) \
     $(WORK__arty__graphics) \
     $(WORK__arty)
 
@@ -263,6 +271,22 @@ $(WORK__testbench) : testbench.vhd \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
 	$(VCOM) -2002 testbench.vhd
+
+$(WORK__arty_graphics_md) \
+$(WORK__arty_graphics_structure_md) \
+$(WORK__testbench__arty_graphics) : ../../boards/arty/testbenches/graphics.vhd \
+		$(VERILOG__vl_types) \
+		$(MICRON__ddr3) \
+		$(WORK__arty) \
+		$(WORK__tb_ipoe) \
+		$(WORK__testbench) \
+		$(IEEE__std_logic_textio) \
+		$(HDL4FPGA__base) \
+		$(IEEE__numeric_std) \
+		$(IEEE__std_logic_1164) \
+		$(HDL4FPGA__hdo) \
+		$(STD__textio)
+	$(VCOM) -93  ../../boards/arty/testbenches/graphics.vhd
 
 $(WORK__testbench__nuhs3adsp_serdebug) : ../../boards/nuhs3adsp/testbenches/ser_debug.vhd \
 		$(WORK__testbench) \

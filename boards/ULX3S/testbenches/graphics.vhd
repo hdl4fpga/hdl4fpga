@@ -189,7 +189,6 @@ begin
 	mii_refclk <= not mii_refclk after 1000 ns / 50 /2;
 	rmii_clk   <= mii_refclk;
 
-	rmii_txd <= (gp(10), gn(9));
 	process (fire1, rmii_clk)
 		variable req : std_logic;
 	begin
@@ -392,36 +391,6 @@ begin
 		addr  => sdram_addr,
 		dqm   => sdram_dqm,
 		dq    => sdram_dq);
-
---	uart_clk <= not uart_clk after 0.1 ns /2 when debug else not uart_clk after 12.5 ns;
---	hdlctb_e : entity work.tb_hdlc
---	generic map (
---		debug     => debug,
---		baudrate  =>    3e6,
---		uart_freq => 40.0e6,
---		payload_segments => (0 => snd_data'length, 1 => req_data'length),
---		payload   => snd_data & req_data)
---	port map (
---		rst       => rst,
---		uart_clk  => uart_clk,
---		uart_sin  => ftdi_rxd,
---		uart_sout => ftdi_txd);
-
---	usb_fpga_dp <= 'H';
---	usb_fpga_dn <= 'L';
---	usb_clk <= not usb_clk after 1 sec/(2.0*usb_freq);
---	usbtb_e : entity work.tb_usb
---	generic map (
---		debug   => debug,
---		-- payload_segments => (0 => snd_data'length, 1 => req_data'length),
---		-- payload   => snd_data & req_data)
---		payload_segments => (0 => snd_data'length),
---		payload   => snd_data)
---	port map (
---		rst     => rst,
---		usb_clk => usb_clk,
---		usb_dp  => usb_fpga_dp,
---		usb_dn  => usb_fpga_dn);
 
 end;
 

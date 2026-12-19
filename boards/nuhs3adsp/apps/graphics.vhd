@@ -190,6 +190,7 @@ begin
 	dhcp_btn <= not sw1;
 	mii_e : entity hdl4fpga.link_mii
 	generic map (
+		rmii_enable => false,
 		hwaddr   => x"00_40_00_01_02_03",
 		ipv4addr => aton("192.168.0.14"),
 		n        => mii_rxd'length)
