@@ -47,7 +47,7 @@ begin
 	sl_irdy <= mr_irdy;
 	mr_trdy <= sl_trdy;
 
-	process (mr_frm, mr_irdy, clk)
+	process (mr_frm, mr_irdy, sl_trdy, clk)
 		variable active : std_logic;
 		variable cy     : std_logic := '0';
 	begin
