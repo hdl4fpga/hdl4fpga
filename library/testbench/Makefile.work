@@ -80,11 +80,11 @@ WORK__ulx3s__ser_debug = $(LIB_WORK)/ulx3s/ser_debug.dat
 WORK__ulx3s = $(LIB_WORK)/ulx3s/_primary.dat
 WORK__testbench__tb_mio = $(LIB_WORK)/testbench/tb_mio.dat
 WORK__testbench__nuhs3adsp_serdebug = $(LIB_WORK)/testbench/nuhs3adsp_serdebug.dat
-WORK__testbench__nuhs3adsp_graphics = $(LIB_WORK)/testbench/nuhs3adsp_graphics.dat
 WORK__testbench__ulx3s_serdebug = $(LIB_WORK)/testbench/ulx3s_serdebug.dat
 WORK__testbench__ulx3s_graphics = $(LIB_WORK)/testbench/ulx3s_graphics.dat
 WORK__testbench__arty_graphics = $(LIB_WORK)/testbench/arty_graphics.dat
 WORK__testbench__arty_serdebug = $(LIB_WORK)/testbench/arty_serdebug.dat
+WORK__testbench__nuhs3adsp_graphics = $(LIB_WORK)/testbench/nuhs3adsp_graphics.dat
 WORK__testbench = $(LIB_WORK)/testbench/_primary.dat
 WORK__tb_usb__def = $(LIB_WORK)/tb_usb/def.dat
 WORK__tb_usb = $(LIB_WORK)/tb_usb/_primary.dat
@@ -120,11 +120,11 @@ whole_library :     $(WORK__ulx3s_serdebug_structure_md) \
     $(WORK__ulx3s) \
     $(WORK__testbench__tb_mio) \
     $(WORK__testbench__nuhs3adsp_serdebug) \
-    $(WORK__testbench__nuhs3adsp_graphics) \
     $(WORK__testbench__ulx3s_serdebug) \
     $(WORK__testbench__ulx3s_graphics) \
     $(WORK__testbench__arty_graphics) \
     $(WORK__testbench__arty_serdebug) \
+    $(WORK__testbench__nuhs3adsp_graphics) \
     $(WORK__testbench) \
     $(WORK__tb_usb__def) \
     $(WORK__tb_usb) \
@@ -166,7 +166,7 @@ $(WORK__arty__ser_debug) : ../../boards/arty/apps/ser_debug.vhd \
 		$(IEEE__numeric_std) \
 		$(STD__textio) \
 		$(IEEE__std_logic_1164)
-	$(VCOM) -93  ../../boards/arty/apps/ser_debug.vhd
+	$(VCOM) -93 ../../boards/arty/apps/ser_debug.vhd
 
 $(WORK__arty__graphics) : ../../boards/arty/apps/graphics.vhd \
 		$(HDL4FPGA__ser_debug) \
@@ -182,8 +182,8 @@ $(WORK__arty__graphics) : ../../boards/arty/apps/graphics.vhd \
 		$(HDL4FPGA__ipoepkg) \
 		$(HDL4FPGA__videopkg) \
 		$(HDL4FPGA__sdrampkg) \
-		$(HDL4FPGA__hdo) \
 		$(HDL4FPGA__base) \
+		$(HDL4FPGA__hdo) \
 		$(IEEE__math_real) \
 		$(IEEE__numeric_std) \
 		$(STD__textio) \
@@ -296,6 +296,21 @@ $(WORK__testbench) : testbench.vhd \
 		$(IEEE__std_logic_1164)
 	$(VCOM) -2002 testbench.vhd
 
+$(WORK__nuhs3adsp_graphics_md) \
+$(WORK__nuhs3adsp_graphics_structure_md) \
+$(WORK__testbench__nuhs3adsp_graphics) : ../../boards/nuhs3adsp/testbenches/graphics.vhd \
+		$(VERILOG__vl_types) \
+		$(MICRON__ddr_model) \
+		$(WORK__nuhs3adsp) \
+		$(WORK__tb_ipoe) \
+		$(WORK__testbench) \
+		$(HDL4FPGA__hdo) \
+		$(IEEE__numeric_std) \
+		$(STD__textio) \
+		$(IEEE__std_logic_1164) \
+		$(HDL4FPGA__base)
+	$(VCOM) -93 ../../boards/nuhs3adsp/testbenches/graphics.vhd
+
 $(WORK__arty_serdebug_md) \
 $(WORK__arty_serdebug_structure_md) \
 $(WORK__testbench__arty_serdebug) : ../../boards/arty/testbenches/ser_debug.vhd \
@@ -325,21 +340,6 @@ $(WORK__testbench__arty_graphics) : ../../boards/arty/testbenches/graphics.vhd \
 		$(HDL4FPGA__hdo) \
 		$(STD__textio)
 	$(VCOM) -93 ../../boards/arty/testbenches/graphics.vhd
-
-$(WORK__nuhs3adsp_graphics_md) \
-$(WORK__nuhs3adsp_graphics_structure_md) \
-$(WORK__testbench__nuhs3adsp_graphics) : ../../boards/nuhs3adsp/testbenches/graphics.vhd \
-		$(VERILOG__vl_types) \
-		$(MICRON__ddr_model) \
-		$(WORK__nuhs3adsp) \
-		$(WORK__tb_ipoe) \
-		$(WORK__testbench) \
-		$(HDL4FPGA__hdo) \
-		$(IEEE__numeric_std) \
-		$(STD__textio) \
-		$(IEEE__std_logic_1164) \
-		$(HDL4FPGA__base)
-	$(VCOM) -93 ../../boards/nuhs3adsp/testbenches/graphics.vhd
 
 $(WORK__testbench__nuhs3adsp_serdebug) : ../../boards/nuhs3adsp/testbenches/ser_debug.vhd \
 		$(WORK__testbench) \
