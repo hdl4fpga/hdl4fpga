@@ -66,7 +66,7 @@ architecture ser_debug of arty is
 	signal video_hzsync    : std_logic;
 	signal video_vtsync    : std_logic;
 	signal video_pixel     : std_logic_vector(settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1 downto 0);
-	signal dvid_crgb       : std_logic_vector(4*hdo(settings)**".video.gear=1" downto 0);
+	signal dvid_crgb       : std_logic_vector(4*hdo(settings)**".video.gear=2"-1 downto 0);
 
 	signal ser_clk         : std_logic;
 	signal ser_frm         : std_logic;
