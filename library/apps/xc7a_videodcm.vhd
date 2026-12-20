@@ -39,7 +39,7 @@ entity xc7a_videodcm is
 	constant gear             : natural := settings**".gear=1";
 	constant freq_in          : real    := settings**".dcm.freq_in=1";
 	constant clkfbout_mult_f  : real    := settings**".dcm.clkfbout_mult_f=1.0";
-	constant clkout0_divide_f : real := settings**".dcm.clkout0_divide_f=1";
+	constant clkout0_divide_f : real    := settings**".dcm.clkout0_divide_f=1";
 	constant clkout1_divide   : natural := settings**".dcm.clkout1_divide=1";
 
 end;

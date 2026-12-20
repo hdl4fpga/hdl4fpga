@@ -39,8 +39,8 @@ architecture ser_debug of arty is
 		"io_link: io_ipoe,"                                                                 &
 		"video:{"                                                                           &
 			"dcm:{"                    & 
-				"clkfbout_mult: 12,"   &
-				"clkout0_divide: 8,"   &
+				"clkfbout_mult_f: 12,"   &
+				"clkout0_divide_f: 8,"   &
 				"freq_in: 100.0e6},"   &
 			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
 			"pixel:"   & "{R:1,G:1,B:1}}}";
@@ -88,7 +88,7 @@ begin
 
 	videodcm_i : entity hdl4fpga.xc7a_videodcm
 	generic map(
-		settings => hdo(settings)**".video.dcm")
+		settings => hdo(settings)**".video")
 	port map(
 		clk       => sys_clk,
 		video_clk => video_clk);
