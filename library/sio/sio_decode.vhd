@@ -56,7 +56,7 @@ end;
 architecture beh of sio_decode is
 	constant length   : natural := length(rids);
 begin
-	process (frm, irdy, rid_act, len_act, pyl_act, pyl_trdys, clk)
+	process (frm, irdy, rid_act, len_act, pyl_act, len_trdys, pyl_trdys, clk)
 		variable rid : unsigned(8-1 downto 0);
 	begin
 		if rising_edge(clk) then
