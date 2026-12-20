@@ -42,7 +42,6 @@ set_clock_groups -asynchronous -group { sys_clk    } -group { ctlr_clk_mmce2  }
 set_clock_groups -asynchronous -group { sys_clk    } -group { ctlr_clk90_mmce2 }
 set_clock_groups -asynchronous -group { video_clk  } -group { eth_tx_clk  }
 set_clock_groups -asynchronous -group { video_clk  } -group { ctlr_clk_mmce2 }
-set_clock_groups -asynchronous -group { dd_clk  }    -group { eth_tx_clk  }
 
 set_clock_groups -asynchronous -group { dqso0      } -group { sys_clk    }
 set_clock_groups -asynchronous -group { dqso0      } -group { ctlr_clkx2_mmce2 }

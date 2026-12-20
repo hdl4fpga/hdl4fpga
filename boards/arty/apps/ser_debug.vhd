@@ -28,21 +28,24 @@ use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
 use hdl4fpga.ipoepkg.all;
 use hdl4fpga.videopkg.all;
-use hdl4fpga.cgafonts.all;
+use hdl4fpga.xc7a_profiles.all;
 
 library unisim;
 use unisim.vcomponents.all;
 
 architecture ser_debug of arty is
 
-	constant settings : string := '{'  &
-		"video:{"                      &
+	constant settings : string := "{"                                                       &
+		"io_link: io_ipoe,"                                                                 &
+		"video:{"                                                                           &
 			"dcm:{"                    & 
 				"clkfbout_mult: 12,"   &
 				"clkout0_divide: 8,"   &
 				"freq_in: 100.0e6},"   &
 			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
 			"pixel:"   & "{R:1,G:1,B:1}}}";
+
+	constant io_link      : string  := settings**".io_link";
 
 	alias sys_clk is gclk100;
 
@@ -90,45 +93,56 @@ begin
 		clk       => sys_clk,
 		video_clk => video_clk);
 
-	mii_e : entity hdl4fpga.link_mii
-	generic map (
-		default_mac   => x"00_40_00_01_02_03",
-		default_ipv4a => aton("192.168.0.14"),
-		n             => eth_rxd'length)
-	port map (
-		tp         => tp,
-		si_frm     => si_frm,
-		si_irdy    => si_irdy,
-		si_trdy    => si_trdy,
-		si_end     => si_end,
-		si_data    => si_data,
-	
-		so_frm     => so_frm,
-		so_irdy    => so_irdy,
-		so_trdy    => so_trdy,
-		so_data    => so_data,
-		dhcp_btn   => btn0,
-		mii_txc    => eth_tx_clk,
-		mii_txen   => eth_tx_en,
-		mii_txd    => eth_txd,
+	ipoe_g : if io_link="io_ipoe" generate
+		signal mii_txc  : std_logic;
+		signal mii_txd  : std_logic_vector(eth_rxd'range);
+		signal mii_txen : std_logic;
+	begin
+		mii_e : entity hdl4fpga.link_mii
+		generic map (
+			rmii_enable => false,
+			hwaddr   => x"00_40_00_01_02_03",
+			ipv4addr => aton("192.168.0.14"),
+			n        => eth_rxd'length)
+		port map (
+			tp       => tp,
+			si_frm   => si_frm,
+			si_irdy  => si_irdy,
+			si_trdy  => si_trdy,
+			si_data  => si_data,
+		
+			so_frm   => so_frm,
+			so_irdy  => so_irdy,
+			so_trdy  => so_trdy,
+			so_data  => so_data,
+			dhcp_btn => btn0,
 
-		mii_rxc    => eth_rx_clk,
-		mii_rxdv   => eth_rx_dv, 
-		mii_rxd    => eth_rxd);   
+			mii_txc  => eth_tx_clk,
+			mii_txen => mii_txen,
+			mii_txd  => mii_txd,
 
-	ser_clk  <= eth_rx_clk;
-	ser_frm  <= tp(1);
-	ser_irdy <= eth_rx_dv;
-	ser_data <= eth_rxd;
+			mii_rxc  => eth_rx_clk,
+			mii_rxdv => eth_rx_dv, 
+			mii_rxd  => eth_rxd);   
+
+		process(eth_rx_clk)
+		begin
+			if rising_edge(eth_rx_clk) then
+				eth_tx_en  <= mii_txen;
+				eth_txd    <= mii_txd;
+			end if;
+		end process;
+
+	end generate;
 
 	ser_debug_e : entity hdl4fpga.ser_debug
 	generic map (
 		settings => hdo(settings)**".video")
 	port map (
 		ser_clk      => ser_clk, 
-		ser_frm      => ser_frm, 
-		ser_irdy     => ser_irdy, 
-		ser_data     => ser_data, 
+		ser_frm      => tp(1), 
+		ser_irdy     => tp(2),
+		ser_data     => tp(3 to 3+8-1), 
 		
 		video_clk    => video_clk,
 		video_hzsync => video_hzsync,
