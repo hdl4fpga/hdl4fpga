@@ -473,9 +473,8 @@ int socket_rcvd(char *buffer, int maxlen)
 	int retry;
 
 	pkt_lost++;
-	len = 0;
 	retry = 0;
-	{
+	for (;;) {
 		fd_set rfds;
 		struct timeval tv;
 
@@ -505,8 +504,6 @@ int socket_rcvd(char *buffer, int maxlen)
 			}
 		}
 	}
-
-	return -1;
 }
 
 int usb_rcvd(char *buffer, int maxlen)
@@ -956,16 +953,28 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 				unsigned char sent_ack = ack;
 				unsigned char received_ack = (unsigned char)rgtr2int(ack_in);
 
-				/* ACK sequence advances only after an ACK is received. */
-				ack = (unsigned char)(ack + 1);
 				if (received_ack == sent_ack) {
+					/* The packet was already received; advance before retrying. */
+					ack = (unsigned char)(ack + 1);
 					if (LOG1) fprintf(stderr,
 					                 "ACK 0x%02x repeated; resending as 0x%02x\n",
 					                 received_ack, ack);
 //					abort();
 					continue;
 				}
-				break;
+
+				if (received_ack == (unsigned char)(sent_ack ^ 0x80)) {
+					/* Valid completion response; advance after receiving it. */
+					ack = (unsigned char)(ack + 1);
+					break;
+				}
+
+				/* Ignore an old or unrelated ACK and keep waiting. */
+				if (LOG1) fprintf(stderr,
+				                 "stale ACK 0x%02x; expected 0x%02x or 0x%02x\n",
+				                 received_ack, sent_ack,
+				                 (unsigned char)(sent_ack ^ 0x80));
+				continue;
 
 		}
 
