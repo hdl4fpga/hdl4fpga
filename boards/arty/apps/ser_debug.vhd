@@ -35,17 +35,26 @@ use unisim.vcomponents.all;
 
 architecture ser_debug of arty is
 
-	constant settings : string := "{"                                                       &
-		"io_link: io_ipoe,"                                                                 &
-		"video:{"                                                                           &
-			"dcm:{"                    & 
-				"clkfbout_mult_f: 12,"   &
-				"clkout0_divide_f: 8,"   &
-				"freq_in: 100.0e6},"   &
+	constant presets : string := "[{"                                                         &
+		"io_link: io_ipoe,"                                                                   &
+		"video:{"                                                                             &
+			"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))       & ',' &
+			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1280x720'.'@60'.'64mhz'")   & ',' &
+			"gear:"    & "2"                                                                  & ',' &
+			"pixel:"   & "{R:8,G:8,B:8}}}"                                                    & ',' &
+		"{"                                                                                   &
+		"io_link:"     & "io_ipoe"                                                            & ',' &
+		"video:{"                                                                             &
+			"dcm:{"                                                                           &
+				"clkfbout_mult_f:"   & "12"                                                   & ',' &
+				"clkout0_divide_f:"  & "8"                                                    & ',' &
+				"freq_in: 100.0e6}"                                                           & ',' &
 			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
-			"pixel:"   & "{R:1,G:1,B:1}}}";
+			"pixel:"   & "{R:1,G:1,B:1}}}]";
 
-	constant io_link      : string  := settings**".io_link";
+
+	constant settings : string := hdo(presets)**"[1]";
+	constant io_link  : string := settings**".io_link";
 
 	alias sys_clk is gclk100;
 
@@ -61,6 +70,7 @@ architecture ser_debug of arty is
 
 	signal videoio_clk     : std_logic;
 	signal video_clk       : std_logic;
+	signal video_clkx2     : std_logic;
 	signal video_shift_clk : std_logic;
 	signal video_lck       : std_logic;
 	signal video_hzsync    : std_logic;
@@ -90,8 +100,10 @@ begin
 	generic map(
 		settings => hdo(settings)**".video")
 	port map(
-		clk       => sys_clk,
-		video_clk => video_clk);
+		clk             => sys_clk,
+		video_clkx2     => video_clkx2,
+		video_shift_clk => video_shift_clk,
+		video_clk       => video_clk);
 
 	ipoe_g : if io_link="io_ipoe" generate
 		signal mii_txc  : std_logic;
@@ -145,6 +157,7 @@ begin
 		ser_data     => tp(3 to 3+8-1), 
 		
 		video_clk    => video_clk,
+		video_shift_clk => video_shift_clk,
 		video_hzsync => video_hzsync,
 		video_vtsync => video_vtsync,
 		video_pixel  => video_pixel,
@@ -161,24 +174,36 @@ begin
 		end if;
 	end process;
 
-	ddrck_obufds : obufds
-	generic map (
-		iostandard => "DIFF_SSTL135")
-	port map (
-		i  => '0',
-		o  => ddr3_clk_p,
-		ob => ddr3_clk_n);
-
-	ddrdqs_g : for i in ddr3_dqs_p'range generate
-		iobuf_i : obufds
+	hdmi_b : if (hdo(settings)**".video.gear=1") > 1 generate
+		signal q : std_logic_vector(0 to 4-1);
+		signal p : std_logic_vector(q'range);
+		signal n : std_logic_vector(p'range);
+	begin
+		oddr_i : entity hdl4fpga.ogbx
 		generic map (
-			iostandard => "DIFF_SSTL135")
+			device => hdo(settings)**".sdram.phy_data.device",
+			size   => 4,
+			gear   => hdo(settings)**".video.gear")
 		port map (
-			i   => 'Z',
-			o  => ddr3_dqs_p(i),
-			ob => ddr3_dqs_n(i));
-	end generate;
+			clk   => video_shift_clk,
+			clkx2 => video_clkx2,
+			d     => dvid_crgb,
+			q     => q);
 
+		hdmi_g : for i in q'range generate
+			obufds_i : obufds
+			generic map (
+				iostandard => "TMDS_33",
+				slew => "FAST")
+			port map (
+				i  => q(i),
+				o  => p(i),
+				ob => n(i));
+		end generate;
+		(jb(1), jb(3), jb(7), jb(9))  <= p;
+		(jb(2), jb(4), jb(8), jb(10)) <= n;
+
+	end generate;
 
 	eth_rstn <= '1';
 	eth_mdc  <= '0';

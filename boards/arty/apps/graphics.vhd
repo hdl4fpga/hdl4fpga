@@ -157,6 +157,7 @@ begin
 	port map(
 		rst       => sys_rst,
 		clk       => sys_clk,
+		video_clkx2 => video_clkx2,
 		video_clk => video_clk);
 
 		-- settings => "{" & 
@@ -478,7 +479,8 @@ begin
 		hdmi_g : for i in q'range generate
 			obufds_i : obufds
 			generic map (
-				iostandard => "LVDS_25")
+				iostandard => "TMDS_33",
+				slew => "FAST")
 			port map (
 				i  => q(i),
 				o  => p(i),
@@ -531,7 +533,7 @@ begin
 			ser_frm      => si_frm,
 			ser_irdy     => irdy,
 			ser_data     => si_data,
--- 
+ 
 			video_clk    => video_clk,
 			video_hzsync => hz,
 			video_vtsync => vt,
