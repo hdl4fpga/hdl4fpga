@@ -52,12 +52,11 @@ architecture ser_debug of nuhs3adsp is
 	signal so_frm   : std_logic;
 	signal so_irdy  : std_logic := '1';
 	signal so_trdy  : std_logic := '1';
-	signal so_data  : std_logic_vector(mii_rxd'range);
+	signal so_data  : std_logic_vector(8-1 downto 0);
 	signal si_frm   : std_logic;
 	signal si_irdy  : std_logic := '1';
 	signal si_trdy  : std_logic := '1';
-	signal si_end   : std_logic;
-	signal si_data  : std_logic_vector(mii_txd'range);
+	signal si_data  : std_logic_vector(8-1 downto 0);
 	signal dhcp_btn : std_logic;
 
 	signal ser_clk  : std_logic;
@@ -132,32 +131,31 @@ begin
 		end if;
 	end process;
 
-	sioudp_i : entity hdl4fpga.sio_udp
+	dhcp_btn <= not sw1;
+	mii_e : entity hdl4fpga.link_mii
+	generic map (
+		rmii_enable => false,
+		hwaddr   => x"00_40_00_01_02_03",
+		ipv4addr => aton("192.168.0.14"),
+		n        => mii_rxd'length)
 	port map (
-		tp         => tp,
-		dhcpcd_req => dhcpcd_req,
-		dhcpcd_rdy => dhcpcd_rdy,
+		si_frm   => si_frm,
+		si_irdy  => si_irdy,
+		si_trdy  => si_trdy,
+		si_data  => si_data,
+	
+		so_frm   => so_frm,
+		so_irdy  => so_irdy,
+		so_trdy  => so_trdy,
+		so_data  => so_data,
+		dhcp_btn => dhcp_btn,
+		mii_txc  => mii_txc,
+		mii_txen => mii_txen,
+		mii_txd  => mii_txd,
 
-		miirx_clk  => mii_rxc,
-		miirx_frm  => mii_rxdv,
-		miirx_irdy => mii_rxdv,
-		miirx_data => mii_rxd,
-
-		miitx_clk  => mii_txc,
-		miitx_frm  => mii_txen,
-		miitx_data => mii_txd,
-
-		so_clk     => mii_rxc,
-		so_frm     => udppylrx_frm,
-		so_irdy    => udppylrx_irdy,
-		so_trdy    => udppylrx_irdy,
-		so_data    => udppylrx_data,
-
-		si_clk     => mii_txc,
-		si_frm     => udppyltx_frm,
-		si_irdy    => udppyltx_irdy,
-		si_trdy    => udppyltx_trdy,
-		si_data    => udppyltx_data);
+		mii_rxc  => mii_rxc,
+		mii_rxdv => mii_rxdv,
+		mii_rxd  => mii_rxd);   
 
 	ser_clk <= mii_txc;
 	process (ser_clk)

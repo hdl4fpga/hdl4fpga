@@ -35,25 +35,26 @@ use unisim.vcomponents.all;
 
 architecture ser_debug of arty is
 
-	constant presets : string := "[{"                                                         &
-		"io_link: io_ipoe,"                                                                   &
-		"video:{"                                                                             &
-			"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))       & ',' &
-			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1280x720'.'@60'.'64mhz'")   & ',' &
-			"gear:"    & "2"                                                                  & ',' &
-			"pixel:"   & "{R:8,G:8,B:8}}}"                                                    & ',' &
-		"{"                                                                                   &
-		"io_link:"     & "io_ipoe"                                                            & ',' &
-		"video:{"                                                                             &
-			"dcm:{"                                                                           &
-				"clkfbout_mult_f:"   & "12"                                                   & ',' &
-				"clkout0_divide_f:"  & "8"                                                    & ',' &
-				"freq_in: 100.0e6}"                                                           & ',' &
-			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
-			"pixel:"   & "{R:1,G:1,B:1}}}]";
+	constant presets : string := "["                                                              &
+		"hdmi: {"                                                                                 &
+			"io_link: io_ipoe,"                                                                   &
+			"video:{"                                                                             &
+				"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))       & ',' &
+				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1280x720'.'@60'.'64mhz'")   & ',' &
+				"gear:"    & "2"                                                                  & ',' &
+				"pixel:"   & "{R:8,G:8,B:8}}}"                                                    & ',' &
+		"vga: {"                                                                                  &
+			"io_link:"     & "io_ipoe"                                                            & ',' &
+			"video:{"                                                                             &
+				"dcm:{"                                                                           &
+					"clkfbout_mult_f:"   & "12"                                                   & ',' &
+					"clkout0_divide_f:"  & "8"                                                    & ',' &
+					"freq_in: 100.0e6}"                                                           & ',' &
+				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
+				"pixel:"   & "{R:1,G:1,B:1}}}]";
 
 
-	constant settings : string := hdo(presets)**"[1]";
+	constant settings : string := hdo(presets)**".vga";
 	constant io_link  : string := settings**".io_link";
 
 	alias sys_clk is gclk100;
@@ -174,7 +175,7 @@ begin
 		end if;
 	end process;
 
-	hdmi_b : if (hdo(settings)**".video.gear=1") > 1 generate
+	hdmi_g : if integer'(hdo(settings)**".video.gear=1") > 1 generate
 		signal q : std_logic_vector(0 to 4-1);
 		signal p : std_logic_vector(q'range);
 		signal n : std_logic_vector(p'range);
