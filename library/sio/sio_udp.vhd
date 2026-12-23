@@ -101,10 +101,12 @@ architecture struct of sio_udp is
 	signal si_frms       : std_logic_vector(si_acts'range);
 	signal si_irdys      : std_logic_vector(si_acts'range);
 	signal si_trdys      : std_logic_vector(si_acts'range) := (others => '-');
+	signal sitrdy      : std_logic;
 
 	signal tp_mii : std_logic_vector(1 to 32);
 begin
 
+	si_trdy <= sitrdy;
 	miiipoe_i : entity hdl4fpga.mii_ipoe
 	generic map (
 		hwaddr        => hwaddr,
@@ -210,16 +212,20 @@ begin
 		clk   => si_clk,
 		frm   => si_frm,
 		irdy  => si_irdy,
-		trdy  => si_trdy,
+		trdy  => sitrdy,
 		acts  => si_acts,
 		frms  => si_frms,
 		irdys => si_irdys,
 		trdys => si_trdys);
 	si_trdys(0) <= si_irdy;
 
-	tp(1) <= srztx_frm or pylrx_frm;
-	tp(2) <= (srztx_irdy and srztx_trdy) or (pylrx_irdy and pylrx_trdy);
-	tp(3 to 3+srztx_data'length-1) <= srztx_data when srztx_frm='1' else pylrx_data;
+--	tp(1) <= srztx_frm or pylrx_frm;
+--	tp(2) <= (srztx_irdy and srztx_trdy) or (pylrx_irdy and pylrx_trdy);
+--	tp(3 to 3+srztx_data'length-1) <= srztx_data when srztx_frm='1' else pylrx_data;
+
+	tp(1) <= si_frm or pylrx_frm;
+	tp(2) <= (si_irdy and sitrdy) or (pylrx_irdy and pylrx_trdy);
+	tp(3 to 3+si_data'length-1) <= si_data when si_frm='1' else pylrx_data;
 
 	sio_flow_e : entity hdl4fpga.sio_flow
 	port map (

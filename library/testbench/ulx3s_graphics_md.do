@@ -11,8 +11,6 @@ quietly virtual signal -install /testbench/du_e/graphics_e/sio_b/rx_b/data_e { (
 quietly virtual signal -install /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e { (context /testbench/du_e/ipoe_g/mii_e/udpdaisy_e/sio_udp_e/sio_flow_e )( tx_data(7) & tx_data(6) & tx_data(5) & tx_data(4) & tx_data(3) & tx_data(2) & tx_data(1) & tx_data(0) )} rev_txdata
 quietly WaveActivateNextPane {} 0
 add wave -noupdate -divider {CGA CODE}
-add wave -noupdate -radix ascii /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_codes
-add wave -noupdate /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_we
 add wave -noupdate -divider RX
 add wave -noupdate /testbench/rmii_clk
 add wave -noupdate /testbench/rmii_rxdv
@@ -173,23 +171,30 @@ add wave -noupdate -group app_graphics -expand -group graphics_e -radix hexadeci
 add wave -noupdate -group app_graphics -expand -group graphics_e /testbench/du_e/graphics_e/adapter_b/graphics_e/video_frm
 add wave -noupdate -group app_graphics -expand -group graphics_e -divider {New Divider}
 add wave -noupdate -divider {New Divider}
-add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/tx_b/payload_length
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/dmacfg_clk
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/dmacfg_req
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/dmacfg_rdy
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/dma_req
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/dma_rdy
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/adapter_b/graphics_e/dma_len
+add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/adapter_b/graphics_e/dma_addr
 add wave -noupdate -divider {New Divider}
-add wave -noupdate -radix ascii /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_codes
-add wave -noupdate /testbench/du_e/monitor_g/ser_debug_e/ser_display_e/cga_we
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/video_frm
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/video_rdy
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/video_req
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/video_on
 add wave -noupdate -divider {New Divider}
-add wave -noupdate /testbench/du_e/graphics_e/so_frm
-add wave -noupdate /testbench/du_e/graphics_e/so_irdy
-add wave -noupdate /testbench/du_e/graphics_e/so_trdy
-add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/so_data
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/slzr_frm
 add wave -noupdate -divider {New Divider}
-add wave -noupdate /testbench/du_e/graphics_e/sio_b/tx_b/xxx_xxx
-add wave -noupdate -radix hexadecimal /testbench/du_e/graphics_e/sio_b/tx_b/xxx_data
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/wr_bptr
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/rd_bptr
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/wr_gcmp
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/wr_gptr
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/rd_gptr
+add wave -noupdate /testbench/du_e/graphics_e/adapter_b/graphics_e/srcltdst_g/vram_e/rd_gcmp
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
-add wave -noupdate /testbench/du_e/graphics_e/dmaio_req
-add wave -noupdate /testbench/du_e/graphics_e/dmaio_rdy
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
@@ -197,7 +202,7 @@ add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 add wave -noupdate -divider {New Divider}
 TreeUpdate [SetDefaultTree]
-WaveRestoreCursors {{Cursor 1} {33820000000 fs} 0} {{Cursor 2} {5250000000 fs} 0}
+WaveRestoreCursors {{Cursor 1} {67787810380 fs} 0} {{Cursor 2} {16264582525330 fs} 0}
 quietly wave cursor active 1
 configure wave -namecolwidth 205
 configure wave -valuecolwidth 100
@@ -213,4 +218,4 @@ configure wave -griddelta 40
 configure wave -timeline 0
 configure wave -timelineunits us
 update
-WaveRestoreZoom {0 fs} {84 us}
+WaveRestoreZoom {0 fs} {1155 us}
