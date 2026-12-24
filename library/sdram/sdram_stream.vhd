@@ -56,7 +56,7 @@ end;
 
 architecture def of sdram_stream is
 
-	constant fifoa_settings : string := "{depth:4,latency:true,overflow:false}";
+	constant fifoa_settings : string := "{depth:4,latency:true,overflow:false,synchronous:false}";
 	constant fifob_depth    : string := natural'image(buffer_size);
 	constant fifob_settings : string := "{depth:" & fifob_depth & ",latency:true,overflow:false}";
 

@@ -102,7 +102,6 @@ entity app_graphics is
 		ctlrphy_sti   : in  std_logic_vector(hdo(settings)**".sdram.phy_data.orgz.gear=1"*hdo(settings)**".sdram.chip_data.orgz.data.dm=1"-1 downto 0) := (others => '-');
 		tp            : out std_logic_vector(1 to 32));
 
-	constant fifodata_depth : natural := (fifo_size/(ctlrphy_dqi'length));
 
 	constant chip_data      : string  := hdo(settings)**".sdram.chip_data";
 	constant phy_data       : string  := hdo(settings)**".sdram.phy_data";
@@ -261,8 +260,8 @@ begin
 			pyl_irdys  => pyl_irdys);
 
 		rx_b : block
-			constant fifo_depth    : string := natural'image(fifodata_depth);
-			constant fifo_settings : string := "{depth:"&fifo_depth&",latency:true,overflow:false}";
+			constant fifodata_depth    : string := natural'image(fifo_size/(ctlrphy_dqi'length));
+			constant fifodata_settings : string := "{depth:"&fifodata_depth&",latency:true,overflow:false,synchronous:false}";
 
 			alias  pyl0_frm    is pyl_frms(0);
 			alias  pyl0_irdy   is pyl_irdys(0);
@@ -416,7 +415,7 @@ begin
 
 			data_e : entity hdl4fpga.fifo
 			generic map (
-				settings => fifo_settings)
+				settings => fifodata_settings)
 			port map (
 				mode(0)  => mode0,
 				mode(1)  => '0',
@@ -659,7 +658,7 @@ begin
 
 				signal mode1       : std_logic;
 				constant fifo_depth    : string := natural'image(dataout_size*so_data'length/ctlr_di'length);
-				constant fifo_settings : string := "{depth:"&fifo_depth&",latency:true,overflow:false}";
+				constant fifo_settings : string := "{depth:"&fifo_depth&",latency:true,overflow:false,synchronous:false}";
 			begin
 
 				dmao_dv_e : entity hdl4fpga.latency
