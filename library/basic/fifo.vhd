@@ -148,6 +148,7 @@ entity fifo is
 		dst_trdy   : in  std_logic := '1';
 		dst_data   : buffer std_logic_vector);
 
+	constant debug       : boolean := hdo(settings)**".debug=true";
 	constant depth       : natural := hdo(settings)**".depth=0";
 	constant data        : std_logic_vector := hdo(settings)**".data";
 	constant synchronous : boolean := hdo(settings)**".synchronous=true";
@@ -184,8 +185,14 @@ architecture def of fifo is
 
 begin
 
-	assert depth > 0 and depth=2**addr_length
-		report "fifo_depth should be a power of 2"
+	assert not debug
+		report CR
+			& ">>>fifo<<<" & CR 
+			& settings
+		severity note;
+
+	assert depth > 0 
+		report "fifo_depth should be set"
 		severity FAILURE;
 
 	srcskid_e : entity hdl4fpga.src_skid

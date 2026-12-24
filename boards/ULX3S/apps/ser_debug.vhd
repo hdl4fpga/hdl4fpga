@@ -301,37 +301,57 @@ begin
 			end if;
 		end process;
 
-		req_p : process(md_clk)
-			type states is (s_rdy, s_req);
-			variable state : states;
+		auto_b : block
+			signal wr  : std_logic;
+			signal dev : std_logic_vector( 5-1 downto 0);
+			signal rid : std_logic_vector( 5-1 downto 0);
+			signal din : std_logic_vector(16-1 downto 0);
 		begin
-			if rising_edge(md_clk) then
-				case state is
-				when s_rdy =>
-					if md_btn='1' then
-						md_req <= not md_rdy;
-						state := s_req;
-					end if;
-				when s_req =>
-					if (md_req xor md_rdy)='0' then
-						if md_btn='0' then
-							state := s_rdy;
+			req_p : process(md_clk)
+				type states is (s_rdy, s_req);
+				variable state : states;
+			begin
+				if rising_edge(md_clk) then
+					case state is
+					when s_rdy =>
+						if (sys_rst or not video_lck)='1' then
+							wr  <= '1';
+							dev <= b"00001";
+							rid <= b"00000";
+							din <= x"1200";
+							md_req <= not md_rdy;
+							state := s_req;
+						else
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
 						end if;
-					end if;
-				end case;
-			end if;
-		end process;
+					when s_req =>
+						if (md_req xor md_rdy)='0' then
+							if md_btn='0' then
+								state := s_rdy;
+							end if;
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					end case;
+				end if;
+			end process;
 
-		mdio_e : entity hdl4fpga.mdio
-		port map (
-			clk => md_clk,
-			req => md_req,
-			rdy => md_rdy,
-			wr  => '1',
-			dev => b"00001",
-			rid => b"00000",
-			din => x"1200",
-			mdt => md_t);
+			mdio_e : entity hdl4fpga.mdio
+			port map (
+				clk => md_clk,
+				req => md_req,
+				rdy => md_rdy,
+				wr  => wr,
+				dev => dev,
+				rid => rid,
+				din => din,
+				mdt => md_t);
+		end block;
 
 		rmii_mdc  <= not md_clk; 
 		rmii_mdio <= '0' when md_t='0' else 'Z';

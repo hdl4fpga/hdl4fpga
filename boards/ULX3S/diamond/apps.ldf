@@ -779,13 +779,7 @@
         <Source name="../../../library/sio/sio_cmp.vhd" type="VHDL" type_short="VHDL">
             <Options/>
         </Source>
-        <Source name="../../../library/sio/sio_ff.vhd" type="VHDL" type_short="VHDL">
-            <Options/>
-        </Source>
         <Source name="../../../library/sio/sio_flow.vhd" type="VHDL" type_short="VHDL">
-            <Options/>
-        </Source>
-        <Source name="../../../library/sio/sio_muxcmp.vhd" type="VHDL" type_short="VHDL">
             <Options/>
         </Source>
         <Source name="../../../library/sio/sio_dayudp.vhd" type="VHDL" type_short="VHDL">
