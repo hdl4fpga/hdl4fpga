@@ -152,8 +152,8 @@ entity fifo is
 	constant data        : std_logic_vector := hdo(settings)**".data";
 	constant synchronous : boolean := hdo(settings)**".synchronous=true";
 	constant latency     : boolean := hdo(settings)**".latency=false";
-	constant check_ovf   : boolean := hdo(settings)**".overflow=false";
-	constant check_udf   : boolean := hdo(settings)**".underflow=false";
+	constant check_ovf   : boolean := hdo(settings)**".overflow=true";
+	constant check_udf   : boolean := hdo(settings)**".underflow=true";
 
 	constant addr_length : natural := unsigned_num_bits(depth)-1;
 
