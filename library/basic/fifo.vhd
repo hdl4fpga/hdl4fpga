@@ -287,7 +287,7 @@ begin
 			rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
 			if synchronous then
 				rd_gptr <= std_logic_vector(cntr);
-				rd_gcmp <= std_logic_vector(cntr);
+				rd_gcmp <= std_logic_vector(cntr) xor ("1" & (1 to rd_gcmp'length-1 => '0'));
 			else
 				rd_gptr <= bin2gray(cntr);
 			end if;

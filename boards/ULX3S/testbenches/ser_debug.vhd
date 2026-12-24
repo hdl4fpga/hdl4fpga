@@ -223,8 +223,8 @@ begin
 		generic map(
 			sha  => "0x00_27_0e_0f_f5_95",
 			data => "{"  &
-				"udp:" & string'(hdo(data)**"[3]") & "," &
-				"udp:" & string'(hdo(data)**"[3]") &
+				"arp:" & string'(hdo(data)**"[0]") & "," &
+				"icmp:" & string'(hdo(data)**"[1]") &
 				"}")
 		port map (
 			req  => rmii_req,
