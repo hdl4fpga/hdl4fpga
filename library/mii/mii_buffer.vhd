@@ -28,8 +28,7 @@ use hdl4fpga.base.all;
 
 entity mii_buffer is -- skid buffer
 	generic (
-		flush    : boolean := false;
-		latency  : natural := 1);
+		flush    : boolean := false);
 	port (
 		src_clk  : in  std_logic;
 		src_frm  : in  std_logic := '1';
@@ -51,16 +50,16 @@ architecture def of mii_buffer is
 	signal mode    : std_logic_vector(0 to 2-1);
 	alias commit   is mode(0);
 	alias rollback is mode(1);
+
+	constant fifo_depth    : string := natural'image((32*8)/src_data'length);
+	constant fifo_settings : string := "{depth:" & fifo_depth & "}";
 begin
 
 	commit   <=     (src_frm or src_irdy) or  (dst_frm or dst_irdy);
 	rollback <= not (src_frm or src_irdy) and (dst_frm or dst_irdy);
 	fifo_i : entity hdl4fpga.fifo
 	generic map (
-		latency   => 0,
-		check_sov => true,
-		check_dov => true,
-		max_depth => (32*8)/src_data'length)
+		settings  => fifo_settings)
 	port map (
 		src_clk   => src_clk,
 		src_irdy  => src_irdy,

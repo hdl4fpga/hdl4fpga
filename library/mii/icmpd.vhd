@@ -195,9 +195,7 @@ begin
 
 	buffer_i : entity hdl4fpga.fifo
 	generic map(
-		check_sov => true,
-		check_dov => true,
-		max_depth => 1024)
+		settings  => "{depth:1024,latency:true}")
 	port map (
 		mode     => mode,
 		src_clk  => miirx_clk,

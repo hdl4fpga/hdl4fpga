@@ -606,8 +606,6 @@ begin
 			ipv4pyltx_irdy or rom_irdy;
 
 		buffer_i : entity hdl4fpga.mii_buffer
-		generic map (
-			latency => 12)
 		port map (
 			src_clk  => miitx_clk,
 			src_frm  => buffer_frm,

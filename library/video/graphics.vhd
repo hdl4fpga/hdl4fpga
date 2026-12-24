@@ -191,6 +191,9 @@ begin
 
 	video_on <= video_hzon and video_vton;
 	srcltdst_g : if ctlr_di'length < video_pixel'length generate
+		constant fifo_depth    : string := natural'image(ppage_size);
+		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false}";
+
 		signal vram_trdy : std_logic;
 		signal vram_word : std_logic_vector(video_pixel'range);
 		signal slzr_frm : std_logic;
@@ -235,10 +238,7 @@ begin
 
     	vram_e : entity hdl4fpga.fifo
     	generic map (
-    		max_depth  => ppage_size,
-    		latency    => 1,
-    		check_sov  => false,
-    		check_dov  => true)
+			settings => fifo_settings)
     	port map (
     		mode(0)  => slzr_frm,
     		mode(1)  => '0',
@@ -252,16 +252,16 @@ begin
 	end generate;
 
 	srcgtdst_g : if ctlr_di'length > video_pixel'length generate
+		constant fifo_depth    : string := natural'image(ppage_size);
+		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false}";
+
 		signal vram_irdy : std_logic := '0';
 		signal vram_trdy : std_logic := '0';
 		signal vram_word : std_logic_vector(ctlr_di'range);
 	begin
     	vram_e : entity hdl4fpga.fifo
     	generic map (
-    		max_depth  => ppage_size,
-    		latency    => 1,
-    		check_sov  => false,
-    		check_dov  => true)
+			settings => fifo_settings)
     	port map (
     		mode(0)  => video_frm,
     		mode(1)  => video_frm,

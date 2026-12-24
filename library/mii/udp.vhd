@@ -250,10 +250,7 @@ begin
 
 		buffer_i : entity hdl4fpga.fifo
 		generic map(
-			latency   => 1,
-			check_sov => true,
-			check_dov => true,
-			max_depth => 1024)
+			settings  => "{depth:1024,latency:true}")
 		port map (
 			mode      => mode,
 			src_clk   => miirx_clk,
@@ -428,8 +425,6 @@ begin
 --	tp(3 to 3+pyltx_data'length-1) <= pyltx_data;
 
 		buffer_i : entity hdl4fpga.mii_buffer
-		generic map (
-			latency => 12)
 		port map (
 			src_clk  => miitx_clk,
 			src_frm  => buffer_frm,

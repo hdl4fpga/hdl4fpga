@@ -253,6 +253,9 @@ begin
 
 		ack_b : if reply generate
 
+			constant fifo_depth    : string := natural'image((64*8)/rx_data'length);
+			constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:1}";
+
 			alias  acktx_frm  is tx_frms(1);
 			alias  acktx_irdy is tx_irdys(1);
 			alias  acktx_trdy is tx_trdys(1);
@@ -331,10 +334,7 @@ begin
 
 			fifo_i : entity hdl4fpga.fifo
 			generic map (
-				latency   => 1,
-				check_sov => true,
-				check_dov => true,
-				max_depth => (64*8)/rx_data'length)
+				settings => fifo_settings)
 			port map (
 				mode     => mode,
 				src_clk  => rx_clk,
@@ -467,6 +467,8 @@ begin
 	end block;
 
 	so_b : block
+		constant fifo_depth    : string := natural'image((2048*8)/rx_data'length);
+		constant fifo_settings : string := "{" & "depth:" & fifo_depth & "}";
 		signal mode     : std_logic_vector(0 to 1);
 		signal src_irdy : std_logic;
 		signal dst_irdy : std_logic;
@@ -495,10 +497,7 @@ begin
 
 		fifo_i : entity hdl4fpga.fifo
 		generic map (
-			latency   => 1,
-			check_sov => true,
-			check_dov => true,
-			max_depth => (2048*8)/rx_data'length)
+			settings  => fifo_settings)
 		port map (
 			mode     => mode,
 			src_clk  => rx_clk,
