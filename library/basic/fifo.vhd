@@ -277,22 +277,30 @@ begin
 
 	lat_irdy <= '1' when wr_gcmp /= rd_gptr else '0';
 
-	process(src_clk, dst_clk)
+	process(mode, src_clk, dst_clk)
 		variable cntr : unsigned(rd_gptr'range) := (others => '0');
 	begin
-		if rising_edge(dst_clk) then
-			if (lat_irdy='1' or not check_udf) and lat_trdy='1' then
-				cntr := cntr + 1;
-			end if;
-			rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
-			if synchronous then
+		if synchronous then
+			if rising_edge(dst_clk) then
+				if (lat_irdy='1' or not check_udf) and lat_trdy='1' then
+					cntr := cntr + 1;
+				end if;
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
 				rd_gptr <= std_logic_vector(cntr);
 				rd_gcmp <= std_logic_vector(cntr) xor ("1" & (1 to rd_gcmp'length-1 => '0'));
-			else
+			end if;
+		else
+			if mode=flush then
+				cntr := (others => '0');
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
+				rd_gptr <= bin2gray(cntr);
+			elsif rising_edge(dst_clk) then
+				if (lat_irdy='1' or not check_udf) and lat_trdy='1' then
+					cntr := cntr + 1;
+				end if;
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
 				rd_gptr <= bin2gray(cntr);
 			end if;
-		end if;
-		if not synchronous then
 			if rising_edge(src_clk) then
 				rd_gcmp <= rd_gptr xor ("11" & (2 to rd_gcmp'length-1 => '0'));
 			end if;

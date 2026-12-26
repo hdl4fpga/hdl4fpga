@@ -192,7 +192,7 @@ begin
 	video_on <= video_hzon and video_vton;
 	srcltdst_g : if ctlr_di'length < video_pixel'length generate
 		constant fifo_depth    : string := natural'image(ppage_size);
-		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false}";
+		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false,synchronous:false}";
 
 		signal vram_trdy : std_logic;
 		signal vram_word : std_logic_vector(video_pixel'range);
@@ -253,7 +253,7 @@ begin
 
 	srcgtdst_g : if ctlr_di'length > video_pixel'length generate
 		constant fifo_depth    : string := natural'image(ppage_size);
-		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false}";
+		constant fifo_settings : string := "{depth:" & fifo_depth & ",latency:true,overflow:false,synchronous:false}";
 
 		signal vram_irdy : std_logic := '0';
 		signal vram_trdy : std_logic := '0';
