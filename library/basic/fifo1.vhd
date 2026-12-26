@@ -73,7 +73,7 @@ use hdl4fpga.base.all;
 
 entity dst_skid is
 	generic (
-		check_dov : boolean);
+		check_udf : boolean);
 	port (
 		mode     : in  std_logic_vector(0 to 1);
 		clk      : in  std_logic;
@@ -106,7 +106,7 @@ begin
 			elsif valid='1' then
 				loaded <= '1';
 			end if;
-			valid <= (dst_trdy and (src_irdy or not setif(check_dov))) or (not dst_irdy and src_irdy);
+			valid <= (dst_trdy and (src_irdy or not setif(check_udf))) or (not dst_irdy and src_irdy);
 		end if;
 	end process;
 
@@ -129,16 +129,12 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 library hdl4fpga;
+use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
 
 entity fifo is
 	generic (
-		debug      : boolean := false;
-		max_depth  : natural;
-		mem_data   : std_logic_vector := (0 to 0 => '0');
-		latency    : natural := 0;
-		check_sov  : boolean := false;
-		check_dov  : boolean := false);
+		settings   : string := "{}");
 	port (
 		mode       : in  std_logic_vector(0 to 1) := "10";
 
@@ -147,13 +143,21 @@ entity fifo is
 		src_trdy   : buffer std_logic;
 		src_data   : in  std_logic_vector;
 
-
 		dst_clk    : in  std_logic;
 		dst_irdy   : buffer std_logic;
 		dst_trdy   : in  std_logic := '1';
 		dst_data   : buffer std_logic_vector);
 
-	constant addr_length : natural := unsigned_num_bits(max_depth)-1;
+	constant debug       : boolean := hdo(settings)**".debug=true";
+	constant depth       : natural := hdo(settings)**".depth=0";
+	constant data        : std_logic_vector := hdo(settings)**".data";
+	constant synchronous : boolean := hdo(settings)**".synchronous=true";
+	constant latency     : boolean := hdo(settings)**".latency=false";
+	constant check_ovf   : boolean := hdo(settings)**".overflow=true";
+	constant check_udf   : boolean := hdo(settings)**".underflow=true";
+
+	constant addr_length : natural := unsigned_num_bits(depth)-1;
+
 	constant flush       : std_logic_vector := "00";
 	constant rollback    : std_logic_vector := "01";
 	constant commit      : std_logic_vector := "10";
@@ -164,99 +168,103 @@ end;
 architecture def of fifo is
 
 	subtype addr_range is natural range 1 to addr_length;
-	signal rd_data     : std_logic_vector(0 to src_data'length-1);
+	signal rd_data : std_logic_vector(0 to src_data'length-1);
 
-	signal src_bptr    : std_logic_vector(0 to addr_length);
+	signal wr_bptr    : std_logic_vector(addr_range);
+	signal rd_bptr    : std_logic_vector(addr_range);
+	signal wr_gcmp    : std_logic_vector(0 to addr_length) := (others => '0');
+	signal wr_gptr    : std_logic_vector(0 to addr_length) := (others => '0');
+	signal rd_gptr    : std_logic_vector(0 to addr_length) := (others => '0');
+	signal rd_gcmp    : std_logic_vector(0 to addr_length) := (others => '0');
 
-	signal sskid_irdy  : std_logic;
-	signal sskid_trdy  : std_logic;
-	signal sskid_data  : std_logic_vector(src_data'range);
-
-	signal src_fwdaddr : std_logic_vector(0 to 0);
-	signal dst_fwdaddr : std_logic_vector(0 to 0);
-
-	signal srccmp_req  : std_logic_vector(0 to 0);
-	signal srccmp_rdy  : std_logic_vector(0 to 0);
-	signal dstcmp_req  : std_logic_vector(0 to 0);
-	signal dstcmp_rdy  : std_logic_vector(0 to 0);
+	signal sskid_irdy : std_logic;
+	signal sskid_trdy : std_logic;
+	signal sskid_data : std_logic_vector(src_data'range);
+	signal lat_irdy   : std_logic;
+	signal lat_trdy   : std_logic;
 
 begin
 
-	assert max_depth=2**addr_length
-		report "fifo_depth should be a power of 2"
+	assert not debug
+		report CR
+			& ">>>fifo<<<" & CR 
+			& settings
+		severity note;
+
+	assert depth > 0 
+		report "fifo_depth should be set"
 		severity FAILURE;
 
-	wr_b : block
-		signal fwd_addr : std_logic_vector(0 to 0);
-    	signal cmp : unsigned(wr_gptr'range) := (others => '0');
+	srcskid_e : entity hdl4fpga.src_skid
+	port map(
+		mode => mode,
+		clk => src_clk,
+		src_irdy => src_irdy,
+		src_trdy => src_trdy,
+		src_data => src_data,
+		dst_irdy => sskid_irdy,
+		dst_trdy => sskid_trdy,
+		dst_data => sskid_data);
+		
+	process(mode, src_clk, dst_clk)
+		variable cntr : unsigned(wr_gptr'range) := (others => '0');
+		variable cmp  : unsigned(wr_gptr'range) := (others => '0');
+		variable gcmp : std_logic_vector(wr_gptr'range) := (others => '0');
 	begin
-
-    	srcskid_e : entity hdl4fpga.src_skid
-    	port map(
-    		mode     => mode,
-    		clk      => src_clk,
-    		src_irdy => src_irdy,
-    		src_trdy => src_trdy,
-    		src_data => src_data,
-    		dst_irdy => sskid_irdy,
-    		dst_trdy => sskid_trdy,
-    		dst_data => sskid_data);
-    		
-    	process(src_clk)
-    		variable cntr : unsigned(wr_gptr'range) := (others => '0');
-    	begin
-    		if rising_edge(src_clk) then
-    			case mode is
-    			when flush =>
-    				cntr := src_cmp;
-    				cmp  <= cntr;
-    			when rollback =>
-    				cntr := cmp;
-    			when others =>
-    				if sskid_irdy='1' then
-    					if sskid_trdy='1' or not check_sov then
-    						cntr := cntr + 1;
-    					end if;
-    				end if;
-    				if mode=commit then
-    					cmp <= cntr;
-    				end if;
-    			end case;
-    			src_bptr <= std_logic_vector(cntr);
-				src_fwdaddr(0) <= not srccmp_rdy;
-				srccmp_rdy <= srccmp_req;
-    		end if;
-    	end process;
-
-   		forward_i : entity hdl4fpga.dpram
-   		port map(
-   			wr_clk  => src_clk,
-   			wr_addr => srccmp_rdy,
-   			wr_data => src_bptr,
-   			rd_addr => dst_fwdaddr;
-   			rd_data => dst_cmp);
-
-	end block;
-
-	sskid_trdy <= '1' when src_bptr(addr_range) /= src_cmp(addr_range) and src_bptr(0)=src_cmp(0) else '0';
+		if rising_edge(src_clk) then
+			case mode is
+			when flush =>
+				if synchronous then
+					cntr := unsigned(rd_gptr);
+				else
+					cntr := (others => '0');
+				end if;
+				cmp  := cntr;
+			when rollback =>
+				cntr := cmp;
+			when others =>
+				if sskid_irdy='1' then
+					if sskid_trdy='1' or not check_ovf then
+						cntr := cntr + 1;
+					end if;
+				end if;
+				if mode=commit then
+					cmp := cntr;
+				end if;
+			end case;
+			wr_bptr <= std_logic_vector(cntr(wr_bptr'range));
+			if synchronous then
+				wr_gptr <= std_logic_vector(cntr);
+				wr_gcmp <= std_logic_vector(cmp); 
+			else
+				wr_gptr <= bin2gray(cntr);
+				gcmp    := bin2gray(cmp); 
+			end if;
+		end if;
+		if not synchronous then
+			if mode=flush then
+				wr_gcmp <= bin2gray((cntr'range => '0'));
+			elsif rising_edge(dst_clk) then
+				wr_gcmp <= gcmp; 
+			end if;
+		end if;
+	end process;
+	sskid_trdy <= '1' when wr_gptr /= rd_gcmp else '0';
 
 	fifo_b : block
 
-		signal rd_addr : std_logic_vector(addr_range);
 		signal wr_addr : std_logic_vector(addr_range);
 		signal wr_ena  : std_logic;
-
 	begin
 
-		wr_ena  <= sskid_irdy and sskid_trdy when check_sov else sskid_irdy;
-		wr_addr <= src_bptr(addr_range);
-		rd_addr <= dst_bptr(addr_range);
+		wr_ena  <= sskid_irdy and sskid_trdy when check_ovf else sskid_irdy;
+		wr_addr <= wr_bptr(addr_range);
 
 		mem_e : entity hdl4fpga.dpram(def)
 		generic map (
 			synchronous_rdaddr => false,
-			synchronous_rddata => setif(latency > 0),
-			bitdata => mem_data)
+			synchronous_rddata => latency,
+			bitdata => data)
 		port map (
 			wr_clk  => src_clk,
 			wr_ena  => wr_ena,
@@ -264,60 +272,61 @@ begin
 			wr_data => sskid_data,
 
 			rd_clk  => dst_clk,
-			rd_addr => rd_addr,
+			rd_addr => rd_bptr,
 			rd_data => rd_data);
 
 	end block;
 
-	rd_b : block
-		signal lat_irdy : std_logic;
-		signal lat_trdy : std_logic;
-		signal fwd_addr : std_logic_vector(0 to 0);
+	lat_irdy <= '1' when wr_gcmp /= rd_gptr else '0';
 
+	process(mode, src_clk, dst_clk)
+		variable cntr : unsigned(rd_gptr'range) := (others => '0');
 	begin
-    	lat_irdy <= '1' when wr_gcmp /= rd_gptr else '0';
+		if synchronous then
+			if rising_edge(dst_clk) then
+				if (lat_irdy='1' or not check_udf) and lat_trdy='1' then
+					cntr := cntr + 1;
+				end if;
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
+				rd_gptr <= std_logic_vector(cntr);
+				rd_gcmp <= std_logic_vector(cntr) xor ("1" & (1 to rd_gcmp'length-1 => '0'));
+			end if;
+		else
+			if mode=flush then
+				cntr := (others => '0');
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
+				rd_gptr <= bin2gray(cntr);
+			elsif rising_edge(dst_clk) then
+				if (lat_irdy='1' or not check_udf) and lat_trdy='1' then
+					cntr := cntr + 1;
+				end if;
+				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
+				rd_gptr <= bin2gray(cntr);
+			end if;
+			if rising_edge(src_clk) then
+				rd_gcmp <= rd_gptr xor ("11" & (2 to rd_gcmp'length-1 => '0'));
+			end if;
+		end if;
+	end process;
 
-    	process(src_clk, dst_clk)
-    		variable cntr : unsigned(rd_gptr'range) := (others => '0');
-    	begin
-    		if rising_edge(dst_clk) then
-    			if (lat_irdy='1' or not check_dov) and lat_trdy='1' then
-    				cntr := cntr + 1;
-    			end if;
-    			dst_bptr <= std_logic_vector(cntr(dst_bptr'range));
-    		end if;
-			dst_fwdaddr(0) <= not dstcmp_rdy;
-			srccmp_rdy <= srccmp_req;
-    	end process;
+	latency_g : if latency generate 
+		dstskid_i : entity hdl4fpga.dst_skid
+		generic map (
+			check_udf => check_udf)
+		port map (
+			mode     => mode,
+			clk      => dst_clk,
+			src_irdy => lat_irdy,
+			src_trdy => lat_trdy,
+			src_data => rd_data,
+			dst_irdy => dst_irdy,
+			dst_trdy => dst_trdy,
+			dst_data => dst_data);
+	end generate;
 
-   		forward_i : entity hdl4fpga.dpram
-   		port map(
-   			wr_clk  => dst_clk,
-   			wr_addr => srccmp_rdy,
-   			wr_data => dst_bptr,
-   			rd_addr => src_fwdaddr;
-   			rd_data => src_cmp);
-
-    	latency_g : if latency > 0 generate 
-    		dstskid_i : entity hdl4fpga.dst_skid
-    		generic map (
-    			check_dov => check_dov)
-    		port map (
-    			mode     => mode,
-    			clk      => dst_clk,
-    			src_irdy => lat_irdy,
-    			src_trdy => lat_trdy,
-    			src_data => rd_data,
-    			dst_irdy => dst_irdy,
-    			dst_trdy => dst_trdy,
-    			dst_data => dst_data);
-    	end generate;
-
-		latency0_g : if latency = 0 generate
-			dst_irdy <= lat_irdy;
-			lat_trdy <= dst_trdy;
-			dst_data <= rd_data;
-		end generate;
-
-	end block;
+	nolatency_g : if not latency generate
+		dst_irdy <= lat_irdy;
+		lat_trdy <= dst_trdy;
+		dst_data <= rd_data;
+	end generate;
 end;

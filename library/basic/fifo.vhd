@@ -155,6 +155,7 @@ entity fifo is
 	constant latency     : boolean := hdo(settings)**".latency=false";
 	constant check_ovf   : boolean := hdo(settings)**".overflow=true";
 	constant check_udf   : boolean := hdo(settings)**".underflow=true";
+	constant reset_ptrs  : boolean := hdo(settings)**".reset_ptrs=false";
 
 	constant addr_length : natural := unsigned_num_bits(depth)-1;
 
@@ -216,6 +217,8 @@ begin
 			when flush =>
 				if synchronous then
 					cntr := unsigned(rd_gptr);
+				elsif not reset_ptrs then
+					cntr := gray2bin(rd_gptr);
 				else
 					cntr := (others => '0');
 				end if;
@@ -242,7 +245,7 @@ begin
 			end if;
 		end if;
 		if not synchronous then
-			if mode=flush then
+			if mode=flush and reset_ptrs then
 				wr_gcmp <= bin2gray((cntr'range => '0'));
 			elsif rising_edge(dst_clk) then
 				wr_gcmp <= gcmp; 
@@ -292,7 +295,7 @@ begin
 				rd_gcmp <= std_logic_vector(cntr) xor ("1" & (1 to rd_gcmp'length-1 => '0'));
 			end if;
 		else
-			if mode=flush then
+			if mode=flush and reset_ptrs then
 				cntr := (others => '0');
 				rd_bptr <= std_logic_vector(cntr(rd_bptr'range));
 				rd_gptr <= bin2gray(cntr);
