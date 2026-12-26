@@ -63,12 +63,10 @@ void arith_init ()
 
 void arith_fill (char *buffer, int length)
 {
-	typedef char word[3];
-	const word pp = {0x00,0xff, 0x00};
+	typedef short word;
 	for (int i = 0; i < length; i += sizeof(word)) {
-//		memcpy(buffer+i, &seq, sizeof(seq));
-		memcpy(buffer+i, &pp, sizeof(word));
-//		*(word *)&seq += 1;
+		memcpy(buffer+i, &seq, sizeof(seq));
+		*(word *)&seq += 1;
 	}
 }
 
@@ -211,7 +209,7 @@ int main (int argc, char *argv[])
 	}
 
 	int  length;
-//#define LSR
+#define LSR
 #ifdef LSR
 	seq_init = lfsr_init;
 	seq_fill = lfsr_fill;
@@ -220,7 +218,7 @@ int main (int argc, char *argv[])
 #else
 	seq_init = arith_init;
 	seq_fill = arith_fill;
-	length  = 3*256;
+	length  = 2*256;
 #endif
 
 	char wr_buffer[8*1024];
@@ -279,7 +277,7 @@ int main (int argc, char *argv[])
 //					fprintf(stderr, " : data written : 0x%08x\n", data_wt);
 				}
 			}
-			getchar();
+
 			fprintf(stderr, "OK\n");
 			// fprintf(stderr, "Pass %d, Block@0x%08x\n", pass, address);
 		}
