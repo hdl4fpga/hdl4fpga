@@ -206,7 +206,7 @@ begin
 		dst_trdy => sskid_trdy,
 		dst_data => sskid_data);
 		
-	process(src_clk, dst_clk)
+	process(mode, src_clk, dst_clk)
 		variable cntr : unsigned(wr_gptr'range) := (others => '0');
 		variable cmp  : unsigned(wr_gptr'range) := (others => '0');
 		variable gcmp : std_logic_vector(wr_gptr'range) := (others => '0');
@@ -217,7 +217,7 @@ begin
 				if synchronous then
 					cntr := unsigned(rd_gptr);
 				else
-					cntr := gray2bin(rd_gptr);
+					cntr := (others => '0');
 				end if;
 				cmp  := cntr;
 			when rollback =>
@@ -242,7 +242,9 @@ begin
 			end if;
 		end if;
 		if not synchronous then
-			if rising_edge(dst_clk) then
+			if mode=flush then
+				wr_gcmp <= bin2gray((cntr'range => '0'));
+			elsif rising_edge(dst_clk) then
 				wr_gcmp <= gcmp; 
 			end if;
 		end if;
