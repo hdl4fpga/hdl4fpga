@@ -38,11 +38,9 @@ architecture graphics of ulx3s is
 	constant settings : string := "{"                                                               &
 		"io_link: io_ipoe,"                                                                         &
 		"video:{"                                                                                   &
---			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'40mhz'", 36.0e6)) & ',' &
 			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'98mhz'", 36.0e6)) & ',' &
 			"videoio_freq:" & "36.0e6"                                                              & ',' &
 			"gear:"         & "2"                                                                   & ',' &
---			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'")     & ',' &
 			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'1600x900'.'@60'.'98mhz'")    & ',' &
 			"pixel:{"                                                                               &
 				"R:8"                                                                               & ',' &
