@@ -13,10 +13,13 @@ else
 	LIBUSB_LIBRARY ?= -l$(LIBUSB_NAME)
 endif
 
-all : bin bin/rgb8topixel$(EXE) bin/format$(EXE) bin/bundle$(EXE) bin/waveform$(EXE) bin/rqstdata$(EXE) bin/siosend$(EXE) bin/memtest$(EXE) bin/usbtest$(EXE)
+all : bin bin/remote_fb_sender$(EXE) bin/rgb8topixel$(EXE) bin/format$(EXE) bin/bundle$(EXE) bin/waveform$(EXE) bin/rqstdata$(EXE) bin/siosend$(EXE) bin/memtest$(EXE) bin/usbtest$(EXE)
 
 bin :
 	mkdir bin
+
+bin/remote_fb_sender$(EXE) : src/remote_fb_sender.c
+	gcc -O3 src/remote_fb_sender.c -o bin/remote_fb_sender
 
 bin/rgb8topixel$(EXE) : src/rgb8topixel.c
 	gcc -O3 src/rgb8topixel.c -o bin/rgb8topixel
