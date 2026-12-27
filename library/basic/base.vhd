@@ -178,10 +178,6 @@ package base is
 		constant round  : natural)
 		return natural;
 
-	function summation (
-		constant elements : natural_vector)
-		return natural;
-
 	-----------------
 	-- bit-shuffle --
 	-----------------
@@ -339,12 +335,12 @@ package base is
 		return std_logic_vector;
 
 	function bin2gray(
-		constant binary : std_logic_vector)
+		constant binary : unsigned)
 		return std_logic_vector;
 
 	function gray2bin (
 		constant gray : std_logic_vector)
-		return std_logic_vector;
+		return unsigned;
 
 	function replace (
 		constant word : std_logic_vector;
@@ -804,18 +800,6 @@ package body base is
 	-----------
 	-- arith --
 	-----------
-
-	function summation (
-		constant elements : natural_vector)
-		return natural is
-		variable retval : natural;
-	begin
-		retval := 0;
-		for i in elements'range loop
-			retval := retval + elements(i);
-		end loop;
-		return retval;
-	end;
 
 	function mul (
 		constant op1 : signed;
@@ -1429,29 +1413,25 @@ package body base is
 	end;
 
 	function bin2gray(
-		constant binary : std_logic_vector)
+		constant binary : unsigned)
 		return std_logic_vector is
-		variable retval : unsigned(binary'range);
 	begin
-		retval := unsigned(binary);
-		retval := shift_right(retval,1);
-		retval := retval xor unsigned(binary);
-		return std_logic_vector(retval);
+		return std_logic_vector(shift_right(binary,1) xor binary);
 	end;
 
 	function gray2bin (
 		constant gray : std_logic_vector)
-		return std_logic_vector is
+		return unsigned is
+		constant n : natural := unsigned_num_bits(gray'length-1);
 		variable retval : unsigned(gray'range);
-		variable aux : std_logic;
 	begin
-		aux := '0';
-		for i in gray'range loop
-			retval(i) := gray(i) xor aux;
-			aux := retval(i);
+		retval := unsigned(gray);
+		for i in 0 to n-1 loop
+			retval := retval xor shift_right(retval,2**i);
 		end loop;
-		return std_logic_vector(retval);
-	end;
+
+		return retval;
+	end function;
 
 	function replace (
 		constant word : std_logic_vector;

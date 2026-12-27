@@ -26,69 +26,48 @@ use ieee.numeric_std.all;
 library hdl4fpga;
 use hdl4fpga.base.all;
 use hdl4fpga.ipoepkg.all;
-use hdl4fpga.videopkg.all;
 
 entity link_mii is
 	generic (
-		rmii          : boolean := false;
-		default_mac   : std_logic_vector(0 to 48-1) := x"00_40_00_01_02_03";
-		default_ipv4a : std_logic_vector(0 to 32-1) := aton("192.168.1.1");
-		n             : natural);
+		rmii_enable : boolean := true;
+		hwaddr    : std_logic_vector(0 to 48-1) := x"00_40_00_01_02_03";
+		ipv4addr  : std_logic_vector(0 to 32-1) := aton("192.168.1.1");
+		n         : natural);
 	port (
-		tp       : out std_logic_vector(1 to 32);
-		si_frm   : in  std_logic;
-		si_irdy  : in  std_logic := '1';
-		si_trdy  : out std_logic := '1';
-		si_end   : in  std_logic;
-		si_data  : in  std_logic_vector(0 to 8-1);
+		tp        : out std_logic_vector(1 to 32);
+		si_frm    : in  std_logic;
+		si_irdy   : in  std_logic := '1';
+		si_trdy   : out std_logic := '1';
+		si_data   : in  std_logic_vector(0 to 8-1);
 
-		so_frm   : out std_logic;
-		so_irdy  : out std_logic := '1';
-		so_trdy  : in  std_logic := '1';
-		so_data  : out std_logic_vector(0 to 8-1);
+		so_frm    : out std_logic;
+		so_irdy   : out std_logic := '1';
+		so_trdy   : in  std_logic := '1';
+		so_data   : out std_logic_vector(0 to 8-1);
 
-		dhcp_btn : in  std_logic;
-		hdplx    : in  std_logic := '0';
-		mii_rxc  : in  std_logic;
-		mii_rxdv : in  std_logic;
-		mii_rxd  : in  std_logic_vector(0 to n-1);
+		dhcp_btn  : in  std_logic;
+		mii_rxc   : in  std_logic;
+		mii_rxdv  : in  std_logic;
+		mii_rxd   : in  std_logic_vector(0 to n-1);
+		fcs_sb    : buffer std_logic;
+		fcs_vld   : buffer std_logic;
 
-		mii_txc  : in  std_logic;
-		mii_txen : out std_logic;
-		mii_txd  : out std_logic_vector(0 to n-1));
+		mii_txc   : in  std_logic;
+		mii_txen  : out std_logic;
+		mii_txd   : out std_logic_vector(0 to n-1);
+		rmii_rxdv : out std_logic;
+		rmii_rxd  : out std_logic_vector(0 to n-1));
 end;
 
 architecture graphics of link_mii is
-	signal dhcpcd_req : std_logic;
-	signal dhcpcd_rdy : std_logic;
+	signal miirx_dv   : std_logic;
+	signal miirx_d    : std_logic_vector(0 to n-1);
+	signal miitx_en   : std_logic;
+	signal miitx_d    : std_logic_vector(0 to n-1);
+	signal dhcpcd_req : std_logic := '0';
+	signal dhcpcd_rdy : std_logic := '0';
 
-	signal miitx_frm  : std_logic;
-	signal miitx_irdy : std_logic;
-	signal miitx_trdy : std_logic;
-	signal miitx_end  : std_logic;
-	signal miitx_data : std_logic_vector(si_data'range);
-
-	signal rxdv       : std_logic;
 begin
-
-   	process (mii_rxdv, mii_rxc)
-   		variable last_rxd : std_logic;
-   	begin
-   		if rising_edge(mii_rxc) then
-   			last_rxd := mii_rxdv;
-   		end if;
-		if rmii then
-       		rmii_l: if mii_rxdv='1' then
-       			rxdv <= '1';
-       		elsif last_rxd='1' then
-       			rxdv <= '1';
-       		else 
-       			rxdv <= '0';
-       		end if;
-		else
-			non_rmii : rxdv <= mii_rxdv;
-		end if;
-   	end process;
 
 	dhcp_p : process(mii_txc)
 		type states is (s_request, s_wait);
@@ -111,29 +90,50 @@ begin
 		end if;
 	end process;
 
+	rmii_e : entity hdl4fpga.rmii
+	generic map (
+		enable => rmii_enable,
+		n => n)
+	port map (
+		rmii_clk   => mii_rxc,
+		rmii_crsdv => mii_rxdv,
+		rmii_rxd   => mii_rxd,
+		rmii_txen  => mii_txen,
+		rmii_txd   => mii_txd,
+
+		mii_rxdv   => miirx_dv,   
+		mii_rxd    => miirx_d,     
+		mii_txen   => miitx_en,   
+		mii_txd    => miitx_d);
+
+	rmii_rxdv <= miirx_dv;
+	rmii_rxd  <= miirx_d;
+
 	udpdaisy_e : entity hdl4fpga.sio_dayudp
 	generic map (
-		my_mac        => default_mac,
-		default_ipv4a => default_ipv4a)
+		hwaddr     => hwaddr,
+		ipv4addr   => ipv4addr)
 	port map (
 		tp         => tp,
-		hdplx      => hdplx,
-		mii_clk    => mii_txc,
 		dhcpcd_req => dhcpcd_req,
 		dhcpcd_rdy => dhcpcd_rdy,
-		miirx_frm  => rxdv,
-		miirx_data => mii_rxd,
+		miirx_clk  => mii_rxc,
+		miirx_frm  => miirx_dv,
+		miirx_irdy => miirx_dv,
+		miirx_data => miirx_d,
+		fcs_sb     => fcs_sb,
+		fcs_vld    => fcs_vld,
+
 	
-		miitx_frm  => miitx_frm,
-		miitx_irdy => miitx_irdy,
-		miitx_trdy => miitx_trdy,
-		miitx_end  => miitx_end,
-		miitx_data => miitx_data,
+		miitx_clk  => mii_txc,
+		miitx_frm  => miitx_en,
+		miitx_irdy => open,
+		miitx_data => miitx_d,
 	
+		si_clk     => mii_rxc,
 		si_frm     => si_frm,
 		si_irdy    => si_irdy,
 		si_trdy    => si_trdy,
-		si_end     => si_end,
 		si_data    => si_data,
 	
 		so_clk     => mii_txc,
@@ -142,17 +142,4 @@ begin
 		so_trdy    => so_trdy,
 		so_data    => so_data);
 	
-	desser_e: entity hdl4fpga.desser
-	port map (
-		desser_clk => mii_txc,
-	
-		des_frm  => miitx_frm,
-		des_irdy => miitx_irdy,
-		des_trdy => miitx_trdy,
-		des_data => miitx_data,
-	
-		ser_irdy => open,
-		ser_data => mii_txd);
-	
-	mii_txen <= miitx_frm and not miitx_end;
 end;

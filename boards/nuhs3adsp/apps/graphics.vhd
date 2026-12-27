@@ -60,7 +60,6 @@ architecture graphics of nuhs3adsp is
 	signal si_frm        : std_logic;
 	signal si_irdy       : std_logic := '1';
 	signal si_trdy       : std_logic := '1';
-	signal si_end        : std_logic;
 	signal si_data       : std_logic_vector(0 to 8-1);
 	signal dhcp_btn      : std_logic;
 
@@ -191,29 +190,28 @@ begin
 	dhcp_btn <= not sw1;
 	mii_e : entity hdl4fpga.link_mii
 	generic map (
-		rmii          => false,
-		default_mac   => x"00_40_00_01_02_03",
-		default_ipv4a => aton("192.168.0.14"),
-		n             => mii_rxd'length)
+		rmii_enable => false,
+		hwaddr   => x"00_40_00_01_02_03",
+		ipv4addr => aton("192.168.0.14"),
+		n        => mii_rxd'length)
 	port map (
-		si_frm     => si_frm,
-		si_irdy    => si_irdy,
-		si_trdy    => si_trdy,
-		si_end     => si_end,
-		si_data    => si_data,
+		si_frm   => si_frm,
+		si_irdy  => si_irdy,
+		si_trdy  => si_trdy,
+		si_data  => si_data,
 	
-		so_frm     => so_frm,
-		so_irdy    => so_irdy,
-		so_trdy    => so_trdy,
-		so_data    => so_data,
-		dhcp_btn   => dhcp_btn,
-		mii_txc    => mii_txc,
-		mii_txen   => mii_txen,
-		mii_txd    => mii_txd,
+		so_frm   => so_frm,
+		so_irdy  => so_irdy,
+		so_trdy  => so_trdy,
+		so_data  => so_data,
+		dhcp_btn => dhcp_btn,
+		mii_txc  => mii_txc,
+		mii_txen => mii_txen,
+		mii_txd  => mii_txd,
 
-		mii_rxc    => mii_rxc,
-		mii_rxdv   => mii_rxdv,
-		mii_rxd    => mii_rxd);   
+		mii_rxc  => mii_rxc,
+		mii_rxdv => mii_rxdv,
+		mii_rxd  => mii_rxd);   
 
 	graphics_e : entity hdl4fpga.app_graphics
 	generic map (
@@ -227,18 +225,16 @@ begin
 		settings     => settings,
 		fifo_size    => mem_size)
 	port map (
-		tp_sel       => "0000",
-		sin_clk      => sio_clk,
-		sin_frm      => so_frm,
-		sin_irdy     => so_irdy,
-		sin_trdy     => so_trdy,
-		sin_data     => so_data,
-		sout_clk     => sio_clk,
-		sout_frm     => si_frm,
-		sout_irdy    => si_irdy,
-		sout_trdy    => si_trdy,
-		sout_end     => si_end,
-		sout_data    => si_data,
+		si_clk      => mii_rxc,
+		si_frm      => so_frm,
+		si_irdy     => so_irdy,
+		si_trdy     => so_trdy,
+		si_data     => so_data,
+		so_clk      => mii_txc,
+		so_frm      => si_frm,
+		so_irdy     => si_irdy,
+		so_trdy     => si_trdy,
+		so_data     => si_data,
 
 		video_clk    => video_clk,
 		video_hzsync => video_hzsync,

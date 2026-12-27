@@ -109,23 +109,23 @@ entity ulx3s is
 		gpdi_scl       : inout std_logic := '-';
 
 		gp             : inout std_logic_vector(28-1 downto 0) := (others => 'Z');
-		gn             : inout std_logic_vector(28-1 downto 0) := (others => 'Z');
+		gn             : inout std_logic_vector(14-1 downto 0) := (others => 'Z');
 		
 		gp_i           : in    std_logic_vector(12 downto 9);
 
 		user_programn  : out   std_logic := '1'; -- '0' loads next bitstream from SPI FLASH (e.g. bootloader)
 		shutdown       : out   std_logic := '0'); -- '1' power off the board, 10uA sleep
 
+	alias rmii_txd1    : std_logic is gn(9);
 	alias rmii_tx_en   : std_logic is gn(10);
-	alias rmii_tx0     : std_logic is gp(10);
-	alias rmii_tx1     : std_logic is gn(9);
+	alias rmii_txd0    : std_logic is gp(10);
 
-	alias rmii_rx0     : std_logic is gn(11);
-	alias rmii_rx1     : std_logic is gp(11);
-
-	alias rmii_crsdv   : std_logic is gp(12);
+	alias rmii_rxd0    : std_logic is gn(11);
+	alias rmii_rxd1    : std_logic is gp(11);
 
 	alias rmii_nintclk : std_logic is gn(12);
+	alias rmii_crsdv   : std_logic is gp(12);
+
 	alias rmii_mdio    : std_logic is gn(13);
 	alias rmii_mdc     : std_logic is gp(13);
 
@@ -134,11 +134,10 @@ entity ulx3s is
 	alias hdmi0_red    : std_logic is gpdi_d(2);
 	alias hdmi0_clock  : std_logic is gpdi_d(3);
 
-	alias hdmiext_eth    : std_logic is gp(13);
-	alias hdmiext_blue   : std_logic is gp(9);
-	alias hdmiext_green  : std_logic is gp(10);
-	alias hdmiext_red    : std_logic is gp(11);
-	alias hdmiext_clock  : std_logic is gp(12);
+	alias hdmiext_blue   : std_logic is gp(0);
+	alias hdmiext_green  : std_logic is gp(1);
+	alias hdmiext_red    : std_logic is gp(2);
+	alias hdmiext_clock  : std_logic is gp(3);
 
 	constant clk25mhz_freq : real := 25.0e6;
 

@@ -32,12 +32,11 @@ entity crc is
     port (
 		g    : in  std_logic_vector;
         clk  : in  std_logic;
-		frm  : in  std_logic;
-		irdy : in  std_logic := '1';
-		trdy : out std_logic;
+		frm  : in  std_logic := '0';
+		irdy : in  std_logic := '0';
+		trdy : out std_logic := '0';
 		data : in  std_logic_vector;
-		mode : in  std_logic := '0';
-		crc  : buffer std_logic_vector);
+		crc  : out std_logic_vector);
 end;
 
 architecture def of crc is
@@ -45,24 +44,32 @@ architecture def of crc is
 begin
 
 	assert g'length mod data'length=0
-	report "Length of g should be a multiplo of data'length"
-	severity FAILURE;
+		report "crc () : length of g => " & natural'image(g'length) & " should be multiple of data'length => " & natural'image(data'length)
+		severity FAILURE;
 
-	process (clk)
+	process (frm, irdy, clk)
+		variable lfsr   : std_logic_vector(crc'range);
+		variable active : std_logic;
 	begin
 		if rising_edge(clk) then
-			if frm='0' then
-				crc <= (crc'range => '0');
-			elsif irdy='1' then
-				if mode='1' then
-					crc <= std_logic_vector(unsigned(crc) rol data'length);
-				else
-					crc <= not galois_crc(data, not crc, g);
+			if ((active or frm) and irdy)='1' then
+				if active='0' then
+					lfsr := (lfsr'range => '0');
 				end if;
+				lfsr := not galois_crc(data, not lfsr, g);
+			end if;
+			crc <= lfsr;
+			if frm='0' then
+				if irdy='0' then
+					active := '0';
+				elsif active='1' then
+					active := '0';
+				end if;
+			elsif irdy='1' then
+				active := '1';
 			end if;
 		end if;
+		trdy <= (frm or active) and irdy;
 	end process;
-
-	trdy <= frm;
 
 end;

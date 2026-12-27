@@ -28,33 +28,50 @@ use hdl4fpga.base.all;
 
 entity sio_cmp is
     port (
-        si_clk   : in  std_logic;
-        si_frm   : in  std_logic;
-		si1_irdy : in  std_logic;
-		si1_trdy : out std_logic;
-        si1_data : in  std_logic_vector;
-		si2_irdy : in  std_logic;
-		si2_trdy : out std_logic;
-        si2_data : in  std_logic_vector;
-		si_equ   : buffer std_logic);
+		clk     : in  std_logic;
+		mr_frm  : in  std_logic := '0';
+		mr_irdy : in  std_logic := '0';
+		mr_trdy : out std_logic := '1';
+		mr_data : in  std_logic_vector;
+		sl_frm  : out std_logic := '0';
+		sl_irdy : out std_logic := '0';
+		sl_trdy : in  std_logic := '1';
+		sl_data : in  std_logic_vector;
+		equ     : buffer std_logic := '0');
 end;
 
 architecture def of sio_cmp is
-	signal cy : std_logic;
 begin
 
-	process (si_clk)
+	sl_frm  <= mr_frm;
+	sl_irdy <= mr_irdy;
+	mr_trdy <= sl_trdy;
+
+	process (mr_frm, mr_irdy, sl_trdy, clk)
+		variable active : std_logic;
+		variable cy     : std_logic := '0';
 	begin
-		if rising_edge(si_clk) then
-			if si_frm='0' then
-				cy <= '1';
-			elsif si1_irdy='1' and si2_irdy='1' then
-				cy <= si_equ;
+		if rising_edge(clk) then
+			if (mr_frm or mr_irdy)='0' then
+				cy := '0';
+			elsif (mr_irdy and sl_trdy)='1' then
+				if mr_data/=sl_data then
+					cy := '0';
+				elsif active='0' then
+					cy := '1';
+				end if;
+			end if;
+			if mr_frm='0' then
+				if mr_irdy='0' then
+					active := '0';
+				elsif active='1' then
+					active := '0';
+				end if;
+			elsif mr_irdy='1' then
+				active := '1';
 			end if;
 		end if;
+		equ <= cy and not mr_frm and (sl_trdy or not mr_irdy);
 	end process;
-	si1_trdy <= si1_irdy and si2_irdy;
-	si2_trdy <= si1_irdy and si2_irdy;
-	si_equ   <= setif(si1_data=si2_data) and cy; 
 
 end;

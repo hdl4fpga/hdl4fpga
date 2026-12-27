@@ -39,8 +39,8 @@ architecture ser_debug of nuhs3adsp is
 	constant settings : string := "{"                                                         &
 		"io_link: io_ipoe,"                                                                   &
 		"video:{"                                                                             &
-			"dcm:"     & string'(hdl4fpga.xc3s_profiles.video_dcm(".'20mhz'.'150mhz'"))       & ',' &
-			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
+			"dcm:"     & string'(hdl4fpga.xc3s_profiles.video_dcm(".'20mhz'.'40mhz'"))       & ',' &
+			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'") & ',' &
 			"pixel:"   & "{R:8,G:8,B:8}}}";
 
 	signal sys_rst  : std_logic;
@@ -52,18 +52,18 @@ architecture ser_debug of nuhs3adsp is
 	signal so_frm   : std_logic;
 	signal so_irdy  : std_logic := '1';
 	signal so_trdy  : std_logic := '1';
-	signal so_data  : std_logic_vector(0 to 8-1);
+	signal so_data  : std_logic_vector(8-1 downto 0);
 	signal si_frm   : std_logic;
 	signal si_irdy  : std_logic := '1';
 	signal si_trdy  : std_logic := '1';
-	signal si_end   : std_logic;
-	signal si_data  : std_logic_vector(0 to 8-1);
+	signal si_data  : std_logic_vector(8-1 downto 0);
 	signal dhcp_btn : std_logic;
 
 	signal ser_clk  : std_logic;
 	signal ser_frm  : std_logic;
 	signal ser_irdy : std_logic;
 	signal ser_data : std_logic_vector(0 to mii_rxd'length-1);
+	signal dll_data : std_logic_vector(0 to mii_rxd'length-1);
 
 	signal video_on     : std_logic;
 	signal video_clk    : std_logic;
@@ -73,6 +73,20 @@ architecture ser_debug of nuhs3adsp is
 	signal video_pixel  : std_logic_vector(hdo(settings)**".video.pixel.R=8"+hdo(settings)**".video.pixel.G=8"+hdo(settings)**".video.pixel.B=8"-1 downto 0);
 
 	signal tp : std_logic_vector(1 to 32);
+
+	signal hwda_frm   : std_logic;
+	signal dhcpcd_req : std_logic := '0';
+	signal dhcpcd_rdy : std_logic := '0';
+
+	signal udppylrx_frm  : std_logic;
+	signal udppylrx_irdy : std_logic;
+	signal udppylrx_trdy : std_logic;
+	signal udppylrx_data : std_logic_vector(0 to mii_rxd'length-1);
+
+	signal udppyltx_frm  : std_logic := '0';
+	signal udppyltx_irdy : std_logic := '0';
+	signal udppyltx_trdy : std_logic := '0';
+	signal udppyltx_data : std_logic_vector(0 to mii_rxd'length-1);
 
 begin
 
@@ -86,53 +100,72 @@ begin
 
 	miidcm_i : entity hdl4fpga.xc3s_dcm
 	generic map (
-		settings => "{"                 &
+		settings => compact("{"         &
 			"freq_in        : 20.0e6,"  & 
 			"clkfx_multiply : 5,"       & 
-			"clkfx_divide   : 4}")
+			"clkfx_divide   : 4}"))
 	port map (
 		clkin => sys_clk,
 		clkfx => mii_clk);
 	mii_refclk <= not mii_clk;
 
-	process (mii_txc)
+	dhcp_btn <= not sw1;
+	dhcp_p : process(mii_txc)
+		type states is (s_request, s_wait);
+		variable state : states;
 	begin
 		if rising_edge(mii_txc) then
-			dhcp_btn <= not sw1;
+			case state is
+			when s_request =>
+				if dhcp_btn='1' then
+					dhcpcd_req <= not dhcpcd_rdy;
+					state := s_wait;
+				end if;
+			when s_wait =>
+				if to_bit(dhcpcd_req xor dhcpcd_rdy)='0' then
+					if dhcp_btn='0' then
+						state := s_request;
+					end if;
+				end if;
+			end case;
 		end if;
 	end process;
 
+	dhcp_btn <= not sw1;
 	mii_e : entity hdl4fpga.link_mii
 	generic map (
-		rmii          => false,
-		default_mac   => x"00_40_00_01_02_03",
-		default_ipv4a => aton("192.168.0.14"),
-		n             => mii_rxd'length)
+		rmii_enable => false,
+		hwaddr   => x"00_40_00_01_02_03",
+		ipv4addr => aton("192.168.0.14"),
+		n        => mii_rxd'length)
 	port map (
-		tp         => tp,
-		si_frm     => si_frm,
-		si_irdy    => si_irdy,
-		si_trdy    => si_trdy,
-		si_end     => si_end,
-		si_data    => si_data,
+		si_frm   => si_frm,
+		si_irdy  => si_irdy,
+		si_trdy  => si_trdy,
+		si_data  => si_data,
 	
-		so_frm     => so_frm,
-		so_irdy    => so_irdy,
-		so_trdy    => so_trdy,
-		so_data    => so_data,
-		dhcp_btn   => dhcp_btn,
-		mii_txc    => mii_txc,
-		mii_txen   => mii_txen,
-		mii_txd    => mii_txd,
+		so_frm   => so_frm,
+		so_irdy  => so_irdy,
+		so_trdy  => so_trdy,
+		so_data  => so_data,
+		dhcp_btn => dhcp_btn,
+		mii_txc  => mii_txc,
+		mii_txen => mii_txen,
+		mii_txd  => mii_txd,
 
-		mii_rxc    => mii_rxc,
-		mii_rxdv   => mii_rxdv,
-		mii_rxd    => mii_rxd);   
+		mii_rxc  => mii_rxc,
+		mii_rxdv => mii_rxdv,
+		mii_rxd  => mii_rxd);   
 
-	ser_clk  <= mii_txc;
-	ser_frm  <= tp(2);
-	ser_irdy <= mii_txen;
-	ser_data <= mii_txd;
+	ser_clk <= mii_txc;
+	process (ser_clk)
+	begin
+		if rising_edge(ser_clk) then
+			ser_frm  <= tp(1); --mii_txen; --udppylrx_frm;
+			ser_irdy <= tp(2) and tp(3); --mii_txen; --udppylrx_irdy;
+			ser_data <= tp(4 to 7); --mii_txd; -- udppylrx_data;
+		end if;
+	end process;
 
 	ser_debug_e : entity hdl4fpga.ser_debug
 	generic map (

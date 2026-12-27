@@ -24,139 +24,132 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 library hdl4fpga;
+use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
-use hdl4fpga.ethpkg.all;
 
 package ipoepkg is
-
-	constant arp_htype : natural := eth_frame'right+1;
-	constant arp_ptype : natural := eth_frame'right+2;
-	constant arp_hlen  : natural := eth_frame'right+3;
-	constant arp_plen  : natural := eth_frame'right+4;
-	constant arp_oper  : natural := eth_frame'right+5;
-	constant arp_sha   : natural := eth_frame'right+6;
-	constant arp_spa   : natural := eth_frame'right+7;
-	constant arp_tha   : natural := eth_frame'right+8;
-	constant arp_tpa   : natural := eth_frame'right+9;
-
-	constant arp4_frame : natural_vector(arp_htype to arp_tpa) := (
-		arp_htype => 2*octect_size,
-		arp_ptype => 2*octect_size,
-		arp_hlen  => 1*octect_size,
-		arp_plen  => 1*octect_size,
-		arp_oper  => 2*octect_size,
-		arp_sha   => 6*octect_size,
-		arp_spa   => 4*octect_size,
-		arp_tha   => 6*octect_size,
-		arp_tpa   => 4*octect_size);
-
-	constant ipv4_verihl  : natural :=  eth_frame'right+1;
-	constant ipv4_tos     : natural :=  eth_frame'right+2;
-	constant ipv4_len     : natural :=  eth_frame'right+3;
-	constant ipv4_ident   : natural :=  eth_frame'right+4;
-	constant ipv4_flgsfrg : natural :=  eth_frame'right+5;
-	constant ipv4_ttl     : natural :=  eth_frame'right+6;
-	constant ipv4_proto   : natural :=  eth_frame'right+7;
-	constant ipv4_chksum  : natural :=  eth_frame'right+8;
-	constant ipv4_sa      : natural :=  eth_frame'right+9;
-	constant ipv4_da      : natural :=  eth_frame'right+10;
-
-	constant ipv4hdr_frame : natural_vector(ipv4_verihl to ipv4_da) := ( -- Quartus Prime 22.1 bug cannot deal with unconstrains array
-		ipv4_verihl  => 1*octect_size,
-		ipv4_tos     => 1*octect_size,
-		ipv4_len     => 2*octect_size,
-		ipv4_ident   => 2*octect_size,
-		ipv4_flgsfrg => 2*octect_size,
-		ipv4_ttl     => 1*octect_size,
-		ipv4_proto   => 1*octect_size,
-		ipv4_chksum  => 2*octect_size,
-		ipv4_sa      => 4*octect_size,
-		ipv4_da      => 4*octect_size);
-		
-	constant ipv4proto_icmp : std_logic_vector(0 to ipv4hdr_frame(ipv4_proto)-1) := x"01";
-	constant ipv4proto_udp  : std_logic_vector(0 to ipv4hdr_frame(ipv4_proto)-1) := x"11";
-
-	constant icmp_type : natural :=  ipv4hdr_frame'right+1;
-	constant icmp_code : natural :=  ipv4hdr_frame'right+2;
-	constant icmp_cksm : natural :=  ipv4hdr_frame'right+3;
-	constant icmp_id   : natural :=  ipv4hdr_frame'right+4;
-	constant icmp_seq  : natural :=  ipv4hdr_frame'right+5;
-
-	constant icmphdr_frame : natural_vector(icmp_type to icmp_cksm) :=  ( -- Quartus Prime 22.1 bug cannot deal with unconstrains array
-		icmp_type => 1*octect_size,
-		icmp_code => 1*octect_size,
-		icmp_cksm => 2*octect_size);
-
-	constant icmpcode_rply : std_logic_vector(0 to icmphdr_frame(icmp_code)-1) := x"00";
-	constant icmptype_rply : std_logic_vector(0 to icmphdr_frame(icmp_type)-1) := x"00";
-	constant icmpcode_rqst : std_logic_vector(0 to icmphdr_frame(icmp_type)-1) := x"00";
-	constant icmptype_rqst : std_logic_vector(0 to icmphdr_frame(icmp_type)-1) := x"08";
-
-	constant icmprqst_frame : natural_vector := (
-		icmp_id  => 2*octect_size,
-		icmp_seq => 2*octect_size);
-		
-	constant icmprply_frame : natural_vector := (
-		icmp_id  => 2*octect_size,
-		icmp_seq => 2*octect_size);
-		
-	constant udp4_sp   : natural :=  ipv4hdr_frame'right+1;
-	constant udp4_dp   : natural :=  ipv4hdr_frame'right+2;
-	constant udp4_len  : natural :=  ipv4hdr_frame'right+3;
-	constant udp4_cksm : natural :=  ipv4hdr_frame'right+4;
-
-	constant udp4hdr_frame : natural_vector := (
-		udp4_sp   => 2*octect_size,
-		udp4_dp   => 2*octect_size,
-		udp4_len  => 2*octect_size,
-		udp4_cksm => 2*octect_size);
-		
-	constant dhcp4_op       : natural := udp4hdr_frame'right+ 1;
-	constant dhcp4_htype    : natural := udp4hdr_frame'right+ 2;
-	constant dhcp4_hlen     : natural := udp4hdr_frame'right+ 3;
-	constant dhcp4_hops     : natural := udp4hdr_frame'right+ 4;
-	constant dhcp4_xid      : natural := udp4hdr_frame'right+ 5;
-	constant dhcp4_secs     : natural := udp4hdr_frame'right+ 6;
-	constant dhcp4_flags    : natural := udp4hdr_frame'right+ 7;
-	constant dhcp4_ciaddr   : natural := udp4hdr_frame'right+ 8;
-	constant dhcp4_yiaddr   : natural := udp4hdr_frame'right+ 9;
-	constant dhcp4_siaddr   : natural := udp4hdr_frame'right+10;
-	constant dhcp4_giaddr   : natural := udp4hdr_frame'right+11;
-	constant dhcp4_chaddr6  : natural := udp4hdr_frame'right+12;
-	constant dhcp4_chaddr10 : natural := udp4hdr_frame'right+13;
-	constant dhcp4_shname   : natural := udp4hdr_frame'right+14;
-	constant dhcp4_fbname   : natural := udp4hdr_frame'right+15;
-	constant dhcp4_cookie   : natural := udp4hdr_frame'right+16;
-                                       
-	constant dhcp4hdr_frame : natural_vector(dhcp4_op to dhcp4_cookie) := ( -- Quartus Prime 22.1 bug cannot deal with unconstrains array
-		dhcp4_op     =>   1*octect_size,
-		dhcp4_htype  =>   1*octect_size,
-		dhcp4_hlen   =>   1*octect_size,
-		dhcp4_hops   =>   1*octect_size,
-		dhcp4_xid    =>   4*octect_size,
-		dhcp4_secs   =>   2*octect_size,
-		dhcp4_flags  =>   2*octect_size,
-		dhcp4_ciaddr =>   4*octect_size,
-		dhcp4_yiaddr =>   4*octect_size,
-		dhcp4_siaddr =>   4*octect_size,
-		dhcp4_giaddr =>   4*octect_size,
-		dhcp4_chaddr6  =>  6*octect_size,
-		dhcp4_chaddr10 =>  10*octect_size,
-		dhcp4_shname =>  64*octect_size,
-		dhcp4_fbname => 128*octect_size,
-		dhcp4_cookie =>   4*octect_size);
-
-	constant dhcp4_offer : std_logic_vector(0 to dhcp4hdr_frame(dhcp4_op)-1) := x"02";
+	constant frames : string := compact("{"       &
+		"format:{"                                &
+			"mac:{"                               &
+				"    hwda:48,"                    &
+				"    hwsa:48,"                    &
+				"    type:16},"                   &
+    		"arp:{"                               &
+    			"   htype:16,"                    &
+    			"   ptype:16,"                    &
+    			"    hlen:8,"                     &
+    			"    plen:8,"                     &
+    			"    oper:16,"                    &
+    			"     sha:48,"                    &
+    			"     spa:32,"                    &
+    			"     tha:48,"                    &
+    			"     tpa:32},"                   &
+    		"ipv4:{"                              &
+    			"  verihl:8,"                     &
+    			"     tos:8,"                     &
+    			"  length:16,"                    &
+    			"   ident:16,"                    &
+    			" flgsfrg:16,"                    &
+    			"     ttl:8,"                     &
+    			"   proto:8,"                     &
+    			"  chksum:16,"                    &
+    			"      sa:32,"                    &
+    			"      da:32},"                   &
+    		"icmp:{"                              &
+    			"    type:8,"                     &
+    			"    code:8,"                     &
+    			"  chksum:16,"                    &
+    			"      id:16,"                    &
+    			"     seq:16},"                   &
+    		"udp:{"                               &
+    			"      sp:16,"                    &
+    			"      dp:16,"                    &
+    			"  length:16,"                    &
+    			"  chksum:16},"                   &
+    		"dhcp:{"                              &
+    			"      op:8,"                     &
+    			"   htype:8,"                     &
+    			"    hlen:8,"                     &
+    			"    hops:8,"                     &
+    			"     xid:32,"                    &
+    			"    secs:16,"                    &
+    			"   flags:16,"                    &
+    			"  ciaddr:32,"                    &
+    			"  yiaddr:32,"                    &
+    			"  siaddr:32,"                    &
+    			"  giaddr:32,"                    &
+    			" chaddr6:48,"                    &
+    			"chaddr10:80,"                    &
+    			"  shname:512,"                   &
+    			"  fbname:1024,"                  &
+    			"  cookie:32,"                    &
+    			"vendordata:24,"                  &
+    			"iprequest:48,"                   &
+    			"  endmark:8},"                   &
+    		"pyl:{"                               &
+    			"   tha:48,"                      &
+    			"length:16,"                      &
+    			"   tpa:32,"                      &
+    			"    dp:16,"                      &
+    			"    sp:16}},"                    &
+		"data:{"                                  &
+    		"mac:{"                               &
+				"type:{"                          &
+					"ipv4:0x0800,"                &
+					" arp:0x0806}},"              &
+    		"arp:{"                               &
+			    "htype:0x0001,"                   &
+			    "ptype:0x0800,"                   &
+			    " hlen:0x06,"                     &
+			    " plen:0x04,"                     &
+			    " oper:{"                         &
+					"reply:0x0002}},"             &
+    		"ipv4:{"                              &
+				" verihl:0x45,"                   &
+				"    tos:0x00,"                   &
+				"  ident:0x0000,"                 &
+				"flgsfrg:0x0000,"                 &
+				"    ttl:0x05,"                   &
+				"  proto:{"                       &
+					"icmp:0x01,"                  &
+					" udp:0x11}},"                &
+			"icmp:{"                              &
+				"reply:{"                         &
+					"code:0x00,"                  &
+					"type:0x00},"                 &
+				"rqst:{"                          &
+					"code:0x00,"                  &
+					"type:0x08}},"                &
+			"dhcp:{"                              &
+			   "offer:{"                          &
+					"op:0x02,"                    &
+					"sp:0x0043,"                  &
+					"dp:0x0044},"                 &
+				"discover:{"                      &
+					"        sp:0x0044,"          &
+					"        dp:0x0043,"          &
+					"        op:0x01,"            &
+					"     htype:0x01,"            &
+					"      hlen:0x06,"            &
+					"      hops:0x00,"            &
+					"       xid:0x3903f326,"      &
+					"    cookie:0x63825363,"      &
+					"vendordata:0x350101,"        &
+					" iprequest:0x320400000000}," &
+				"endmark:0xff}}}");
 
 	function aton (
 		constant ipa : string)
 		return std_logic_vector;
 
-	function udp_checksummed(
-		constant src  : std_logic_vector(0 to 32-1);
-		constant dst  : std_logic_vector(0 to 32-1);
-		constant udp  : std_logic_vector)
+	function chksum1 (
+		constant data : std_logic_vector;
+		constant size : natural)
 		return std_logic_vector;
+
+	function summation (
+		constant format : string)
+		return natural;
 
 end;
 
@@ -186,51 +179,41 @@ package body ipoepkg is
 		return std_logic_vector(retval);
 	end;
 
-	function udp_checksummed(
-		constant src  : std_logic_vector(0 to 32-1);
-		constant dst  : std_logic_vector(0 to 32-1);
-		constant udp  : std_logic_vector)
+	function chksum1 (
+		constant data : std_logic_vector;
+		constant size : natural)
 		return std_logic_vector is
-
-    	function oneschecksum (
-    		constant data : std_logic_vector;
-    		constant size : natural)
-    		return std_logic_vector is
-    		constant n        : natural := (data'length+size-1)/size;
-    		variable aux      : unsigned(0 to n*size-1);
-    		variable checksum : unsigned(0 to size);
-    		variable retval   : std_logic_vector(0 to size-1);
-    	begin
-    		aux := (others => '0');
-    		aux(0 to data'length-1) := unsigned(data);
-    		checksum := ('0', others => '1');
-    		for i in 0 to n-1 loop
-    			checksum := checksum + resize(aux(0 to size-1), checksum'length);
-    			if checksum(0)='1' then
-    				checksum := checksum + to_unsigned(1, checksum'length); -- Xilinx's bug
-    			end if;
-    			checksum(0) := '0';
-    			aux := aux sll size;
-    		end loop;
-    		return std_logic_vector(checksum(1 to size));
-    	end;
-
-		variable len : unsigned(0 to 16-1);
-		variable aux : unsigned(0 to udp'length+src'length+32+dst'length-1) := (others => '0');
+		constant n        : natural := (data'length+size-1)/size;
+		variable aux      : unsigned(0 to n*size-1);
+		variable checksum : unsigned(0 to size);
+		variable retval   : std_logic_vector(0 to size-1);
 	begin
-		aux(0 to udp'length-1) := unsigned(udp);
-		len := aux(32 to 48-1);
-		aux := aux rol udp'length;
-		aux(src'range) := unsigned(src);
-		aux := aux rol src'length;
-		aux(dst'range) := unsigned(dst);
-		aux := aux rol dst'length;
-		aux( 0 to 16-1) := x"0011";
-		aux(16 to 32-1) := len;
-		aux := aux rol 32;
+		aux := (others => '0');
+		aux(0 to data'length-1) := unsigned(data);
+		checksum := ('0', others => '1');
+		for i in 0 to n-1 loop
+			checksum := checksum + resize(aux(0 to size-1), checksum'length);
+			if checksum(0)='1' then
+				checksum := checksum + to_unsigned(1, checksum'length); -- Xilinx's bug
+			end if;
+			checksum(0) := '0';
+			aux := aux sll size;
+		end loop;
+		return std_logic_vector(checksum(1 to size));
+	end;
 
-		aux(48 to 64-1) := unsigned(oneschecksum(not std_logic_vector(aux), 16));
-		return std_logic_vector(aux(0 to udp'length-1));
+	function summation (
+		constant format : string)
+		return natural is
+		variable retval : natural;
+		variable value  : integer;
+	begin
+		for i in 0 to format'length-1 loop
+			value := hdo(format)**('['&natural'image(i)&"]=-1");
+			exit when value <= 0;
+			retval := retval + value;
+		end loop;
+		return retval;
 	end;
 
 end;

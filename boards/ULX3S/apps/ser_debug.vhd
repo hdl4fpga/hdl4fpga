@@ -40,7 +40,7 @@ architecture ser_debug of ulx3s is
 	constant monitor : boolean := true;
 
 	constant settings : string := "{"                                                             &
-		"io_link: io_usb,"                                                                                &
+		"io_link: io_ipoe,"                                                                                &
 		"video:{"                                                                                         &
 			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'40mhz'", 36.0e6)) & ',' &
 			"videoio_freq:" & "36.0e6,"                                                                   &
@@ -53,7 +53,7 @@ architecture ser_debug of ulx3s is
 
 	constant io_link      : string := hdo(settings)**".io_link";
 
-	alias sys_rst is right;
+	alias sys_rst is fire1;
 	alias sys_clk is clk_25mhz;
 
 	signal videoio_clk     : std_logic;
@@ -69,15 +69,14 @@ architecture ser_debug of ulx3s is
 	signal so_irdy         : std_logic;
 	signal so_trdy         : std_logic;
 	signal so_data         : std_logic_vector(0 to 8-1);
-	signal si_frm          : std_logic;
-	signal si_irdy         : std_logic;
+	signal si_frm          : std_logic := '0';
+	signal si_irdy         : std_logic := '0';
 	signal si_trdy         : std_logic;
-	signal si_end          : std_logic;
 	signal si_data         : std_logic_vector(0 to 8-1);
 
 	signal ser_clk         : std_logic;
 	signal ser_frm         : std_logic;
-	signal ser_irdy        : std_logic;
+	signal ser_irdy        : std_logic :='1';
 	signal ser_data        : std_logic_vector(0 to setif(io_link="io_ipoe", 2,1)-1);
 
 	constant hdplx         : std_logic := setif(debug, '0', '1');
@@ -113,8 +112,8 @@ begin
 
 		signal tp   : std_logic_vector(1 to 32);
 	begin
-		usb_fpga_dp    <= 'Z';-- when up='0' else '0';
-		usb_fpga_dn    <= 'Z';-- when up='0' else '0';
+		usb_fpga_dp    <= 'Z'; -- when up='0' else '0';
+		usb_fpga_dn    <= 'Z'; -- when up='0' else '0';
 		usb_fpga_bd_dp <= 'Z';
 		usb_fpga_bd_dn <= 'Z';
 
@@ -153,7 +152,7 @@ begin
 				if rising_edge(videoio_clk) then
 					if left='1' then
 						init_req <= init_rdy;
-					elsif fire1='1' then
+					elsif fire2='1' then
 						if ena='1' then
 							init_req <= not init_rdy;
 						end if;
@@ -176,7 +175,7 @@ begin
 				cken => cken,
 				init_req => init_req,
 				init_rdy => init_rdy);
-			led <= tp(9 to 16);
+			led <= (others => '1');
 		end generate;
 			
 		monitor_g : if monitor generate 
@@ -184,143 +183,202 @@ begin
 			signal cken : std_logic;
 		begin
 
-			--tp(1 to 3) <= tp_phy (1 to 3);
-    		usbphy_e : entity hdl4fpga.usbphy
-    	   	generic map (
+			usbphy_e : entity hdl4fpga.usbphy
+		   	generic map (
 				-- monitor => true,
-    			oversampling => usb_oversampling)
-    		port map (
-    			tp    => tp,
-    			dp    => usb_fpga_dp,
-    			dn    => usb_fpga_dn,
-    			clk   => videoio_clk,
-    			cken  => cken);
-
-    		process (videoio_clk)
-    		begin
-    			if rising_edge(videoio_clk) then
-    				if up='1' then
-    					fltr_on <= '0';
-    				elsif down='1' then
-    					fltr_on <= '1';
-    				end if;
-    			end if;
-    		end process;
-
-    		usbfltrsof_e : entity hdl4fpga.usbfltr_sof
-    		port map (
-    			usb_clk  => videoio_clk,
-    			usb_cken => cken,
-    			phy_en   => tp(1),
-    			phy_bs   => tp(2),
-    			phy_d    => tp(3),
-    			fltr_on  => fltr_on,
-    			fltr_en  => fltr_en,
-    			fltr_bs  => fltr_bs,
-    			fltr_d   => fltr_d);
-
-    			ser_clk     <= videoio_clk;
-    			ser_frm     <= fltr_en; 
-    			ser_irdy    <= not fltr_bs;
-    			ser_data(0) <= fltr_d;
+				oversampling => usb_oversampling)
+			port map (
+				tp    => tp,
+				dp    => usb_fpga_dp,
+				dn    => usb_fpga_dn,
+				clk   => videoio_clk,
+				cken  => cken);
+	
+			process (videoio_clk)
+			begin
+				if rising_edge(videoio_clk) then
+					if up='1' then
+						fltr_on <= '0';
+					elsif down='1' then
+						fltr_on <= '1';
+					end if;
+				end if;
+			end process;
+	
+			usbfltrsof_e : entity hdl4fpga.usbfltr_sof
+			port map (
+				usb_clk  => videoio_clk,
+				usb_cken => cken,
+				phy_en   => tp(1),
+				phy_bs   => tp(2),
+				phy_d    => tp(3),
+				fltr_on  => fltr_on,
+				fltr_en  => fltr_en,
+				fltr_bs  => fltr_bs,
+				fltr_d   => fltr_d);
+	
+				ser_clk     <= videoio_clk;
+				ser_frm     <= fltr_en; 
+				ser_irdy    <= not fltr_bs;
+				ser_data(0) <= fltr_d;
 		end generate;
-
-		-- led(4) <= tp(4);
-		-- led(3) <= tp(5);
-		-- led(2) <= cfgd;
 	end generate;
 
 	ipoe_g : if io_link="io_ipoe" generate
-		signal mii_clk : std_logic;
-		signal tp : std_logic_vector(1 to 32);
+		alias md_btn    is fire1;
+		alias dhcpc_btn is fire2;
+
+		alias  rmii_clk  : std_logic is rmii_nintclk;
+		signal rmii_rxdv : std_logic;
+		signal rmii_rxd  : std_logic_vector(0 to 2-1);
+		signal rmii_txen : std_logic;
+		signal rmii_txd  : std_logic_vector(0 to 2-1);
+
+		signal md_clk    : std_logic;
+		signal md_req    : std_logic := '0';
+		signal md_rdy    : std_logic := '0';
+		signal md_t      : std_logic;
+		signal tp        : std_logic_vector(1 to 32);
+
+		signal fcs_sb    : std_logic;
+		signal fcs_vld   : std_logic;
 	begin
 
-		rmii_nintclk <= 'Z';
-		rmii_crsdv   <= 'Z';
-		rmii_rx0     <= 'Z';
-		rmii_rx1     <= 'Z';
-
-		process (rmii_nintclk)
-			variable cntr : unsigned (0 to 4-1);
-		begin
-			if rising_edge(rmii_nintclk) then
-				if cntr < (10/2-1) then
-					cntr := cntr + 1 ;
-				else
-					mii_clk <= not mii_clk;
-					cntr := (others => '0');
-				end if;
-			end if;
-		end process;
-
-		rmii_e : entity hdl4fpga.link_mii
+		mii_e : entity hdl4fpga.link_mii
 		generic map (
-			rmii          => true,
-			default_mac   => x"00_40_00_01_02_03",
-			default_ipv4a => aton("192.168.0.14"),
-			n             => 2)
+			hwaddr     => x"00_40_00_01_02_03",
+			ipv4addr   => aton("192.168.0.14"),
+			n          => 2)
 		port map (
-			tp         => tp,
 			si_frm     => si_frm,
 			si_irdy    => si_irdy,
 			si_trdy    => si_trdy,
-			si_end     => si_end,
 			si_data    => si_data,
-	
+		
 			so_frm     => so_frm,
 			so_irdy    => so_irdy,
 			so_trdy    => so_trdy,
 			so_data    => so_data,
-			dhcp_btn   => fire1,
-			hdplx      => hdplx,
-			mii_txc    => mii_clk,
-			mii_txen   => rmii_tx_en,
-			mii_txd(0) => rmii_tx0,
-			mii_txd(1) => rmii_tx1,
+			dhcp_btn   => dhcpc_btn,
+			mii_txc    => rmii_clk,
+			mii_txen   => rmii_txen,
+			mii_txd    => rmii_txd,
+			fcs_sb     => fcs_sb,
+			fcs_vld    => fcs_vld,
 
-			mii_rxc    => mii_clk,
+			mii_rxc    => rmii_clk,
 			mii_rxdv   => rmii_crsdv,
-			mii_rxd(0) => rmii_rx0,
-			mii_rxd(1) => rmii_rx1);
+			mii_rxd(0) => rmii_rxd0,
+			mii_rxd(1) => rmii_rxd1,
+			rmii_rxdv  => rmii_rxdv,
+			rmii_rxd   => rmii_rxd);
 
-		ser_clk  <= mii_clk;
-		ser_frm  <= rmii_crsdv; --tp(1);
-		ser_irdy <= '1';
+		process(rmii_clk)
+		begin
+			if rising_edge(rmii_clk) then
+				rmii_tx_en <= rmii_txen;
+				rmii_txd0  <= rmii_txd(0);
+				rmii_txd1  <= rmii_txd(1);
+			end if;
+		end process;
 
-		datalat_e : entity hdl4fpga.latency
-		generic map (
-			n => 2,
-			d => (0 to 2-1 => 4))
-		port map (
-			clk => mii_clk,
-			di(0) => rmii_rx0,
-			di(1) => rmii_rx1,
-			do    => ser_data);
+		rmii_nintclk <= 'Z';
+		rmii_crsdv   <= 'Z';
+		rmii_rxd0    <= 'Z';
+		rmii_rxd1    <= 'Z';
+
+		mdclk_p : process(rmii_clk)
+			constant max : natural := (50+2*2-1)/(2*2)-2; -- 50MHz/(2MHz*2);
+			variable cntr : integer range -1 to max;
+		begin
+			if rising_edge(rmii_clk) then
+				if cntr < 0 then
+					cntr := max;
+					md_clk <= not md_clk;
+				else
+					cntr := cntr-1 ;
+				end if;
+			end if;
+		end process;
+
+		auto_b : block
+			signal wr  : std_logic;
+			signal dev : std_logic_vector( 5-1 downto 0);
+			signal rid : std_logic_vector( 5-1 downto 0);
+			signal din : std_logic_vector(16-1 downto 0);
+		begin
+			req_p : process(md_clk)
+				type states is (s_rdy, s_req);
+				variable state : states;
+			begin
+				if rising_edge(md_clk) then
+					case state is
+					when s_rdy =>
+						if (sys_rst or not video_lck)='1' then
+							wr  <= '1';
+							dev <= b"00001";
+							rid <= b"00000";
+							din <= x"1200";
+							md_req <= not md_rdy;
+							state := s_req;
+						else
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					when s_req =>
+						if (md_req xor md_rdy)='0' then
+							if md_btn='0' then
+								state := s_rdy;
+							end if;
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					end case;
+				end if;
+			end process;
+
+			mdio_e : entity hdl4fpga.mdio
+			port map (
+				clk => md_clk,
+				req => md_req,
+				rdy => md_rdy,
+				wr  => wr,
+				dev => dev,
+				rid => rid,
+				din => din,
+				mdt => md_t);
+		end block;
+
+		rmii_mdc  <= not md_clk; 
+		rmii_mdio <= '0' when md_t='0' else 'Z';
+
+		process(rmii_clk)
+		begin
+			if rising_edge(rmii_clk) then
+				if fcs_sb='1' then
+					led(7) <= fcs_vld;
+				end if;
+			end if;
+		end process;
+
+		ser_clk  <= rmii_clk;
+		process(ser_clk)
+		begin
+			if rising_edge(ser_clk) then
+--				ser_frm  <= tp(1);
+--				ser_data <= tp(2 to 2+rmii_rxd'length-1);
+				ser_frm  <= rmii_txen;
+				ser_data <= rmii_txd;
+--				ser_frm  <= rmii_rxdv;
+--				ser_data <= rmii_rxd;
+			end if;
+		end process;
 
 		wifi_en   <= '0';
-		rmii_mdio <= '0';
-		rmii_mdc  <= '0';
-
-		process (rmii_crsdv)
-			variable q : std_logic;
-		begin
-			if rising_edge(rmii_crsdv) then
-				q := not q;
-				-- led(6) <= q;
-				-- led(7) <= not q;
-			end if;
-		end process;
-
-		process (rmii_nintclk)
-			variable q : std_logic;
-		begin
-			if rising_edge(rmii_nintclk) then
-				q := not q;
-				-- led(0) <= q;
-				-- led(1) <= not q;
-			end if;
-		end process;
-
 	end generate;
 
 	video_g : if monitor generate

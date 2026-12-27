@@ -25,44 +25,46 @@ use ieee.numeric_std.all;
 
 library hdl4fpga;
 use hdl4fpga.base.all;
+use hdl4fpga.ipoepkg.all;
 
 entity sio_dayudp is
 	generic (
-		debug         : boolean := false;
-		default_ipv4a : std_logic_vector(0 to 32-1);
-		my_mac        : std_logic_vector(0 to 48-1));
+		debug      : boolean := false;
+		ipv4addr   : std_logic_vector(0 to 32-1) := aton("192.168.0.14");
+		hwaddr     : std_logic_vector := x"00_40_00_01_02_03");
 	port (
-		hdplx         : in  std_logic := '0';
-		sio_addr      : in  std_logic := '0';
-		mii_clk       : in  std_logic;
+		sio_addr   : in  std_logic := '0';
 
-		dhcpcd_req    : in  std_logic := '0';
-		dhcpcd_rdy    : out std_logic := '0';
+		dhcpcd_req : in  std_logic := '0';
+		dhcpcd_rdy : out std_logic := '0';
 
-		miirx_frm     : in  std_logic;
-		miirx_irdy    : in  std_logic := '1';
-		miirx_trdy    : out std_logic;
-		miirx_data    : in  std_logic_vector;
+		miirx_clk  : in  std_logic;
+		miirx_frm  : in  std_logic;
+		miirx_irdy : in  std_logic := '1';
+		miirx_trdy : out std_logic;
+		miirx_data : in  std_logic_vector;
+		fcs_sb     : buffer std_logic;
+		fcs_vld    : buffer std_logic;
 
-		miitx_frm     : buffer std_logic;
-		miitx_irdy    : buffer std_logic;
-		miitx_trdy    : in  std_logic;
-		miitx_end     : buffer std_logic;
-		miitx_data    : out std_logic_vector;
+		miitx_clk  : in  std_logic;
+		miitx_frm  : out std_logic;
+		miitx_irdy : buffer std_logic;
+		miitx_trdy : in  std_logic := '1';
+		miitx_data : out std_logic_vector;
 
-		si_frm        : in  std_logic := '0';
-		si_irdy       : in  std_logic := '0';
-		si_trdy       : out std_logic := '0';
-		si_end        : in  std_logic := '0';
-		si_data       : in  std_logic_vector;
+		si_clk     : in  std_logic;
+		si_frm     : in  std_logic;
+		si_irdy    : in  std_logic;
+		si_trdy    : out std_logic;
+		si_data    : in  std_logic_vector;
 
-		so_clk        : in  std_logic;
-		so_frm        : out std_logic;
-		so_irdy       : out std_logic;
-		so_trdy       : in  std_logic := '1';
-		so_data       : out std_logic_vector;
+		so_clk     : in  std_logic;
+		so_frm     : out std_logic;
+		so_irdy    : out std_logic;
+		so_trdy    : in  std_logic;
+		so_data    : out std_logic_vector;
 
-		tp            : out std_logic_vector(1 to 32));
+		tp         : out std_logic_vector(1 to 32));
 
 end;
 
@@ -71,7 +73,7 @@ architecture beh of sio_dayudp is
 	signal siudp_frm  : std_logic;
 	signal siudp_irdy : std_logic;
 	signal siudp_trdy : std_logic;
-	signal siudp_end  : std_logic;
+
 	signal soudp_frm  : std_logic;
 	signal soudp_irdy : std_logic;
 	signal soudp_trdy : std_logic;
@@ -79,48 +81,53 @@ architecture beh of sio_dayudp is
 
 begin
 
-	siudp_frm  <= '0' when sio_addr/='0' else si_frm;
-	siudp_end  <= '0' when sio_addr/='0' else si_end;
-	siudp_irdy <= '0' when sio_addr/='0' else si_irdy;
-	soudp_trdy <= '0' when sio_addr/='0' else so_trdy;
+	siudp_frm  <= '0'     when sio_addr/='0' else si_frm;
+	siudp_irdy <= '0'     when sio_addr/='0' else si_irdy;
+	si_trdy    <= so_trdy when sio_addr/='0' else siudp_trdy;
 
 	sio_udp_e : entity hdl4fpga.sio_udp
 	generic map (
-		debug         => debug,
-		default_ipv4a => default_ipv4a,
-		my_mac        => my_mac)
+		ipv4addr   => ipv4addr,
+		hwaddr     => hwaddr)
 	port map (
-		hdplx      => hdplx,
-		mii_clk    => mii_clk,
+		tp         => tp,
+
 		dhcpcd_req => dhcpcd_req,
 		dhcpcd_rdy => dhcpcd_rdy,
+
+		miirx_clk  => miirx_clk,
 		miirx_frm  => miirx_frm,
 		miirx_irdy => miirx_irdy,
 		miirx_trdy => miirx_trdy,
 		miirx_data => miirx_data,
+		fcs_sb     => fcs_sb,
+		fcs_vld    => fcs_vld,
 
+		miitx_clk  => miitx_clk,
 		miitx_frm  => miitx_frm,
 		miitx_irdy => miitx_irdy,
 		miitx_trdy => miitx_trdy,
-		miitx_end  => miitx_end,
 		miitx_data => miitx_data,
 
-		si_frm      => siudp_frm,
-		si_irdy     => siudp_irdy,
-		si_trdy     => siudp_trdy,
-		si_end      => siudp_end,
-		si_data     => si_data,
+		si_clk     => si_clk,
+		si_frm     => siudp_frm,
+		si_irdy    => siudp_irdy,
+		si_trdy    => siudp_trdy,
+		si_data    => si_data,
 
-		so_clk      => so_clk,
-		so_frm      => soudp_frm,
-		so_irdy     => soudp_irdy,
-		so_trdy     => soudp_trdy,
-		so_data     => soudp_data,
-		tp          => tp);
+		so_clk     => so_clk,
+		so_frm     => soudp_frm,
+		so_irdy    => soudp_irdy,
+		so_trdy    => soudp_trdy,
+		so_data    => soudp_data);
 
-	si_trdy <= so_trdy when sio_addr/='0' else siudp_trdy;
-	so_frm  <= si_frm  when sio_addr/='0' else soudp_frm;
-	so_irdy <= si_irdy when sio_addr/='0' else soudp_irdy;
-	so_data <= si_data when sio_addr/='0' else soudp_data;
+--	tp(1) <= soudp_frm;
+--	tp(2) <= (soudp_irdy and soudp_trdy);
+--	tp(3 to 3+soudp_data'length-1) <= soudp_data;
+
+	so_frm     <= si_frm  when sio_addr/='0' else soudp_frm;
+	so_irdy    <= si_irdy when sio_addr/='0' else soudp_irdy;
+	so_data    <= si_data when sio_addr/='0' else soudp_data;
+	soudp_trdy <= '0'     when sio_addr/='0' else so_trdy;
 
 end;

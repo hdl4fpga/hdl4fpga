@@ -23,135 +23,275 @@ library ieee;
 use ieee.std_logic_1164.all;
 
 library hdl4fpga;
+use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
+use hdl4fpga.ipoepkg.all;
 
 entity arpd is
 	generic (
-		default_ipv4a : std_logic_vector;
-		hwsa          : std_logic_vector(0 to 48-1) := x"00_40_00_01_02_03");
+		ipv4addr : std_logic_vector(0 to 32-1) := aton("192.168.0.14");
+		hwaddr   : std_logic_vector(0 to 48-1) := x"00_40_00_01_02_03");
 	port (
-		mii_clk       : in  std_logic;
-		arp_req       : in  std_logic;
-		arp_rdy       : buffer  std_logic;
+		miirx_clk     : in  std_logic;
+		arp_req       : in  std_logic := '0';
+		arp_rdy       : buffer std_logic := '0';
+
+		upspa_frm     : in  std_logic;
+		upspa_irdy    : in  std_logic;
+		upspa_trdy    : out std_logic := '1';
+		upspa_data    : in  std_logic_vector;
 
 		arprx_frm     : in  std_logic;
 		arprx_irdy    : in  std_logic;
 		arprx_data    : in  std_logic_vector;
 
-		sparx_irdy    : out std_logic;
-		sparx_trdy    : in  std_logic;
-		sparx_end     : in  std_logic;
-		sparx_equ     : in  std_logic;
-
-		ipv4sawr_frm  : in  std_logic;
-		ipv4sawr_irdy : in  std_logic;
-		ipv4sawr_trdy : out std_logic;
-		ipv4sawr_end  : out std_logic;
-		ipv4sawr_data : in  std_logic_vector;
-	
-		dlltx_irdy    : out  std_logic;
-		dlltx_end     : in   std_logic;
-		dlltx_data    : out std_logic_vector;
-
+		miitx_clk     : in  std_logic;
 		arptx_frm     : buffer std_logic := '0';
-		arptx_irdy    : out std_logic;
-		arptx_trdy    : in  std_logic;
-		arptx_end     : buffer std_logic;
-		arptx_data    : out std_logic_vector;
+		arptx_irdy    : buffer std_logic := '0';
+		arptx_trdy    : in  std_logic := '1';
+		arptx_data    : buffer std_logic_vector;
 
 		tp            : out std_logic_vector(1 to 32));
-
 end;
 
 architecture def of arpd is
-
-	signal tparx_frm : std_logic;
-	signal tparx_vld : std_logic;
-	signal arptx_rdy : std_logic;
-	signal arptx_req : std_logic;
-
-	signal spatx_frm   : std_logic;
-	signal spatx_irdy  : std_logic;
-	signal spatx_trdy  : std_logic;
-	signal spatx_end   : std_logic;
-	signal spatx_data  : std_logic_vector(arptx_data'range);
-
+	signal tx_req : std_logic := '0';
+	signal tx_rdy : std_logic := '0';
 begin
 
-	process (mii_clk)
+	rx_b : block
+		signal tpa_frm  : std_logic;
+		alias  tpa_irdy is tpa_frm;
+		signal tpa_trdy : std_logic := '1';
+		signal tpa_data : std_logic_vector(arprx_data'range);
+		signal pyl_frm  : std_logic;
+		signal discard  : std_logic;
+		constant discard_length : natural :=
+			hdo(frames)**".format.arp.htype" +
+			hdo(frames)**".format.arp.ptype" +
+			hdo(frames)**".format.arp.hlen"  +
+			hdo(frames)**".format.arp.plen"  +
+			hdo(frames)**".format.arp.oper"  +
+			hdo(frames)**".format.arp.sha"   +
+			hdo(frames)**".format.arp.spa"   +
+			hdo(frames)**".format.arp.tha";
+		constant discard_value : string := natural'image(discard_length);
 	begin
-		if rising_edge(mii_clk) then
-			if (to_bit(arptx_req) xor to_bit(arptx_rdy))='0' then
-				if arprx_frm='1' then
-					arptx_req <= to_stdulogic(to_bit(arptx_rdy)) xor (tparx_vld and sparx_end);
-				elsif (to_bit(arp_req) xor to_bit(arp_rdy))='1' then
-					arptx_req <= not to_stdulogic(to_bit(arptx_rdy));
-					arp_rdy   <= arp_req;
+
+		decode_i : entity hdl4fpga.frame_decode
+		generic map (
+			frame => compact('{' &
+				"discard:" & discard_value & ',' &
+				"    tpa:" & string'(hdo(frames)**".format.arp.tpa") & '}'),
+			size  => arprx_data'length)
+		port map (
+			clk    => miirx_clk,
+			frm    => arprx_frm,
+			irdy   => arprx_irdy,
+			frms(0) => discard,
+			frms(1) => tpa_frm,
+			frms(2) => pyl_frm);
+
+		tpacmp_b : block
+			signal tpa_equ : std_logic;
+		begin
+			spa_i : entity hdl4fpga.sio_ram
+			generic map (
+				bitdata => reverse(ipv4addr,8))
+			port map (
+				si_clk  => miirx_clk,
+				si_frm  => upspa_frm,
+				si_irdy => upspa_irdy,
+				si_trdy => open,
+				si_data => upspa_data,
+
+				so_clk  => miirx_clk,
+				so_frm  => tpa_frm,
+				so_irdy => tpa_irdy,
+				so_trdy => tpa_trdy,
+				so_data => tpa_data);
+
+			cmp_i : entity hdl4fpga.sio_cmp
+			port map (
+				clk     => miirx_clk,
+				mr_frm  => tpa_frm,
+				mr_irdy => tpa_irdy,
+				mr_data => tpa_data,
+				sl_data => arprx_data,
+				equ     => tpa_equ);
+
+--			tp(1) <= tx_req xor tx_rdy;
+--			tp(2 to 2+arptx_data'length-1) <= arprx_data;
+			process (miirx_clk)
+				variable lat1 : std_logic;
+			begin
+				if rising_edge(miirx_clk) then
+					if (tpa_frm or tpa_irdy)='0' then
+						if (lat1 and tpa_equ)='1' then
+							tx_req <= not tx_rdy;
+						end if;
+					end if;
+					if (arp_rdy xor arp_req)='1' then
+						tx_req  <= not tx_rdy;
+						arp_rdy <= arp_req;
+					end if;
+					lat1 := (tpa_frm or tpa_irdy);
+				end if;
+			end process;
+		end block;
+	end block;
+
+	tx_b : block
+		constant bcst_tha : std_logic_vector := x"ff_ff_ff_ff_ff_ff";
+		signal rom_frm  : std_logic;
+		signal rom_irdy : std_logic;
+		signal rom_trdy : std_logic;
+		signal rom_data : std_logic_vector(arptx_data'range);
+
+		signal spa_frm  : std_logic;
+		signal tpa_frm  : std_logic;
+		signal tha_frm  : std_logic;
+		alias tha_irdy is tha_frm;
+		constant tha_data : std_logic_vector := (arptx_data'range => '1');
+
+		signal pyl_frm : std_logic;
+
+		signal decode_frm  : std_logic;
+		signal decode_irdy : std_logic;
+		signal decode_trdy : std_logic;
+		signal decode_last : std_logic;
+		signal decode_data : std_logic_vector(arptx_data'range);
+
+		signal pa_frm   : std_logic;
+		signal pa_irdy  : std_logic;
+		signal pa_trdy  : std_logic;
+		signal pa_data  : std_logic_vector(arptx_data'range);
+
+		constant rom_length : natural := 
+			hdo(frames)**".format.mac.hwda"  +
+			hdo(frames)**".format.mac.type"  +
+			hdo(frames)**".format.arp.htype" +
+			hdo(frames)**".format.arp.ptype" +
+			hdo(frames)**".format.arp.hlen"  +
+			hdo(frames)**".format.arp.plen"  +
+			hdo(frames)**".format.arp.oper"  +
+			hdo(frames)**".format.arp.sha";
+		constant rom_value : string := natural'image(rom_length);
+	begin
+
+		spa_e : entity hdl4fpga.sio_ram
+		generic map (
+			bitdata => reverse(ipv4addr,8))
+		port map (
+			si_clk  => miirx_clk,
+			si_frm  => upspa_frm,
+			si_irdy => upspa_irdy,
+			si_trdy => open,
+			si_data => upspa_data,
+		
+			so_clk  => miitx_clk,
+			so_frm  => pa_frm,
+			so_irdy => pa_irdy,
+			so_trdy => pa_trdy,
+			so_data => pa_data);
+
+		process (miitx_clk)
+		begin
+			if rising_edge(miitx_clk) then
+				if (tx_rdy xor tx_req)='1' then
+					if (decode_last)='1' then
+						tx_rdy <= tx_req;
+						decode_frm <= '0';
+					else
+						decode_frm <= '1';
+					end if;
+				else
+					decode_frm <= '0';
 				end if;
 			end if;
-		end if;
-	end process;
+		end process;
 
-	arprx_e : entity hdl4fpga.arp_rx
-	port map (
-		mii_clk  => mii_clk,
-		arp_frm  => arprx_frm,
-		arp_irdy => arprx_irdy,
-		arp_data => arprx_data,
-		tpa_frm  => tparx_frm);
+		decode_i : entity hdl4fpga.frame_decode
+		generic map (
+			frame => compact('{'                                     &
+				"    rom:" & rom_value                               & ',' &
+				"    spa:" & string'(hdo(frames)**".format.arp.spa") & ',' &
+				"    tha:" & string'(hdo(frames)**".format.arp.tha") & ',' &
+				"    tpa:" & string'(hdo(frames)**".format.arp.tpa") & '}'),
+			size  => arptx_data'length)
+		port map (
+			clk    => miitx_clk,
+			frm    => decode_frm,
+			irdy   => decode_irdy,
+			last   => decode_last,
+			frms(0) => rom_frm,
+			frms(1) => spa_frm,
+			frms(2) => tha_frm,
+			frms(3) => tpa_frm,
+			frms(4) => pyl_frm);
+		pa_frm  <= spa_frm or tpa_frm;
+		pa_irdy <= spa_frm or tpa_frm;
 
-	sparx_irdy <= tparx_frm and arprx_irdy;
-	process (mii_clk)
-	begin
-		if rising_edge(mii_clk) then
-			if arprx_frm='0' then
-				tparx_vld <= '0';
-			elsif sparx_end='0' then
-				tparx_vld <= sparx_equ;
-			end if;
-		end if;
-	end process;
+		decode_irdy <= 
+			pa_irdy  and decode_trdy when  pa_frm='1' else
+			rom_irdy and decode_trdy when rom_frm='1' else
+			tha_irdy and decode_trdy when tha_frm='1' else
+			'0';
 
-	ipv4sa_e : entity hdl4fpga.sio_ram
-	generic map (
-		mem_data => reverse(default_ipv4a,8),
-		mem_length => 32)
-	port map (
-		si_clk  => mii_clk,
-		si_frm  => ipv4sawr_frm,
-		si_irdy => ipv4sawr_irdy,
-		si_trdy => ipv4sawr_trdy,
-		si_full => ipv4sawr_end,
-		si_data => ipv4sawr_data,
-	
-		so_clk  => mii_clk,
-		so_frm  => spatx_frm,
-		so_irdy => spatx_irdy,
-		so_trdy => spatx_trdy,
-		so_end  => spatx_end,
-		so_data => spatx_data);
+		rom_irdy <= 
+			decode_trdy when rom_frm='1' else
+			'0';
 
-	arptx_e : entity hdl4fpga.arp_tx
-	generic map (
-		hwsa       => hwsa)
-	port map (
-		mii_clk    => mii_clk,
-		arp_req    => arptx_req,
-		arp_rdy    => arptx_rdy,
-		pa_frm     => spatx_frm,
-		pa_irdy    => spatx_irdy,
-		pa_trdy    => spatx_trdy,
-		pa_end     => spatx_end,
-		pa_data    => spatx_data,
+		rom_i : entity hdl4fpga.sio_rom
+		generic map (
+			bitdata => reverse(
+				bcst_tha                                               &
+				std_logic_vector'(hdo(frames)**".data.mac.type.arp")   &
+				std_logic_vector'(hdo(frames)**".data.arp.htype")      &
+				std_logic_vector'(hdo(frames)**".data.arp.ptype")      &
+				std_logic_vector'(hdo(frames)**".data.arp.hlen")       &
+				std_logic_vector'(hdo(frames)**".data.arp.plen")       &
+				std_logic_vector'(hdo(frames)**".data.arp.oper.reply") &
+				hwaddr,8))
+		port map (
+			so_clk  => miitx_clk,
+			so_frm  => rom_frm,
+			so_irdy => rom_irdy,
+			so_trdy => rom_trdy,
+			so_data => rom_data);
 
-		dlltx_irdy => dlltx_irdy,
-		dlltx_end  => dlltx_end,
-		dlltx_data => dlltx_data,
+		decode_data <= 
+			rom_data  when rom_frm='1' else
+			pa_data   when  pa_frm='1' else
+			tha_data  when tha_frm='1' else
+			(decode_data'range => '-');
 
-		arp_frm    => arptx_frm,
-		arp_irdy   => arptx_irdy,
-		arp_trdy   => arptx_trdy,
-		arp_end    => arptx_end,
-		arp_data   => arptx_data);
+		buffer_b : block
+			signal buffer_frm  : std_logic;
+			signal buffer_irdy : std_logic;
+		begin
+--			tp(1) <= buffer_frm or buffer_irdy;
+--			tp(2) <= buffer_irdy;
+--			tp(3 to 3+decode_data'length-1) <= decode_data;
+			buffer_frm  <= decode_frm and not decode_last;
+			buffer_irdy <= decode_frm;
+			buffer_i : entity hdl4fpga.mii_buffer
+			port map (
+				src_clk  => miitx_clk,
+				src_frm  => buffer_frm,
+				src_irdy => buffer_irdy,
+				src_trdy => decode_trdy,
+				src_data => decode_data,
+				dst_clk  => miitx_clk,
+				dst_frm  => arptx_frm,
+				dst_irdy => arptx_irdy,
+				dst_trdy => arptx_trdy,
+				dst_data => arptx_data);
+			tp(1) <= arptx_frm;
+			tp(2) <= arptx_irdy and arptx_trdy;
+			tp(3 to 3+arptx_data'length-1) <= arptx_data;
+		end block;
+
+	end block;
 
 end;

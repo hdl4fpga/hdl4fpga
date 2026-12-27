@@ -52,7 +52,7 @@ static int sckt;
 #define LOG1 (loglevel & (1 << 1))
 #define LOG2 (loglevel & (1 << 2))
 #define LOG3 (loglevel & (1 << 3))
-static int loglevel;
+static int loglevel = -0;
 
 struct object_pool *init_pool (struct object_pool *pool)
 {
@@ -201,11 +201,30 @@ struct rgtr_node *rawdata2rgtr(char unsigned *data, int len)
 {
 	struct rgtr_node *head;
 	struct rgtr_node *node;
-	char unsigned *ptr;
+	int offset;
 
+	if (!data || len < 0)
+		return NULL;
 	head = NULL;
-	ptr = data;
-	while (ptr-data < len) {
+	offset = 0;
+	while (offset < len) {
+		int payload_len;
+		int remaining = len-offset;
+
+		/* Each register has a two-byte header and len+1 data bytes. */
+		if (remaining < 2) {
+			delete_queue(head);
+			return NULL;
+		}
+		payload_len = (int)data[offset+1] + 1;
+		if (payload_len > remaining-2) {
+			delete_queue(head);
+			return NULL;
+		}
+		if (head && node-head >= 255) {
+			delete_queue(head);
+			return NULL;
+		}
 		if (!head) {
 			head = new_rgtrnode();
 			node = head;
@@ -213,9 +232,9 @@ struct rgtr_node *rawdata2rgtr(char unsigned *data, int len)
 			node->next = new_rgtrnode();
 			node = node->next;
 		}
-		node->rgtr = (struct rgtr *) ptr;
+		node->rgtr = (struct rgtr *) (data+offset);
 		node->next = 0;
-		ptr  += node->rgtr->len + 3;
+		offset += payload_len + 2;
 
 	}
 	return head;
@@ -265,12 +284,10 @@ void fprint_rgtrs (FILE *file, struct rgtr_node *node)
 
 #define RGTR0_ID       0x00
 #define RGTRACK_ID     0x01
-#define RGTRDMAADDR_ID 0x16
 
-struct rgtr_node *set_acknode(struct rgtr_node *node, int ack, int dup)
+struct rgtr_node *set_acknode(struct rgtr_node *node, int ack)
 {
-	node->rgtr->data[0]  = (dup) ? 0x80 : 0x00;
-	node->rgtr->data[0] |= (0x3f & ack);
+	node->rgtr->data[0] = ack;
 	return node;
 }
 
@@ -286,6 +303,13 @@ int usb_send(char * data, int len)
 	static char buffer[2048];
 	char *ptr = buffer;
 	u16 fcs;
+	const size_t capacity = sizeof(buffer);
+	const size_t encoded_len = 2u * ((size_t)len + sizeof(fcs)) + 2u;
+
+	if (len < 0 || encoded_len > capacity) {
+		fprintf(stderr, "USB frame too large: %d bytes\n", len);
+		return -1;
+	}
 
 	fcs = ~pppfcs16(PPPINITFCS16, data, len);
 	*ptr++ = 0x7e;
@@ -321,22 +345,28 @@ int usb_send(char * data, int len)
 			abort();
 		}
 	}
+	if (transferred != ptr-buffer) {
+		fprintf(stderr, "Short USB write: %d of %ld bytes\n", transferred, (long)(ptr-buffer));
+		return -1;
+	}
 	pkt_sent++;
+	return len;
 }
 
 int socket_send(char * data, int len)
 {
 	if (sendto(sckt, data, len, 0, (struct sockaddr *) &sa_trgt, sl_trgt) == -1) {
 		perror ("sending packet");
-		abort();
+		return -1;
 	}
 	pkt_sent++;
+	return len;
 }
 
 void uart_send(char *data, int len, FILE *comm)
 {
 #ifndef __WIN32
-	if (fwrite (data, sizeof(char), len, comm) < 0) {
+	if (fwrite (data, sizeof(char), len, comm) != (size_t) len) {
 		abort();
 	}
 #else
@@ -387,7 +417,6 @@ int hdlc_esc(char *data, int len)
 
 int hdlc_send(char * data, int len)
 {
-	int  i;
 	char eof[1] = { 0x7e };
 	u16  fcs;
 
@@ -444,9 +473,8 @@ int socket_rcvd(char *buffer, int maxlen)
 	int retry;
 
 	pkt_lost++;
-	len = 0;
 	retry = 0;
-	{
+	for (;;) {
 		fd_set rfds;
 		struct timeval tv;
 
@@ -476,8 +504,6 @@ int socket_rcvd(char *buffer, int maxlen)
 			}
 		}
 	}
-
-	return -1;
 }
 
 int usb_rcvd(char *buffer, int maxlen)
@@ -709,7 +735,7 @@ struct rgtr_node *rcvd_rgtr()
 		return NULL;
 	}
 	node = rawdata2rgtr(buffer, len);
-//	if (LOG2) print_rgtrs(node);
+	if (LOG2) print_rgtrs(node);
 
 	return node;
 }
@@ -761,7 +787,11 @@ void init_socket (char * hostname)
 	memset (&sa_trgt, 0, sizeof (sa_trgt));
 	sa_trgt.sin_family = AF_INET;
 	sa_trgt.sin_port   = htons(PORT);
-	memcpy (&sa_trgt.sin_addr, host->h_addr, sizeof(sa_trgt.sin_addr));
+	if (!host->h_addr_list || !host->h_addr_list[0]) {
+		fprintf(stderr, "Hostname '%s' has no IPv4 address\n", hostname);
+		exit(1);
+	}
+	memcpy (&sa_trgt.sin_addr, host->h_addr_list[0], sizeof(sa_trgt.sin_addr));
 
 	memset (&sa_host, 0, sizeof (sa_host));
 	sa_host.sin_family = AF_INET;
@@ -828,9 +858,12 @@ void init_comms ()
 void sio_setloglevel(int level)
 {
 	loglevel = level;
+
+	loglevel = -1;
 }
 
-int ack = -1;
+static unsigned char ack = 0;
+static int ack_initialized = 0;
 
 int sio_init (int ack_val)
 {
@@ -843,49 +876,37 @@ int sio_init (int ack_val)
 	ack_out  = set_rgtrnode(new_rgtrnode(), RGTRACK_ID, ackout_buffer, sizeof(ackout_buffer));
 	queue_in = delete_queue(queue_in);
 
-	if (LOG1) {
-		fprintf (stderr, "Sending ACK\n");
-	}
+	if (LOG1) fprintf (stderr, "Sending ACK\n");
 
 	ack = ack_val;
-	set_acknode(ack_out, ack, 0x80);
+	set_acknode(ack_out, ack);
 	send_rgtr(ack_out);
 	delete_rgtrnode(ack_out);
 
-	if (LOG1) {
-		fprintf (stderr, "Waiting ACK\n");
-	}
+	if (LOG1) fprintf (stderr, "Waiting ACK\n");
 	queue_in = rcvd_rgtr();
 	if (!queue_in) {
-		if (LOG1) {
-			fprintf (stderr, "packet error\n");
-		}
+		if (LOG1) fprintf (stderr, "packet error\n");
 		return -1;
 	}
 
-	if (LOG2) {
-		print_rgtrs(queue_in);
-	}
-	if (LOG1) {
-		fprintf (stderr, "ACK received\n");
-	}
+	if (LOG2) print_rgtrs(queue_in);
+	if (LOG1) fprintf (stderr, "ACK received\n");
 	ack_in = lookup(RGTRACK_ID, queue_in);
 
 	if (!ack_in) {
-		if (LOG1) {
-			fprintf (stderr, "ACK error\n");
-		}
+		if (LOG1) fprintf (stderr, "ACK error\n");
 		queue_in = delete_queue(queue_in);
 		return -1;
 	}
 
 	if (((ack ^ rgtr2int(ack_in)) & 0x3f) == 0) {
+		ack_initialized = 1;
+		ack = (unsigned char)(ack + 1);
 		queue_in = delete_queue(queue_in);
 		return 0;
 	} else {
-		if (LOG1) {
-			fprintf (stderr, "ACK mismatch 0x%02x, 0x%02x\n", ack, rgtr2int(ack_in));
-		}
+		if (LOG1) fprintf (stderr, "ACK mismatch 0x%02x, 0x%02x\n", ack, rgtr2int(ack_in));
 	}
 	queue_in = delete_queue(queue_in);
 	return -1;
@@ -898,153 +919,68 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 	struct rgtr_node *ack_out;
 	char unsigned ackout_buffer[3];
 
-	if (ack == -1) {
+	if (!ack_initialized) {
 		while(sio_init(0));
 	}
 
-	(ack = (ack += 1) % 0x40);
-	if (LOG0) {
-		fprintf (stderr, ">>> SENDING PACKET <<<\n");
-	}
+	if (LOG0) fprintf (stderr, ">>> SENDING PACKET <<<\n");
 
-	ack_out  = set_rgtrnode(new_rgtrnode(), RGTRACK_ID, ackout_buffer, sizeof(ackout_buffer));
-	set_acknode(ack_out, ack, 0x0);
-	send_rgtrrawdata(ack_out, buffer, length);
+	ack_out = set_rgtrnode(new_rgtrnode(), RGTRACK_ID, ackout_buffer, sizeof(ackout_buffer));
 
-	if (LOG0) {
-		fprintf (stderr, ">>> CHECKING ACK <<<\n");
-	}
+	if (LOG0) fprintf (stderr, ">>> CHECKING ACK <<<\n");
 
 	for(;;) {
-		if (LOG1) {
-			fprintf (stderr, "\twaiting for acknowlege\n");
-		}
+		set_acknode(ack_out, ack);
+		send_rgtrrawdata(ack_out, buffer, length);
+
+		if (LOG1) fprintf (stderr, "\twaiting for acknowlege\n");
 
 		queue_in = delete_queue(queue_in);
 		queue_in = rcvd_rgtr();
-		if (LOG2) {
-			print_rgtrs(queue_in);
-		}
+		if (LOG2) print_rgtrs(queue_in);
 		if (queue_in) {
-			if (LOG1) {
-				fprintf (stderr, "\tacknowlege received\n");
-			}
+			if (LOG1) fprintf (stderr, "\tacknowlege received\n");
 
 			ack_in = lookup(RGTRACK_ID, queue_in);
 			if (!ack_in) {
-				if (LOG1) {
-					fprintf (stderr, "\tACK missed\n");
-				}
+				if (LOG1) fprintf(stderr, "\tACK missed\n");
 				continue;
 			}
-			if (LOG1) {
-				fprintf (stderr, "\tack_in\n");
-				print_rgtr(ack_in);
-			}
 
-			if (((ack ^ rgtr2int(ack_in)) & 0x3f) == 0) {
-				if (((ack ^ rgtr2int(ack_in)) & 0x80) != 0) {
-					struct rgtr_node *queue_out;
-					int data;
+			if (LOG1) fprintf(stderr, "\tack_in\n");
+			if (LOG1) print_rgtr(ack_in);
 
-					if (LOG1) {
-						fprintf (stderr, "\t----> %x\n", ack);
-					}
+				unsigned char sent_ack = ack;
+				unsigned char received_ack = (unsigned char)rgtr2int(ack_in);
 
-					queue_out = rawdata2rgtr(buffer, length);
+				if (received_ack == sent_ack) {
+					/* The packet was already received; advance before retrying. */
+					ack = (unsigned char)(ack + 1);
+					if (LOG1) fprintf(stderr,
+					                 "ACK 0x%02x repeated; resending as 0x%02x\n",
+					                 received_ack, ack);
+//					abort();
+					continue;
+				}
 
-					if (LOG1) {
-						fprintf (stderr, "\tqueue_out\n");
-					}
-					if (LOG2) {
-						print_rgtrs(queue_out);
-					}
-					data = rgtr2int(lookup(RGTRDMAADDR_ID, queue_out));
-					delete_queue(queue_out);
-
-					if (data & 0x80000000L) {
-						(ack = (ack += 1) % 0x40);
-					} else {
-						break;
-					}
-				} else {
+				if (received_ack == (unsigned char)(sent_ack ^ 0x80)) {
+					/* Valid completion response; advance after receiving it. */
+					ack = (unsigned char)(ack + 1);
 					break;
 				}
-			} else {
-				if (LOG1) {
-					fprintf (stderr, "\tacknowlege sent 0x%02x received 0x%02x\n", (char unsigned) ack, (char unsigned) rgtr2int(ack_in));
-				}
+
+				/* Ignore an old or unrelated ACK and keep waiting. */
+				if (LOG1) fprintf(stderr,
+				                 "stale ACK 0x%02x; expected 0x%02x or 0x%02x\n",
+				                 received_ack, sent_ack,
+				                 (unsigned char)(sent_ack ^ 0x80));
 				continue;
-			}
 
 		}
 
-		if (LOG1) {
-			fprintf (stderr, "\twaiting time out\n");
-		}
-		if (LOG2) {
-			print_rgtrs(ack_out);
-		}
-		if (LOG1) {
-			fprintf (stderr, "\tsending package again\n");
-			fprintf (stderr, "\trgtr_out\n") ;
-		}
-		set_acknode(ack_out, ack, 0x0);
-		send_rgtrrawdata(ack_out, buffer, length);
-		if (LOG1) {
-			fprintf (stderr, "\trgtr_out\n") ;
-		}
-	}
-
-	if (LOG1) {
-		fprintf (stderr, "\tpackage acknowleged\n");
-	}
-
-	if (LOG0) {
-		fprintf (stderr, ">>> CHECKING DMA STATUS <<<\n");
-	}
-	for (;;) {
-
-		struct rgtr_node *dmaaddr;
-
-		if (LOG2) {
-			print_rgtrs(queue_in);
-		}
-
-		if ((dmaaddr = lookup(RGTRDMAADDR_ID, queue_in))) {
-			if (!((rgtr2int(dmaaddr) & 0x80) ^ 0x80)) {
-				break;
-			}
-		} else {
-			break;
-		}
-
-		queue_in = delete_queue(queue_in);
-		if (LOG1) {
-			fprintf (stderr, "\tdma not ready\n");
-		}
-		if (LOG1) {
-			fprintf (stderr, "\tsending new acknowlege\n");
-		}
-		set_acknode(ack_out, (ack = (ack += 1) % 0x40), 0x0);
-		send_rgtr(ack_out);
-
-		for (;;) {
-			queue_in = rcvd_rgtr();
-			if (queue_in) {
-				if (ack_in = lookup(RGTRACK_ID, queue_in)) {
-					if (((ack ^ rgtr2int(ack_in)) & 0x3f) == 0)
-						break;
-					else
-						continue;
-				}
-			}
-			set_acknode(ack_out, ack, 0x0);
-			send_rgtr(ack_out);
-		}
-	}
-	if (LOG1) {
-		fprintf (stderr, "\tdma ready\n");
+		if (LOG1) fprintf (stderr, "\twaiting time out\n");
+		if (LOG2) print_rgtrs(ack_out);
+		if (LOG1) fprintf (stderr, "\tsending package again\n");
 	}
 
 	delete_rgtrnode(ack_out);
@@ -1054,8 +990,6 @@ struct rgtr_node *sio_request (char *buffer, size_t length)
 void sio_dump (FILE *fout, struct rgtr_node *queue_in)
 {
 	while(queue_in) {
-		struct rgtr_node *node;
-
 		if (fout && queue_in->rgtr->id != RGTR0_ID) {
 			fputc(queue_in->rgtr->id, fout);
 			fputc(queue_in->rgtr->len, fout);
@@ -1063,7 +997,6 @@ void sio_dump (FILE *fout, struct rgtr_node *queue_in)
 				fputc(queue_in->rgtr->data[i], fout);
 			}
 		}
-		node = queue_in;
 		queue_in = queue_in->next;
 	}
 }

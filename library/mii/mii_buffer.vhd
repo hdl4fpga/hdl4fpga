@@ -26,82 +26,77 @@ use ieee.numeric_std.all;
 library hdl4fpga;
 use hdl4fpga.base.all;
 
-entity mii_buffer is
+entity mii_buffer is -- skid buffer
+	generic (
+		flush    : boolean := false);
 	port (
-		io_clk : in  std_logic;
-		i_frm  : in  std_logic;
-		i_irdy : in  std_logic;
-		i_trdy : out std_logic;
-		i_data : in  std_logic_vector;
-		i_end  : in  std_logic;
-		o_frm  : buffer std_logic;
-		o_irdy : buffer std_logic;
-		o_trdy : in  std_logic;
-		o_data : out std_logic_vector;
-		o_end  : buffer std_logic);
+		src_clk  : in  std_logic;
+		src_frm  : in  std_logic := '1';
+		src_irdy : in  std_logic;
+		src_trdy : out std_logic;
+		src_data : in  std_logic_vector;
+		dst_clk  : in  std_logic;
+		dst_frm  : buffer std_logic := '0';
+		dst_irdy : buffer std_logic := '0';
+		dst_trdy : in  std_logic;
+		dst_data : out std_logic_vector);
 end;
 
 architecture def of mii_buffer is
+	signal fifo_irdy : std_logic;
+	signal fifo_trdy : std_logic;
+	signal fifo_data : std_logic_vector(dst_data'range);
 
-	signal src_trdy : std_logic;
-	signal src_irdy : std_logic;
-	signal src_data : std_logic_vector(0 to i_data'length+1-1);
-	signal dst_data : std_logic_vector(src_data'range);
+	signal mode    : std_logic_vector(0 to 2-1);
+	alias commit   is mode(0);
+	alias rollback is mode(1);
 
-	signal src_end : std_logic;
+	constant fifo_depth    : string := natural'image((32*8)/src_data'length);
+	constant fifo_settings : string := "{depth:" & fifo_depth & "}";
 begin
 
-	process (io_clk)
+	commit   <=     (src_frm or src_irdy) or  (dst_frm or dst_irdy);
+	rollback <= not (src_frm or src_irdy) and (dst_frm or dst_irdy);
+	fifo_i : entity hdl4fpga.fifo
+	generic map (
+		settings  => fifo_settings)
+	port map (
+		src_clk   => src_clk,
+		src_irdy  => src_irdy,
+		src_trdy  => src_trdy,
+		src_data  => src_data,
+
+		mode      => mode,
+
+		dst_clk   => dst_clk,
+		dst_irdy  => fifo_irdy,
+		dst_trdy  => fifo_trdy,
+		dst_data  => fifo_data);
+
+	fifo_trdy <= dst_trdy or not dst_irdy;
+	process(dst_clk)
+		variable shr_irdy : std_logic := '0';
+		variable shr_data : std_logic_vector(0 to dst_data'length-1);
 	begin
-		if rising_edge(io_clk) then
-			if i_frm='1' then
-				if (i_irdy and src_trdy)='1' then
-					src_end <= i_end;
+		if rising_edge(dst_clk) then
+			if dst_irdy='0' then
+				if not (dst_frm and src_frm)='1' then
+					dst_frm  <= shr_irdy;
 				end if;
-			else
-				src_end <= '0';
+				dst_irdy <= shr_irdy;
+				dst_data <= shr_data;
+				shr_irdy := fifo_irdy;
+				shr_data := fifo_data;
+			elsif dst_trdy='1' then
+				if not (dst_frm and src_frm)='1' then
+					dst_frm  <= fifo_irdy;
+				end if;
+				dst_irdy <= shr_irdy;
+				dst_data <= shr_data;
+				shr_irdy := fifo_irdy;
+				shr_data := fifo_data;
 			end if;
 		end if;
-	end process;
-
-	i_trdy <= 
-		src_trdy when i_end='0' else
-		src_trdy when o_end='1' and o_trdy='1' else
-		'0';
-
-		
-	src_irdy <= 
-		   '0' when   i_frm='0' else
-		i_irdy when src_end='0' else
-		'0';
-
-	src_data <= i_end & i_data;
-	buffer_e : entity hdl4fpga.fifo
-	generic map (
-		latency   => 1,
-		max_depth => 2,
-		check_sov => true,
-		check_dov => true)
-	port map(
-		src_clk  => io_clk,
-		src_irdy => src_irdy,
-		-- src_trdy => i_trdy,
-		src_trdy => src_trdy,
-		src_data => src_data,
-		dst_clk  => io_clk,
-		dst_irdy => o_irdy,
-		dst_trdy => o_trdy,
-		dst_data => dst_data);
-
-	o_frm <= o_irdy and i_frm;
-	process (dst_data)
-		variable data : unsigned(dst_data'range);
-	begin
-		data   := unsigned(dst_data);
-		o_end  <= data(0);
-		data   := data sll 1;
-		o_data <= std_logic_vector(data(0 to o_data'length-1));
-		data   := data sll o_data'length;
 	end process;
 
 end;

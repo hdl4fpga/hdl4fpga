@@ -24,664 +24,682 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 library hdl4fpga;
+use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
-use hdl4fpga.ethpkg.all;
 use hdl4fpga.ipoepkg.all;
 
 entity ipv4 is
 	generic (
-		default_ipv4a : std_logic_vector);
+		hwaddr        : std_logic_vector;
+		ipv4addr      : std_logic_vector);
 	port (
-
-		mii_clk       : in  std_logic;
 		dhcpcd_req    : in  std_logic := '0';
-		dhcpcd_rdy    : out std_logic := '0';
-		arp_req       : out std_logic;
-		arp_rdy       : in  std_logic;
+		dhcpcd_rdy    : buffer std_logic := '0';
 
-		dll_frm       : in  std_logic := '1';
-		dll_irdy      : in  std_logic := '1';
-		fcs_sb        : in  std_logic;
-		fcs_vld       : in  std_logic;
+		arp_req       : buffer std_logic := '0';
+		arp_rdy       : in  std_logic := '0';
+
+		upspa_frm     : buffer std_logic := '0';
+		upspa_irdy    : buffer std_logic := '0';
+		upspa_trdy    : in std_logic := '1';
+		upspa_data    : buffer std_logic_vector;
+
+		miirx_clk     : in  std_logic;
+
+		sharx_frm     : in  std_logic;
+		sharx_irdy    : in  std_logic;
+		sharx_trdy    : out std_logic := '1';
+
 		ipv4rx_frm    : in  std_logic;
 		ipv4rx_irdy   : in  std_logic;
+		ipv4rx_trdy   : out std_logic := '1';
 		ipv4rx_data   : in  std_logic_vector;
 
-		ipv4hwda_frm  : out std_logic;
-		ipv4sarx_frm  : in  std_logic;
-		ipv4sarx_irdy : in  std_logic;
-		ipv4sarx_trdy : buffer std_logic;
-		ipv4sarx_end  : buffer std_logic;
-		ipv4sarx_equ  : buffer std_logic;
+		udppylrx_frm  : out std_logic;
+		udppylrx_irdy : out std_logic;
+		udppylrx_trdy : in  std_logic := '1';
+		udppylrx_data : out std_logic_vector;
 
-	    ipv4sawr_frm  : buffer std_logic;
-	    ipv4sawr_irdy : buffer std_logic;
-	    ipv4sawr_trdy : in std_logic := '-';
-	    ipv4sawr_end  : buffer std_logic;
-	    ipv4sawr_data : buffer std_logic_vector;
+		miitx_clk     : in  std_logic;
 
-		hwda_frm      : out std_logic;
-		hwda_irdy     : out std_logic;
-		hwda_trdy     : in  std_logic;
-		hwda_last     : in  std_logic;
-		hwda_equ      : in  std_logic;
-		hwdarx_vld    : in  std_logic;
+		udppyltx_frm  : in  std_logic := '0';
+		udppyltx_irdy : in  std_logic := '0';
+		udppyltx_trdy : out std_logic := '1';
+		udppyltx_data : in  std_logic_vector;
 
-		plrx_frm      : buffer std_logic;
-		plrx_irdy     : out std_logic;
-		plrx_trdy     : in  std_logic := '1';
-		plrx_cmmt     : out std_logic;
-		plrx_rllbk    : out std_logic;
-		plrx_data     : out std_logic_vector;
-
-		pltx_frm      : in  std_logic;
-		pltx_irdy     : in  std_logic;
-		pltx_trdy     : out std_logic;
-		pltx_end      : in  std_logic;
-		pltx_data     : in  std_logic_vector;
-
-		dlltx_irdy    : out  std_logic;
-		dlltx_data    : out  std_logic_vector;
-		dlltx_end     : in   std_logic;
-
-		ipv4tx_frm    : out std_logic := '0';
+		ipv4tx_frm    : buffer std_logic;
 		ipv4tx_irdy   : buffer std_logic;
-		ipv4tx_trdy   : in  std_logic := '1';
-		ipv4tx_end    : buffer std_logic := '0';
+		ipv4tx_trdy   : in  std_logic;
 		ipv4tx_data   : buffer std_logic_vector;
-
 		tp            : out std_logic_vector(1 to 32));
-
 end;
 
 architecture def of ipv4 is
 
-	signal ipv4len_tx       : std_logic_vector(ipv4tx_data'range);
-	signal ipv4sa_tx        : std_logic_vector(ipv4tx_data'range);
-	signal ipv4proto_tx     : std_logic_vector(0 to 8-1);
-	signal ipv4atx_frm      : std_logic;
-	signal ipv4atx_irdy     : std_logic;
-	signal ipv4atx_trdy     : std_logic;
-	signal ipv4atx_data     : std_logic_vector(pltx_data'range);
-	signal ipv4atx_end      : std_logic;
-	signal ipv4da_vld       : std_logic;
-	signal ipv4bcst_vld     : std_logic;
-	signal ipv4plrx_frm     : std_logic;
-	signal ipv4plrx_irdy    : std_logic;
+	signal tha1rx_frm     : std_logic;
+	signal tha1rx_irdy    : std_logic;
+	signal tha1rx_trdy    : std_logic := '1';
 
-	signal ipv4pltx_frm     : std_logic;
-	signal ipv4pltx_irdy    : std_logic;
-	signal ipv4pltx_trdy    : std_logic;
-	signal ipv4pltx_end     : std_logic;
-	signal ipv4pltx_data    : std_logic_vector(ipv4tx_data'range);
-	signal ppltx_data       : std_logic_vector(ipv4tx_data'range);
+	signal ipv4lenrx_frm  : std_logic;
+	alias  ipv4lenrx_irdy is ipv4lenrx_frm;
+	signal ipv4lenrx_trdy : std_logic := '1';
 
-	signal icmprx_frm       : std_logic;
-	signal icmprx_irdy      : std_logic;
-	signal icmprx_equ       : std_logic;
-	signal icmprx_vld       : std_logic;
-	signal icmptx_frm       : std_logic := '0';
-	signal icmptx_irdy      : std_logic := '0';
-	signal icmptx_trdy      : std_logic;
-	signal icmptx_end       : std_logic := '0';
-	signal icmptx_data      : std_logic_vector(ipv4tx_data'range);
+	signal sparx_frm      : std_logic;
+	signal sparx_irdy     : std_Logic;
+	signal sparx_trdy     : std_logic := '1';
 
-	signal udpplrx_frm      : std_logic;
-	signal udpplrx_irdy     : std_logic;
-	signal udpplrx_trdy     : std_logic;
-	signal udpplrx_data     : std_logic_vector(ipv4rx_data'range);
+	signal icmprx_frm     : std_logic;
+	alias  icmprx_irdy    is icmprx_frm;
+	signal icmprx_trdy    : std_logic;
+	signal icmprx_data    : std_logic_vector(ipv4rx_data'range);
 
-	signal udprx_frm        : std_logic;
-	signal udprx_equ        : std_logic;
-	signal udprx_vld        : std_logic;
+	signal udprx_frm      : std_logic;
+	alias  udprx_irdy     is udprx_frm;
+	signal udprx_trdy     : std_logic;
+	signal udprx_data     : std_logic_vector(ipv4rx_data'range);
+	signal udptharx_trdy  : std_logic := '1';
+	signal udplenrx_trdy  : std_logic := '1';
+	signal udpsparx_trdy  : std_logic := '1';
 
-	signal udptx_frm        : std_logic;
-	signal udptx_irdy       : std_logic;
-	signal udptx_trdy       : std_logic;
-	signal udptx_end        : std_logic;
-	signal udptx_data       : std_logic_vector(ipv4tx_data'range);
+	signal ipv4pyltx_frms  : std_logic_vector(0 to 2-1) := (others => '0');
+	signal ipv4pyltx_irdys : std_logic_vector(0 to 2-1) := (others => '0');
+	signal ipv4pyltx_trdys : std_logic_vector(0 to 2-1) := (others => '1');
+	signal ipv4pyltx_data  : std_logic_vector(ipv4tx_data'range);
 
-	signal protorx_last     : std_logic;
+	alias  icmptx_frm    is ipv4pyltx_frms(0);
+	alias  icmptx_irdy   is ipv4pyltx_irdys(0);
+	alias  icmptx_trdy   is ipv4pyltx_trdys(0);
+	signal icmptx_data   : std_logic_vector(ipv4tx_data'range);
 
-	signal ipv4protorx_irdy : std_logic;
-	signal ipv4rxsa_irdy    : std_logic;
-	signal ipv4lenrx_irdy   : std_logic;
-	signal ipv4arx_last     : std_logic;
-	signal ipv4arx_equ      : std_logic;
+	alias  udptx_frm    is ipv4pyltx_frms(1);
+	alias  udptx_irdy   is ipv4pyltx_irdys(1);
+	alias  udptx_trdy   is ipv4pyltx_trdys(1);
+	signal udptx_data   : std_logic_vector(ipv4tx_data'range);
 
-	signal ipv4darx_frm     : std_logic;
-	signal ipv4darx_irdy    : std_logic;
-
-	signal nettx_irdy       : std_logic;
-	signal nettx_end        : std_logic;
-	signal netdatx_end      : std_logic;
-	signal netdatx_irdy     : std_logic;
-	signal netlentx_irdy    : std_logic;
-	signal netlentx_data    : std_logic_vector(ipv4tx_data'range);
-	signal netlentx_end     : std_logic;
-
-	signal icmpdlltx_irdy   : std_logic;
-	signal icmpdlltx_data   : std_logic_vector(ipv4tx_data'range);
-	signal icmpdlltx_end    : std_logic;
-	signal icmplentx_irdy   : std_logic;
-	signal icmplentx_end    : std_logic;
-	signal icmplentx_data   : std_logic_vector(ipv4tx_data'range);
-	signal icmpdatx_irdy    : std_logic;
-	signal icmpdatx_end     : std_logic;
-
-	signal udpdlltx_irdy    : std_logic;
-	signal udpdlltx_end     : std_logic;
-	signal udpdlltx_data    : std_logic_vector(ipv4tx_data'range);
-	signal udplentx_irdy    : std_logic;
-	signal udplentx_end     : std_logic;
-	signal udplentx_data    : std_logic_vector(ipv4tx_data'range);
-	signal udpdatx_irdy     : std_logic;
-	signal udpdatx_end      : std_logic;
-
-	signal ipv4len_irdy     : std_logic;
-	signal ipv4len_end      : std_logic;
-	signal ipv4len_data     : std_logic_vector(ipv4rx_data'range);
-
-	signal udpipv4len_end   : std_logic;
-	signal udpipv4len_data  : std_logic_vector(ipv4rx_data'range);
-
-	signal icmpipv4len_end  : std_logic;
-	signal icmpipv4len_data : std_logic_vector(ipv4rx_data'range);
-
-	signal ipv4proto_irdy   : std_logic;
-	signal ipv4proto_trdy   : std_logic;
-	signal ipv4proto_end    : std_logic;
-	signal ipv4proto_data   : std_logic_vector(ipv4rx_data'range);
-
-	signal udpmactx_irdy    : std_logic;
-	signal icmpnetrx_irdy   : std_logic;
-
-
-	signal ipv4sanll_vld    : std_logic := '0';
-
-	constant ipv4_protos  : std_logic_vector :=  reverse(ipv4proto_icmp,8) & reverse(ipv4proto_udp,8);
 begin
+	rx_b : block
+		constant discard0_length : natural := -- latticesemi : Expecting constant string
+			hdo(frames)**".format.ipv4.verihl" +
+			hdo(frames)**".format.ipv4.tos";
+		constant discard0_value  : string := natural'image(discard0_length); -- latticesemi : Expecting constant string
+		constant discard1_length : natural := -- latticesemi : Expecting constant string
+			hdo(frames)**".format.ipv4.ident"   +
+			hdo(frames)**".format.ipv4.flgsfrg" +
+			hdo(frames)**".format.ipv4.ttl";
+		constant discard1_value  : string := natural'image(discard1_length); -- latticesemi : Expecting constant string
+		constant ipv4rx_frame : string := compact('{'                           &
+			"discard0:" & discard0_value                              & ',' &
+			"  length:" & string'(hdo(frames)**".format.ipv4.length") & ',' &
+			"discard1:" & discard1_value                              & ',' &
+			"   proto:" & string'(hdo(frames)**".format.ipv4.proto")  & ',' &
+			"  chksum:" & string'(hdo(frames)**".format.ipv4.chksum") & ',' &
+			"      sa:" & string'(hdo(frames)**".format.ipv4.sa")     & ',' &
+			"      da:" & string'(hdo(frames)**".format.ipv4.da")     & '}');
+		signal ipv4rx_acts  : std_logic_vector(0 to length(ipv4rx_frame));
+		signal ipv4rx_frms  : std_logic_vector(ipv4rx_acts'range);
+		signal ipv4rx_irdys : std_logic_vector(ipv4rx_acts'range);
+		signal ipv4rx_trdys : std_logic_vector(ipv4rx_acts'range) := (others => '1');
 
-	plrx_frm  <= ipv4rx_frm;
-	plrx_irdy <= to_stdulogic(to_bit(plrx_frm and (ipv4rxsa_irdy or udpplrx_irdy)));
+		alias length_frm  is ipv4rx_frms(1);
+		alias proto_frm   is ipv4rx_frms(3);
+		alias chksum_frm  is ipv4rx_frms(4);
+		alias spa_frm     is ipv4rx_frms(5);
+		alias ipv4da_frm  is ipv4rx_frms(6);
+		alias length_irdy is ipv4rx_irdys(1);
+		alias proto_irdy  is ipv4rx_irdys(3);
+		alias chksum_irdy is ipv4rx_irdys(4);
+		alias spa_irdy    is ipv4rx_irdys(5);
+		alias ipv4da_irdy is ipv4rx_irdys(6);
 
-	ipv4rx_e : entity hdl4fpga.ipv4_rx
-	port map (
-		mii_clk        => mii_clk,
-		ipv4_data      => ipv4rx_data,
-		ipv4_frm       => ipv4rx_frm,
-		ipv4_irdy      => ipv4rx_irdy,
-
-		ipv4len_irdy   => ipv4lenrx_irdy,
-		ipv4proto_irdy => ipv4protorx_irdy,
-		ipv4sa_irdy    => ipv4rxsa_irdy,
-		ipv4da_frm     => ipv4darx_frm,
-		ipv4da_irdy    => ipv4darx_irdy,
-
-		pl_frm         => ipv4plrx_frm,
-		pl_irdy        => ipv4plrx_irdy);
-
-	ipv4satx_b : block
-
-		signal ipv4sa_frm    : std_logic;
-		signal ipv4sa_irdy   : std_logic;
-		signal ipv4sa_data   : std_logic_vector(ipv4rx_data'range);
-		signal ipv4bcstrx_equ : std_logic;
-		signal ipv4sanll_equ : std_logic;
 	begin
-
-		ipv4sa_frm  <= ipv4sarx_frm;
-		ipv4sa_irdy <= ipv4sarx_irdy or ipv4darx_irdy;
-
-		sarx_e : entity hdl4fpga.sio_ram
+		ipv4_i : entity hdl4fpga.frame_decode
 		generic map (
-			mem_data   => reverse(default_ipv4a,8),
-			mem_length => 32)
+			frame => ipv4rx_frame,
+			size  => ipv4rx_data'length)
 		port map (
-			si_clk  => mii_clk,
-			si_frm  => ipv4sawr_frm,
-			si_irdy => ipv4sawr_irdy,
-			si_trdy => open,
-			si_full => open,
-			si_data => ipv4sawr_data,
+			clk    => miirx_clk,
+			frm    => ipv4rx_frm,
+			irdy   => ipv4rx_irdy,
+			acts   => ipv4rx_acts,
+			frms   => ipv4rx_frms,
+			irdys  => ipv4rx_irdys,
+			trdys  => ipv4rx_trdys);
 
-			so_clk  => mii_clk,
-			so_frm  => ipv4sa_frm,
-			so_irdy => ipv4sa_irdy,
-			so_trdy => ipv4sarx_trdy,
-			so_end  => ipv4sarx_end,
-			so_data => ipv4sa_data);
-
-		nll_e : entity hdl4fpga.sio_muxcmp
-		port map (
-			mux_data  => x"00000000",
-			sio_clk   => mii_clk,
-			sio_frm   => ipv4sawr_frm,
-			sio_irdy  => ipv4sawr_irdy,
-			sio_trdy  => open,
-			si_data   => ipv4sawr_data,
-			so_last   => open,
-			so_equ(0) => ipv4sanll_equ);
-
-		null_p : process (mii_clk)
+		process (miirx_clk)
 		begin
-			if rising_edge(mii_clk) then
-				if ipv4sawr_frm='1' then
-					if ipv4sawr_end='0' then
-						if ipv4sawr_irdy='1' then
-							ipv4sanll_vld <= ipv4sanll_equ;
+			if rising_edge(miirx_clk) then
+				tha1rx_frm    <= sharx_frm;
+				tha1rx_irdy   <= sharx_irdy;
+				ipv4lenrx_frm <= length_frm;
+				sparx_frm     <= spa_frm;
+				sparx_irdy    <= spa_irdy;
+			end if;
+		end process;
+
+		pa_b : block
+			constant dflt_data : std_logic_vector := (ipv4rx_data'range => '0');
+			constant bcst_data : std_logic_vector := (ipv4rx_data'range => '1');
+			signal bcst_equ  : std_logic;
+			signal pa_data   : std_logic_vector(ipv4rx_data'range);
+			signal pa_equ    : std_logic;
+			signal dflt_equ  : std_logic;
+			signal icmp_equ  : std_logic;
+			signal udp_equ   : std_logic;
+		begin
+
+			bcstcmp_i : entity hdl4fpga.sio_cmp
+			port map (
+				clk     => miirx_clk,
+				mr_frm  => ipv4da_frm,
+				mr_irdy => ipv4da_irdy,
+				mr_trdy => open,
+				mr_data => bcst_data,
+				sl_data => ipv4rx_data,
+				equ     => bcst_equ);
+
+			ipaddr_i : entity hdl4fpga.sio_ram
+			generic map (
+				bitdata => reverse(ipv4addr,8))
+			port map (
+				si_clk  => miirx_clk,
+				si_frm  => upspa_frm,
+				si_irdy => upspa_irdy,
+				si_trdy => open,
+				si_data => upspa_data,
+				so_clk  => miirx_clk,
+				so_frm  => ipv4da_frm,
+				so_irdy => ipv4da_irdy,
+				so_trdy => open,
+				so_data => pa_data);
+
+			dfltcmp_i : entity hdl4fpga.sio_cmp
+			port map (
+				clk     => miirx_clk,
+				mr_frm  => ipv4da_frm,
+				mr_irdy => ipv4da_irdy,
+				mr_trdy => open,
+				mr_data => pa_data,
+				sl_data => dflt_data,
+				equ     => dflt_equ);
+
+			pacmp_i : entity hdl4fpga.sio_cmp
+			port map (
+				clk     => miirx_clk,
+				mr_frm  => ipv4da_frm,
+				mr_irdy => ipv4da_irdy,
+				mr_trdy => open,
+				mr_data => pa_data,
+				sl_data => ipv4rx_data,
+				equ     => pa_equ);
+
+			icmpproto_i : entity hdl4fpga.mii_cmp
+			generic map (
+				bitdata => reverse(hdo(frames)**".data.ipv4.proto.icmp",8))
+			port map (
+				mii_clk => miirx_clk,
+				frm     => proto_frm,
+				irdy    => proto_irdy,
+				trdy    => open,
+				data    => ipv4rx_data,
+				equ     => icmp_equ);
+
+			udproto_i : entity hdl4fpga.mii_cmp
+			generic map (
+				bitdata => reverse(hdo(frames)**".data.ipv4.proto.udp",8))
+			port map (
+				mii_clk => miirx_clk,
+				frm     => proto_frm,
+				irdy    => proto_irdy,
+				trdy    => open,
+				data    => ipv4rx_data,
+				equ     => udp_equ);
+
+			icmp_p : process (miirx_clk)
+				variable icmp_vld : std_logic := '0';
+				variable pa_vld   : std_logic := '0';
+			begin
+				if rising_edge(miirx_clk) then
+					if (ipv4rx_frm or ipv4rx_irdy)='0' then
+						 icmp_vld := '0';
+						 pa_vld   := '0';
+					else
+						if (not icmp_vld and icmp_equ)='1' then
+							icmp_vld := '1';
+						end if;
+						if (not pa_vld and (pa_equ or dflt_equ))='1' then
+							pa_vld := '1';
 						end if;
 					end if;
-				end if;
-			end if;
-		end process;
-
-		bcst_e : entity hdl4fpga.sio_muxcmp
-		port map (
-			mux_data  => x"ffffffff",
-			sio_clk   => mii_clk,
-			sio_frm   => ipv4sa_frm,
-			sio_irdy  => ipv4sa_irdy,
-			sio_trdy  => open,
-			si_data   => ipv4rx_data,
-			so_last   => open,
-			so_equ(0) => ipv4bcstrx_equ);
-
-		sarxcmp_e : entity hdl4fpga.sio_cmp
-		port map (
-			si_clk   => mii_clk,
-			si_frm   => ipv4sa_frm,
-			si1_irdy => ipv4sa_irdy,
-			si1_trdy => open,
-			si1_data => ipv4sa_data,
-			si2_irdy => ipv4sa_irdy,
-			si2_trdy => open,
-			si2_data => ipv4rx_data,
-			si_equ   => ipv4sarx_equ);
-
-		ipbcst_p : process (ipv4sarx_end, mii_clk)
-			variable q : std_logic;
-		begin
-			if rising_edge(mii_clk) then
-				if ipv4rx_frm='0' then
-					q  := '0';
-				elsif ipv4sarx_end='0' then
-					if ipv4sa_irdy='1' then
-						q := ipv4bcstrx_equ;
-					end if;
-				end if;
-			end if;
-			ipv4bcst_vld <= ipv4sarx_end and q;
-		end process;
-
-		ipv4a_p : process (ipv4sarx_end, mii_clk)
-			variable q : std_logic;
-		begin
-			if rising_edge(mii_clk) then
-				if ipv4rx_frm='0' then
-					q  := '0';
-				elsif ipv4sarx_end='0' then
-					if ipv4sa_irdy='1' then
-						q := ipv4sarx_equ or ipv4bcstrx_equ or ipv4sanll_vld;
-					end if;
-				end if;
-			end if;
-			ipv4da_vld <= ipv4sarx_end and q;
-		end process;
-
-	end block;
-
-	arbiter_b : block
-		signal dev_req : std_logic_vector(0 to 2-1);
-		signal dev_gnt : std_logic_vector(0 to 2-1);
-		signal gnt     : std_logic_vector(0 to 2-1);
-
-	begin
-
-		dev_req <= icmptx_frm & udptx_frm;
-		arbiter_e : entity hdl4fpga.arbiter
-		port map (
-			clk => mii_clk,
-			req => dev_req,
-			gnt => gnt);
-
-		process (mii_clk)
-		begin
-			if rising_edge(mii_clk) then
-				dev_gnt <= gnt;
-			end if;
-		end process;
-
-		ipv4pltx_frm  <= wirebus(icmptx_frm  & udptx_frm,  dev_gnt);
-		ipv4pltx_irdy <= wirebus(icmptx_irdy & udptx_irdy, dev_gnt);
-		ipv4pltx_end  <= wirebus(icmptx_end  & udptx_end,  dev_gnt);
-		ipv4pltx_data <= wirebus(icmptx_data & udptx_data, dev_gnt);
-
-		ipv4proto_tx  <= wirebus(reverse(ipv4proto_icmp & ipv4proto_udp,8), dev_gnt);
-		ipv4len_data  <= wirebus(icmpipv4len_data & udpipv4len_data, dev_gnt);
-		ipv4len_end   <= wirebus(icmpipv4len_end  & udpipv4len_end,  dev_gnt);
-
-		dlltx_irdy    <= wirebus(icmpdlltx_irdy & udpdlltx_irdy, dev_gnt);
-		dlltx_data    <= wirebus(icmpdlltx_data & udpdlltx_data, dev_gnt);
-		(icmpdlltx_end, udpdlltx_end) <= dev_gnt and (dev_gnt'range => dlltx_end);
-		netlentx_irdy <= wirebus(icmplentx_irdy & udplentx_irdy, dev_gnt);
-		netlentx_data <= wirebus(icmplentx_data & udplentx_data, dev_gnt);
-		netlentx_end  <= wirebus(icmplentx_end  & udplentx_end,  dev_gnt);
-		netdatx_irdy  <= wirebus(icmpdatx_irdy  & udpdatx_irdy,  dev_gnt);
-
-		(icmptx_trdy,  udptx_trdy)  <= dev_gnt and (dev_gnt'range => ipv4pltx_trdy);
-		(icmpdatx_end, udpdatx_end) <= dev_gnt and (dev_gnt'range => netdatx_end);
-
-	end block;
-
-	meta_b : block
-
-		signal ipv4da_irdy  : std_logic;
-		signal ipv4da_trdy  : std_logic;
-		signal ipv4da_data  : std_logic_vector(ipv4rx_data'range);
-
-		signal ipv4sa_trdy : std_logic;
-		signal ipv4sa_end  : std_logic;
-		signal ipv4sa_data : std_logic_vector(ipv4tx_data'range);
-
-	begin
-		ipv4udplen_b : block
-			signal si_data : std_logic_vector(ipv4pltx_data'range);
-			signal so_sum  : std_logic_vector(ipv4pltx_data'range);
-		begin
-    		adjlen_e : entity hdl4fpga.ipv4_adjlen
-    		generic map (
-    			adjust => std_logic_vector(to_unsigned((summation(ipv4hdr_frame)/octect_size),16)))
-    		port map (
-    			sio_clk  => mii_clk,
-    			sio_frm  => ipv4pltx_frm,
-    			sio_irdy => udplentx_irdy,
-    			sio_trdy => open,
-				-- si_data  => ipv4pltx_data,
-				si_data  => udplentx_data,
-    			so_data  => so_sum);
-    	
-			process (mii_clk)
-			begin
-				if rising_edge(mii_clk) then
+					icmprx_frm  <= ipv4rx_frm and pa_vld and icmp_vld;
+					icmprx_data <= ipv4rx_data;
 				end if;
 			end process;
-			si_data <= reverse(so_sum);
 
-    		ipv4len_e : entity hdl4fpga.sio_ram
-    		generic map (
-    			mode_fifo => false,
-    			mem_length => 16)
-    		port map (
-    			si_clk  => mii_clk,
-    			si_frm  => ipv4pltx_frm,
-    			si_irdy => udplentx_irdy,
-    			si_trdy => open,
-    			si_full => udplentx_end,
-    			si_data => si_data,
-    		
-    			so_clk  => mii_clk,
-    			so_frm  => ipv4pltx_frm,
-    			so_irdy => ipv4len_irdy,
-    			so_trdy => open,
-    			so_end  => udpipv4len_end,
-    			so_data => udpipv4len_data);
+			udp_p : process (icmprx_frm, miirx_clk)
+				variable udp_vld  : std_logic := '0';
+				variable pa_vld   : std_logic := '0';
+			begin
+				if rising_edge(miirx_clk) then
+					if (ipv4rx_frm or ipv4rx_irdy)='0' then
+						 udp_vld := '0';
+						 pa_vld  := '0';
+					else
+						if (not udp_vld and udp_equ)='1' then
+							udp_vld := '1';
+						end if;
+						if (not pa_vld and (pa_equ or dflt_equ or bcst_equ))='1' then
+							pa_vld  := '1';
+						end if;
+					end if;
+					udprx_frm  <= ipv4rx_frm and pa_vld and udp_vld;
+					udprx_data <= ipv4rx_data;
+				end if;
+			end process;
+
 		end block;
+	end block;
 
-		ipv4proto_e : entity hdl4fpga.sio_mux
+	tx_b : block
+		signal ipv4pyltx_frm  : std_logic;
+		signal ipv4pyltx_irdy : std_logic;
+		signal ipv4pyltx_trdy : std_logic;
+
+		signal gntd : std_logic_vector(0 to 2-1) := (others => '0');
+		alias  icmp_gntd   is gntd(0);
+		alias  udp_gntd    is gntd(1);
+		constant header_frame : string := compact('{'                     &
+			"   tha:" & string'(hdo(frames)**".format.mac.hwda")    & ',' &
+			"length:" & string'(hdo(frames)**".format.ipv4.length") & ',' &
+			"    da:" & string'(hdo(frames)**".format.ipv4.da")     & ',' &
+			"adjlen:" & string'(hdo(frames)**".format.ipv4.length") & ',' &
+			"    sa:" & string'(hdo(frames)**".format.ipv4.sa")     & '}');
+
+		signal header_frms  : std_logic_vector(0 to length(header_frame));
+		signal header_acts  : std_logic_vector(header_frms'range);
+		signal header_irdys : std_logic_vector(header_frms'range);
+		signal header_trdys : std_logic_vector(header_frms'range);
+		signal header_fins  : std_logic_vector(header_frms'range);
+
+		alias tha_act     is header_acts(0);
+		alias length_act  is header_acts(1);
+		alias length_frm  is header_frms(1);
+		alias length_irdy is header_irdys(1);
+		alias da_frm      is header_frms(2);
+		alias da_irdy     is header_irdys(2);
+		alias da_act      is header_acts(2);
+		alias al_act      is header_acts(3);
+		alias al_frm      is header_frms(3);
+		alias al_irdy     is header_irdys(3);
+		alias sa_act      is header_acts(4);
+		alias sa_frm      is header_frms(4);
+		alias sa_irdy     is header_irdys(4);
+
+		constant ipv4hdr_size   : natural := hdo(frames)**".format.ipv4.length";
+		constant ipv4hdr_length : natural := summation(hdo(frames)**".format.ipv4")/8;
+		constant ipv4hdr_value  : std_logic_vector := std_logic_vector(to_unsigned(ipv4hdr_length, ipv4hdr_size));
+		constant vertos_length : natural :=  -- latticesemi Expecting constant string
+			hdo(frames)**".format.mac.type"     +
+			hdo(frames)**".format.ipv4.verihl"  +
+			hdo(frames)**".format.ipv4.tos";
+		constant vertos_value : string := natural'image(vertos_length); -- latticesemi Expecting constant string
+		constant frags_length : natural := -- latticesemi Expecting constant string
+			hdo(frames)**".format.ipv4.ident"   +
+			hdo(frames)**".format.ipv4.flgsfrg" +
+			hdo(frames)**".format.ipv4.ttl";
+		constant frags_value : string := natural'image(frags_length); -- latticesemi Expecting constant string
+		constant ipv4_frame : string := compact('{'                              &
+				"vertos:" & vertos_value                                & ',' & 
+				"length:" & string'(hdo(frames)**".format.ipv4.length") & ',' &
+				" frags:" & frags_value                                 & ',' & 
+				" proto:" & string'(hdo(frames)**".format.ipv4.proto")  & ',' &
+				"chksum:" & string'(hdo(frames)**".format.ipv4.chksum") & ',' &
+				"    sa:" & string'(hdo(frames)**".format.ipv4.sa")     & ',' &
+				"    da:" & string'(hdo(frames)**".format.ipv4.da")     & '}');
+		constant ipv4hdr_bitdata : std_logic_vector := 
+			std_logic_vector'(hdo(frames)**".data.ipv4.verihl")  &
+			std_logic_vector'(hdo(frames)**".data.ipv4.tos")     &
+			std_logic_vector'(hdo(frames)**".data.ipv4.ident")   &
+			std_logic_vector'(hdo(frames)**".data.ipv4.flgsfrg") &
+			std_logic_vector'(hdo(frames)**".data.ipv4.ttl");
+
+		signal ipv4_frms  : std_logic_vector(0 to length(ipv4_frame));
+		signal ipv4_acts  : std_logic_vector(ipv4_frms'range);
+		signal ipv4_irdys : std_logic_vector(ipv4_frms'range);
+		signal ipv4_trdys : std_logic_vector(ipv4_frms'range);
+
+		signal adjlen_irdy    : std_logic;
+		signal adjlen_init    : std_logic_vector(0 to ipv4hdr_size-1);
+
+		alias ipv4_act        is header_fins(0);
+		alias ipv4_frm        is header_fins(0);
+		signal ipv4_irdy       : std_logic;
+		signal ipv4_fin        : std_logic;
+		alias vertos_act      is ipv4_acts(0);
+		alias vertos_irdy     is ipv4_irdys(0);
+		alias ipv4length_act  is ipv4_acts(1);
+		alias ipv4length_frm  is ipv4_frms(1);
+		alias ipv4length_irdy is ipv4_irdys(1);
+		signal ipv4length_data : std_logic_vector(ipv4tx_data'range);
+		alias frags_act       is ipv4_acts(2);
+		alias frags_irdy      is ipv4_irdys(2);
+		alias ipv4proto_act   is ipv4_acts(3);
+		alias ipv4proto_frm   is ipv4_frms(3);
+		alias ipv4proto_irdy  is ipv4_irdys(3);
+		signal ipv4proto_init  : std_logic_vector(0 to hdo(frames)**".format.ipv4.proto"-1);
+		signal ipv4proto_data  : std_logic_vector(ipv4tx_data'range);
+		alias ipv4chksum_act  is ipv4_acts(4);
+		alias ipv4chksum_frm  is ipv4_frms(4);
+		alias ipv4chksum_irdy is ipv4_irdys(4);
+		signal ipv4chksum_data : std_logic_vector(ipv4tx_data'range);
+		alias ipv4sa_act      is ipv4_acts(5);
+		alias ipv4sa_frm      is ipv4_frms(5);
+		alias ipv4sa_irdy     is ipv4_irdys(5);
+		signal ipv4sa_data     : std_logic_vector(ipv4tx_data'range);
+		alias ipv4da_act      is ipv4_acts(6);
+		alias ipv4da_frm      is ipv4_frms(6);
+		alias ipv4da_irdy     is ipv4_irdys(6);
+		signal ipv4da_data     : std_logic_vector(ipv4tx_data'range);
+
+		alias  rom_frm        is header_fins(0);
+		signal rom_irdy        : std_logic;
+		signal rom_data        : std_logic_vector(ipv4tx_data'range);
+
+		alias  buffer_frm     is ipv4pyltx_frm;
+		signal buffer_irdy     : std_logic;
+		signal buffer_trdy     : std_logic;
+		signal buffer_data     : std_logic_vector(ipv4tx_data'range);
+
+	begin
+
+		arbiter_i : entity hdl4fpga.mii_arbiter
 		port map (
-			mux_data => ipv4proto_tx,
-			sio_clk  => mii_clk,
-			sio_frm  => ipv4pltx_frm,
+			clk   => miitx_clk,
+			gntd  => gntd,
+			frms  => ipv4pyltx_frms,
+			irdys => ipv4pyltx_irdys,
+			trdys => ipv4pyltx_trdys,
+			frm   => ipv4pyltx_frm,
+			irdy  => ipv4pyltx_irdy,
+			trdy  => ipv4pyltx_trdy);
+
+		ipv4pyltx_trdy <= 
+			buffer_trdy when    tha_act='1' else
+			'1'         when length_act='1' else 
+			'1'         when     da_act='1' else 
+			'0'         when   ipv4_fin='0' else
+			buffer_trdy;
+		ipv4pyltx_data <= 
+			icmptx_data when gntd(0)='1' else
+			 udptx_data when gntd(1)='1' else
+			(ipv4pyltx_data'range => '-');
+
+-- disable UDP
+--		gntd <= "10";
+--		ipv4pyltx_frm  <= icmptx_frm;
+--		ipv4pyltx_irdy <= icmptx_irdy;
+--		icmptx_trdy <= 
+--			buffer_trdy when    tha_act='1' else
+--			'1'         when length_act='1' else 
+--			'1'         when     da_act='1' else 
+--			'0'         when   ipv4_fin='0' else
+--			buffer_trdy;
+--		ipv4pyltx_data <= icmptx_data;
+
+		header_i : entity hdl4fpga.frame_decode
+		generic map (
+			frame => header_frame,
+			size  => ipv4tx_data'length)
+		port map (
+			clk   => miitx_clk,
+			frm   => ipv4pyltx_frm,
+			irdy  => ipv4pyltx_irdy,
+			acts  => header_acts,
+			frms  => header_frms,
+			irdys => header_irdys,
+			fins  => header_fins);
+
+		adjlen_init <= ipv4hdr_value when icmp_gntd='0' else (others => '0');
+		adjlen_irdy <= ipv4length_irdy or al_irdy;
+		miiadjlen_i : entity hdl4fpga.mii_adjlen
+		port map (
+			clk     => miitx_clk,
+			init    => adjlen_init,
+			frm     => ipv4_frm,
+			irdy    => length_irdy,
+			si_data => ipv4pyltx_data,
+			so_irdy => adjlen_irdy,
+			so_data => ipv4length_data);
+
+		sa_i : entity hdl4fpga.sio_ram
+		generic map (
+			bitdata => reverse(ipv4addr,8))
+		port map (
+			si_clk  => miirx_clk,
+			si_frm  => upspa_frm,
+			si_irdy => upspa_irdy,
+			si_trdy => open,
+			si_data => upspa_data,
+			so_clk  => miitx_clk,
+			so_frm  => ipv4sa_frm,
+			so_irdy => ipv4sa_irdy,
+			so_trdy => open,
+			so_data => ipv4sa_data);
+
+		da_i : entity hdl4fpga.sio_ram
+		generic map (
+			bitdata => (0 to hdo(frames)**".format.ipv4.da"-1 => '-'))
+		port map (
+			si_clk  => miitx_clk,
+			si_frm  => da_frm,
+			si_irdy => da_irdy,
+			si_trdy => open,
+			si_data => ipv4pyltx_data,
+			so_clk  => miitx_clk,
+			so_frm  => ipv4da_frm,
+			so_irdy => ipv4da_irdy,
+			so_trdy => open,
+			so_data => ipv4da_data);
+
+		ipv4_irdy <= ipv4_act and ipv4pyltx_irdy;
+		ipv4_i : entity hdl4fpga.frame_decode
+		generic map (
+			frame => ipv4_frame,
+			size  => ipv4tx_data'length)
+		port map (
+			clk   => miitx_clk,
+			frm   => ipv4_frm,
+			irdy  => ipv4_irdy,
+			fin   => ipv4_fin,
+			acts  => ipv4_acts,
+			frms  => ipv4_frms,
+			irdys => ipv4_irdys,
+			trdys => ipv4_trdys);
+
+		ipv4_trdys <= (others => buffer_trdy);
+
+		rom_irdy <= vertos_irdy or frags_irdy;
+		rom_i : entity hdl4fpga.sio_rom
+		generic map (
+			bitdata => reverse (std_logic_vector'(hdo(frames)**".data.mac.type.ipv4") & ipv4hdr_bitdata,8))
+		port map (
+			so_clk  => miitx_clk,
+			so_frm  => rom_frm,
+			so_irdy => rom_irdy,
+			so_trdy => open,
+			so_data => rom_data);
+
+		ipv4proto_init <=
+			reverse(hdo(frames)**".data.ipv4.proto.icmp",8) when icmp_gntd='1' else
+			reverse(hdo(frames)**".data.ipv4.proto.udp", 8);
+
+		proto_e : entity hdl4fpga.sio_mux
+		port map (
+			mux_data => ipv4proto_init,
+			sio_clk  => miitx_clk,
+			sio_frm  => ipv4proto_frm,
 			sio_irdy => ipv4proto_irdy,
-			sio_trdy => ipv4proto_trdy,
-			so_end   => ipv4proto_end,
 			so_data  => ipv4proto_data);
 
-		ipv4len_e : entity hdl4fpga.sio_ram
-		generic map (
-			mem_length => 16)
-		port map (
-			si_clk   => mii_clk,
-			si_frm   => ipv4pltx_frm,
-			si_irdy  => icmplentx_irdy,
-			si_trdy  => open,
-			si_full  => icmplentx_end,
-			-- si_data  => ipv4pltx_data,
-			si_data  => icmplentx_data,
+		chksum_b : block
 
-			so_clk   => mii_clk,
-			so_frm   => ipv4pltx_frm,
-			so_irdy  => ipv4len_irdy,
-			so_trdy  => open,
-			so_end   => icmpipv4len_end,
-			so_data  => icmpipv4len_data);
+			signal chksum_init : std_logic_vector(0 to hdo(frames)**".format.ipv4.chksum"-1);
+			signal chksum_irdy : std_logic;
+			signal chksum_data : std_logic_vector(ipv4rx_data'range);
+			signal sa_data     : std_logic_vector(ipv4rx_data'range);
 
-		ipv4da_irdy <= '0' when ipv4sa_end='0' else ipv4atx_irdy;
-		ipv4sa_b : block
-			signal ipv4sard_frm  : std_logic;
-			signal ipv4sard_irdy : std_logic;
 		begin
-			ipv4sard_frm  <= 
-				'1' when  ipv4atx_frm='1' else
-				'0';
-			ipv4sard_irdy  <= 
-				'1' when  ipv4atx_irdy='1' else
-				'0';
 
-			ipv4sa_e : entity hdl4fpga.sio_ram
+			sa_i : entity hdl4fpga.sio_ram
 			generic map (
-				mem_data => reverse(default_ipv4a,8),
-				mem_length => 32)
+				bitdata => reverse(ipv4addr,8))
 			port map (
-				si_clk  => mii_clk,
-				si_frm  => ipv4sawr_frm,
-				si_irdy => ipv4sawr_irdy,
+				si_clk  => miirx_clk,
+				si_frm  => upspa_frm,
+				si_irdy => upspa_irdy,
 				si_trdy => open,
-				si_full => ipv4sawr_end,
-				si_data => ipv4sawr_data,
-	
-				so_clk  => mii_clk,
-				so_frm  => ipv4atx_frm,
-				so_irdy => ipv4sard_irdy,
-				so_trdy => ipv4sa_trdy,
-				so_end  => ipv4sa_end,
-				so_data => ipv4sa_data);
+				si_data => upspa_data,
+				so_clk  => miitx_clk,
+				so_frm  => sa_frm,
+				so_irdy => sa_irdy,
+				so_trdy => open,
+				so_data => sa_data);
+ 
+			chksum_init <= 
+				chksum1(
+					ipv4hdr_bitdata & std_logic_vector'(hdo(frames)**".data.ipv4.proto.icmp"), 
+					natural'(hdo(frames)**".format.ipv4.chksum")) when icmp_gntd='1' else
+				chksum1(
+					ipv4hdr_bitdata & std_logic_vector'(hdo(frames)**".data.ipv4.proto.udp"),
+					natural'(hdo(frames)**".format.ipv4.chksum"));
+
+			chksum_irdy <= da_irdy or al_irdy or sa_irdy;
+			chksum_data <=
+				ipv4length_data when al_act='1' else
+				sa_data         when sa_act='1' else
+				ipv4pyltx_data;
+
+			miiadjlen_i : entity hdl4fpga.mii_adjlen
+			port map (
+				clk     => miitx_clk,
+				init    => chksum_init,
+				frm     => ipv4_frm,
+				irdy    => chksum_irdy,
+				si_data => chksum_data,
+				so_irdy => ipv4chksum_irdy,
+				so_data => ipv4chksum_data);
+
 		end block;
 
-		ipv4da_e : entity hdl4fpga.sio_ram
-		generic map (
-			mem_length => 32)
+		buffer_data <= 
+			ipv4pyltx_data      when        tha_act='1' else
+			rom_data            when     vertos_act='1' else
+			ipv4length_data     when ipv4length_act='1' else
+			rom_data            when      frags_act='1' else
+			ipv4proto_data      when  ipv4proto_act='1' else
+			not ipv4chksum_data when ipv4chksum_act='1' else
+			ipv4sa_data         when     ipv4sa_act='1' else
+			ipv4da_data         when     ipv4da_act='1' else
+			ipv4pyltx_data;
+
+		buffer_irdy <= 
+			ipv4pyltx_irdy when icmp_gntd='1' else
+			ipv4pyltx_irdy or rom_irdy;
+
+		buffer_i : entity hdl4fpga.mii_buffer
 		port map (
-			si_clk   => mii_clk,
-			si_frm   => ipv4pltx_frm,
-			si_irdy  => netdatx_irdy,
-			si_trdy  => open,
-			si_full  => netdatx_end,
-			si_data  => ipv4pltx_data,
-
-			so_clk   => mii_clk,
-			so_frm   => ipv4atx_frm,
-			so_irdy  => ipv4da_irdy,
-			so_trdy  => ipv4da_trdy,
-			so_end   => ipv4atx_end,
-			so_data  => ipv4da_data);
-
-		nettx_end    <= netdatx_end and netlentx_end;
-		ipv4atx_trdy <= ipv4sa_trdy when ipv4sa_end='0' else ipv4da_trdy;
-		ipv4atx_data <= ipv4sa_data when ipv4sa_end='0' else ipv4da_data;
+			src_clk  => miitx_clk,
+			src_frm  => buffer_frm,
+			src_irdy => buffer_irdy,
+			src_trdy => buffer_trdy,
+			src_data => buffer_data,
+			dst_clk  => miitx_clk,
+			dst_frm  => ipv4tx_frm,
+			dst_irdy => ipv4tx_irdy,
+			dst_trdy => ipv4tx_trdy,
+			dst_data => ipv4tx_data);
 
 	end block;
 
-	ipv4tx_e : entity hdl4fpga.ipv4_tx
+	icmpd_i : entity hdl4fpga.icmpd
 	port map (
-		mii_clk        => mii_clk,
+		miirx_clk      => miirx_clk,
+		sharx_frm      => tha1rx_frm,
+		sharx_irdy     => tha1rx_irdy,
+		sharx_trdy     => tha1rx_trdy,
+		sparx_frm      => sparx_frm,
+		sparx_irdy     => sparx_irdy,
+		sparx_trdy     => sparx_trdy,
+		ipv4lenrx_frm  => ipv4lenrx_frm,
+		ipv4lenrx_irdy => ipv4lenrx_irdy,
+		ipv4lenrx_trdy => ipv4lenrx_trdy,
 
-		pl_frm         => ipv4pltx_frm,
-		pl_irdy        => ipv4pltx_irdy,
-		pl_trdy        => ipv4pltx_trdy,
-		pl_end         => ipv4pltx_end,
-		pl_data        => ipv4pltx_data,
+		icmprx_frm     => icmprx_frm,
+		icmprx_irdy    => icmprx_irdy,
+		icmprx_trdy    => icmprx_trdy,
+		icmprx_data    => icmprx_data,
 
-		ipv4_frm       => ipv4tx_frm,
+		miitx_clk      => miitx_clk,
 
-		dlltx_end      => dlltx_end,
+		icmptx_frm     => icmptx_frm,
+		icmptx_irdy    => icmptx_irdy,
+		icmptx_trdy    => icmptx_trdy,
+		icmptx_data    => icmptx_data);
 
-		nettx_irdy     => nettx_irdy,
-		nettx_end      => nettx_end,
-
-		ipv4a_frm      => ipv4atx_frm,
-		ipv4a_irdy     => ipv4atx_irdy,
-		ipv4a_end      => ipv4atx_end,
-		ipv4a_data     => ipv4atx_data,
-
-		ipv4len_irdy   => ipv4len_irdy,
-		ipv4len_data   => ipv4len_data,
-
-		ipv4proto_irdy => ipv4proto_irdy,
-		ipv4proto_trdy => ipv4proto_trdy,
-		ipv4proto_end  => ipv4proto_end,
-		ipv4proto_data => ipv4proto_data,
-
-		ipv4_irdy      => ipv4tx_irdy,
-		ipv4_trdy      => ipv4tx_trdy,
-		ipv4_end       => ipv4tx_end,
-		ipv4_data      => ipv4tx_data);
-
-	-- This is because GHDL. The worst vhdl compiler ever
-	-- Exception TYPES.INTERNAL_ERROR raised
-	-- Exception information:
-	-- raised TYPES.INTERNAL_ERROR : vhdl-errors.adb:30
-
-	proto_e : entity hdl4fpga.sio_muxcmp
+	udp_i: entity hdl4fpga.udp
 	generic map (
-		n => 2)
+		hwaddr => hwaddr)
 	port map (
-		-- mux_data  => reverse(ipv4proto_icmp,8) & reverse(ipv4proto_udp,8),
-		mux_data  => ipv4_protos,
-        sio_clk   => mii_clk,
-        sio_frm   => ipv4rx_frm,
-		sio_irdy  => ipv4protorx_irdy,
-        si_data   => ipv4rx_data,
-		so_last   => protorx_last,
-		so_equ(0) => icmprx_equ,
-		so_equ(1) => udprx_equ);
+		tp => tp,
 
-	icmp_p : process (mii_clk)
-	begin
-		if rising_edge(mii_clk) then
-			if ipv4rx_frm='0' then
-				icmprx_vld <= '0';
-				udprx_vld  <= '0';
-			elsif protorx_last='1' and ipv4protorx_irdy='1' then
-				icmprx_vld <= icmprx_equ;
-				udprx_vld  <= udprx_equ;
-			end if;
-		end if;
-	end process;
-	icmprx_frm  <= ipv4plrx_frm and icmprx_vld and ipv4da_vld;
-	udprx_frm   <= ipv4plrx_frm and udprx_vld  and ipv4da_vld;
-	icmprx_irdy <= icmprx_frm   and ipv4rx_irdy;
+		dhcpcd_req => dhcpcd_req,
+		dhcpcd_rdy => dhcpcd_rdy,
 
-	icmpnetrx_irdy <= ipv4lenrx_irdy or ipv4rxsa_irdy;
-	icmpd_b : block
-		signal tx_frm  : std_logic;
-		signal tx_irdy : std_logic;
-		signal tx_trdy : std_logic;
-		signal tx_end  : std_logic;
-		signal tx_data : std_logic_vector(icmptx_data'range);
-	begin
-		icmpd_e : entity hdl4fpga.icmpd
-		port map (
-			mii_clk     => mii_clk,
-			dll_frm     => dll_frm,
-			dll_irdy    => dll_irdy,
-			fcs_sb      => fcs_sb,
-			fcs_vld     => fcs_vld,
-			net_irdy    => icmpnetrx_irdy,
-	
-			icmprx_frm  => icmprx_frm,
-			icmprx_irdy => icmprx_irdy,
-			icmprx_data => ipv4rx_data,
-	
-			icmptx_frm  => tx_frm,
-			icmptx_irdy => tx_irdy,
-			icmptx_trdy => tx_trdy,
-			icmptx_end  => tx_end,
-			icmptx_data => tx_data);
+		arp_req    => arp_req,
+		arp_rdy    => arp_rdy,
 
-		miibuffer_e : entity hdl4fpga.mii_buffer
-		port map (
-			io_clk => mii_clk,
-			i_frm  => tx_frm,
-			i_irdy => tx_irdy,
-			i_trdy => tx_trdy,
-			i_data => tx_data,
-			i_end  => tx_end,
-			o_frm  => icmptx_frm,
-			o_irdy => icmptx_irdy,
-			o_trdy => icmptx_trdy,
-			o_data => icmptx_data,
-			o_end  => icmptx_end);
+		upspa_frm  => upspa_frm,
+		upspa_irdy => upspa_irdy,
+		upspa_trdy => upspa_trdy,
+		upspa_data => upspa_data,
 
-		icmpdlltx_irdy <= icmptx_irdy and icmptx_trdy;
-		icmpdlltx_data <= icmptx_data;
-		icmplentx_data <= icmptx_data;
-		icmplentx_irdy <= icmptx_irdy when dlltx_end='1' else '0';
-		icmpdatx_irdy  <= icmptx_irdy when icmplentx_end='1' else '0';
-	end block;
+		miirx_clk  => miirx_clk,
 
-	udp_e : entity hdl4fpga.udp
-	port map (
-		mii_clk      => mii_clk,
-		dhcpcd_req   => dhcpcd_req,
-		dhcpcd_rdy   => dhcpcd_rdy,
-		arp_req      => arp_req,
-		arp_rdy      => arp_rdy,
-		udprx_frm    => udprx_frm,
-		udprx_irdy   => ipv4rx_irdy,
-		udprx_data   => ipv4rx_data,
+		sharx_frm  => tha1rx_frm,
+		sharx_irdy => tha1rx_irdy,
+		sharx_trdy => udptharx_trdy,
 
-		hwda_frm     => hwda_frm,
-		hwda_irdy    => hwda_irdy,
-		hwda_trdy    => hwda_trdy,
-		hwda_last    => hwda_last,
-		hwda_equ     => hwda_equ,
-		hwdarx_vld   => hwdarx_vld,
+		ipv4lenrx_frm  => ipv4lenrx_frm,
+		ipv4lenrx_irdy => ipv4lenrx_irdy,
+		ipv4lenrx_trdy => udplenrx_trdy,
 
-		plrx_frm     => udpplrx_frm,
-		plrx_irdy    => udpplrx_irdy,
-		plrx_trdy    => open, --udpplrx_trdy,
-		plrx_cmmt    => plrx_cmmt,
-		plrx_rllbk   => plrx_rllbk,
-		plrx_data    => udpplrx_data,
+		sparx_frm  => sparx_frm,
+		sparx_irdy => sparx_irdy,
+		sparx_trdy => udpsparx_trdy,
 
-		pltx_frm     => pltx_frm,
-		pltx_irdy    => pltx_irdy,
-		pltx_trdy    => pltx_trdy,
-		pltx_data    => pltx_data,
-		pltx_end     => pltx_end,
+		udprx_frm  => udprx_frm,
+		udprx_irdy => udprx_irdy,
+		udprx_trdy => udprx_trdy,
+		udprx_data => udprx_data,
 
-		ipv4sawr_frm  => ipv4sawr_frm,
-		ipv4sawr_irdy => ipv4sawr_irdy,
-		ipv4sawr_data => ipv4sawr_data,
-		ipv4sawr_end  => ipv4sawr_end,
+		pylrx_frm  => udppylrx_frm,
+		pylrx_irdy => udppylrx_irdy,
+		pylrx_trdy => udppylrx_trdy,
+		pylrx_data => udppylrx_data,
 
-		dlltx_irdy    => udpdlltx_irdy,
-		dlltx_data    => udpdlltx_data,
-		dlltx_end     => udpdlltx_end,
-		netdatx_irdy  => udpdatx_irdy,
-		netdatx_end   => udpdatx_end,
-		netlentx_irdy => udplentx_irdy,
-		netlentx_end  => udplentx_end,
-		netlentx_data => udplentx_data,
-		nettx_end     => nettx_end,
+		miitx_clk  => miitx_clk,
 
-		udptx_frm     => udptx_frm,
-		udptx_irdy    => udptx_irdy,
-		udptx_trdy    => udptx_trdy,
-		udptx_end     => udptx_end ,
-		udptx_data    => udptx_data);
+		pyltx_frm  => udppyltx_frm,
+		pyltx_irdy => udppyltx_irdy,
+		pyltx_trdy => udppyltx_trdy,
+		pyltx_data => udppyltx_data,
 
-	plrx_data <= udpplrx_data;
+		udptx_frm  => udptx_frm,
+		udptx_irdy => udptx_irdy,
+		udptx_trdy => udptx_trdy,
+		udptx_data => udptx_data);
+
+--	tp(1) <= udptx_frm;
+--	tp(2) <= udptx_irdy and udptx_trdy;
+--	tp(3 to 3+udptx_data'length-1) <= udptx_data;
+
 end;

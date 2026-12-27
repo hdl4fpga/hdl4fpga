@@ -56,8 +56,12 @@ end;
 
 architecture def of sdram_stream is
 
-	signal fifo1_frm : std_logic;
-	signal src1_irdy : std_logic;
+	constant fifoa_settings : string := "{depth:4,latency:true,overflow:false,synchronous:false}";
+	constant fifob_depth    : string := natural'image(buffer_size);
+	constant fifob_settings : string := "{depth:" & fifob_depth & ",latency:true,overflow:false}";
+
+	signal fifo1_frm  : std_logic;
+	signal src1_irdy  : std_logic;
 	signal fifo1_irdy : std_logic;
 	signal fifo1_trdy : std_logic := '1';
 	signal fifo1_data : std_logic_vector(stream_data'range);
@@ -65,7 +69,7 @@ architecture def of sdram_stream is
 	signal fifo_irdy : std_logic;
 	signal fifo_trdy : std_logic;
 	signal fifo_data : std_logic_vector(ctlr_do'range);
-	signal xdata : std_logic_vector(ctlr_do'range);
+	signal xdata     : std_logic_vector(ctlr_do'range);
 
 	signal wm_req : std_logic := '0';
 	signal wm_rdy : std_logic := '0';
@@ -156,49 +160,43 @@ begin
 	src1_irdy <= stream_frm and stream_irdy;
 	fifoa_e : entity hdl4fpga.fifo
 	generic map (
-		max_depth  => 4,
-		async_mode => true,
-		latency    => 1,
-		check_sov  => false,
-		check_dov  => true)
+		settings => fifoa_settings)
 	port map (
+		mode(0)  => stream_frm,
+		mode(1)  => stream_frm,
+
 		src_clk  => stream_clk,
-		-- src_frm  => stream_frm,
 		src_irdy => src1_irdy,
 		src_data => stream_data,
 
 		dst_clk  => ctlr_clk,
-		dst_frm  => fifo1_frm,
 		dst_irdy => fifo1_irdy,
 		dst_trdy => fifo1_trdy,
 		dst_data => fifo1_data);
 
-	serdes_e : entity hdl4fpga.serlzr
+	serlzr_i : entity hdl4fpga.serlzr
 	generic map (
 		fifo_mode => false,
 		lsdfirst  => false)
 	port map (
 		src_clk   => ctlr_clk,
-		src_frm   => fifo1_frm,
+		-- src_frm   => fifo1_frm,
 		src_irdy  => fifo1_irdy,
 		src_trdy  => fifo1_trdy,
 		src_data  => fifo1_data,
 		dst_clk   => ctlr_clk,
-		dst_frm   => fifo1_frm,
+	--	dst_frm   => fifo1_frm,
 		dst_irdy  => fifo_irdy,
 		dst_trdy  => fifo_trdy,
 		dst_data  => fifo_data);
 
 	fifob_e : entity hdl4fpga.fifo
 	generic map (
-		max_depth  => buffer_size,
-		async_mode => false,
-		latency    => 1,
-		check_sov  => false,
-		check_dov  => true)
+		settings => fifob_settings)
 	port map (
+		mode(0)  => fifo1_frm,
+		mode(1)  => fifo1_frm,
 		src_clk  => ctlr_clk,
-		src_frm  => fifo1_frm,
 		src_irdy => fifo_irdy,
 		src_trdy => fifo_trdy,
 		src_data => fifo_data,

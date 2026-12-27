@@ -149,6 +149,11 @@ begin
 
 	dma_b : block
 
+		constant fifo_settings : string := "{" &
+			   "depth:8,"     & 
+			 "latency:false," &  -- RCD latency greater than 2
+			"overflow:false}";
+
 		signal reload : std_logic;
 
 		signal ena   : std_logic;
@@ -271,18 +276,15 @@ begin
 		col_frm <= not load;
 		col_e : entity hdl4fpga.fifo
 		generic map (
-			max_depth => 8,
-			sync_read => false, 
-			latency   => 1, -- RCD latency greater than 2
-			check_sov => false,
-			check_dov => true)
+			settings => fifo_settings)
 		port map (
+			mode(0)   => col_frm,
+			mode(1)   => '0',
 			src_clk   => dmatrans_clk,
 			src_irdy  => ena,
 			src_trdy  => open,
 			src_data  => col,
 			dst_clk   => dmatrans_clk,
-			dst_frm   => col_frm,
 			dst_irdy  => open,
 			dst_trdy  => ctlr_cas,
 			dst_data  => ddrdma_col);

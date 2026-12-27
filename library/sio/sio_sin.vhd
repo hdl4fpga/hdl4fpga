@@ -24,153 +24,92 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 library hdl4fpga;
+use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
 
 entity sio_sin is
-	generic (
-		debug     : boolean := false);
 	port (
-		sin_clk   : in  std_logic;
-		sin_frm   : in  std_logic;
-		sin_irdy  : in  std_logic := '1';
-		sin_trdy  : buffer std_logic;
-		sin_data  : in  std_logic_vector;
+		clk        : in  std_logic;
+		frm        : in  std_logic;
+		irdy       : in  std_logic;
+		trdy       : out std_logic;
+		data       : in  std_logic_vector;
 
-		data_frm  : out std_logic;
-		data_irdy : out std_logic;
-		sout_irdy : out std_logic;
-		data_ptr  : out std_logic_vector(8-1 downto 0);
+		rid_act    : buffer std_logic;
+		len_act    : buffer std_logic;
+		pyl_act    : buffer std_logic;
 
-		rgtr_frm  : out std_logic;
-		rgtr_irdy : buffer std_logic;
-		rgtr_trdy : in  std_logic := '1';
-		rgtr_idv  : out std_logic;
-		rgtr_id   : out std_logic_vector(8-1 downto 0);
-		rgtr_lv   : out std_logic;
-		rgtr_len  : buffer std_logic_vector(8-1 downto 0);
-		rgtr_dv   : out std_logic;
-		rgtr_data : out std_logic_vector;
-		tp        : out std_logic_vector(1 to 32));
+		rgtr_frm   : buffer std_logic;
+		rgtr_irdy  : buffer std_logic;
+		rgtr_trdy  : in  std_logic := '1');
+
 end;
 
 architecture beh of sio_sin is
 
-	signal des8_irdy : std_logic;
-	signal des8_data : std_logic_vector(rgtr_id'range);
-	signal rev8_data : std_logic_vector(des8_data'range); -- Xilinx ISE's bug
+	signal rgtr_last : std_logic;
 
-	type states is (s_id, s_size, s_data);
-	signal stt : states;
+	constant frame : string := "{rid:8,length:8}";
+	signal acts    : std_logic_vector(0 to length(frame));
+	signal frms    : std_logic_vector(acts'range);
+	signal irdys   : std_logic_vector(acts'range);
+	signal trdys   : std_logic_vector(acts'range);
+
+	alias rid_frm  is frms(0);
+	alias len_frm  is frms(1);
+	alias pyl_frm  is frms(2);
+	alias rid_irdy is irdys(0);
+	alias len_irdy is irdys(1);
+	alias pyl_irdy is irdys(2);
 
 begin
 
-	byte_e : entity hdl4fpga.serdes
+	trdys <= (others => rgtr_trdy);
+	decode_i : entity hdl4fpga.frame_decode
 	generic map (
-		debug => debug)
+		frame => frame,
+		size  => data'length)
 	port map (
-		serdes_clk => sin_clk,
-		serdes_frm => sin_frm,
-		ser_irdy   => sin_irdy,
-		ser_data   => sin_data,
+		clk   => clk,
+		frm   => rgtr_frm,
+		irdy  => rgtr_irdy,
+		trdy  => trdy,
+		last  => rgtr_last,
+		frms  => frms,
+		acts  => acts,
+		irdys => irdys,
+		trdys => trdys);
+	(rid_act, len_act, pyl_act) <= acts;
 
-		des_irdy   => des8_irdy,
-		des_data   => des8_data);
-	rev8_data <= reverse(des8_data);
-
-	tp(1) <= sin_frm;
-	tp(2) <= des8_irdy;
-	tp(3 to 10) <= des8_data;
-
-	process (sin_clk)
-		variable rid  : std_logic_vector(rgtr_id'range);
-		variable len  : unsigned(0 to rgtr_id'length);
-		variable data : unsigned(rgtr_data'range);
-		variable ptr  : unsigned(rgtr_id'range);
-		variable idv  : std_logic;
-		variable lv   : std_logic;
-		variable dv   : std_logic;
-
+	process (frm, irdy, len_act, clk)
+		-- variable cntr : unsigned(0 to hdo(frame)**".length"+unsigned_num_bits(8/data'length)-1); -- Xilinx ISE 14.7 bug
+		-- alias    algn : unsigned(0 to hdo(frame)**".length"-1) is cntr(1 to hdo(frame)**".length"); -- Xilinx ISE 14.7 bug
+		constant length : natural := hdo(frame)**".length"; -- Xilinx ISE 14.7 bug
+		variable cntr   : unsigned(0 to length+unsigned_num_bits(8/data'length)-1);
+		alias    algn   : unsigned(0 to length-1) is cntr(1 to length);
 	begin
-		if rising_edge(sin_clk) then
-			if rgtr_trdy='1' or to_stdulogic(to_bit(rgtr_irdy))='0' then
-				if sin_frm='0' then
-					ptr := (others => '0');
-					len := (others => '0');
-					idv := '0';
-					lv  := '0';
-					dv  := '0';
-					stt <= s_id;
-				elsif des8_irdy='1' then
-					case stt is
-					when s_id =>
-						ptr := (others => '0');
---						rid := setif(rid'ascending, des8_data, reverse(des8_data));
-						rid := setif(rid'ascending, des8_data, rev8_data); -- Xilinx ISE's bug returns '0's
-						len := (others => '0');
-						idv := '1';
-						lv  := '0';
-						dv  := '0';
-						stt <= s_size;
-					when s_size =>
-						ptr := (others => '0');
---						len := resize(unsigned(setif(rid'ascending, des8_data, reverse(des8_data))), len'length); -- Xilinx ISE's bug returns '0's
-						len := resize(unsigned(setif(rid'ascending, des8_data, rev8_data)), len'length);
-						idv := '1';
-						lv  := '1';
-						dv  := '0';
-						stt <= s_data;
-					when s_data =>
-						ptr := ptr + 1;
-						len := len - 1;
-						if len(0)='1' then
-							idv := '0';
-							stt <= s_id;
-						else
-							idv := '1';
-							stt <= s_data;
-						end if;
-						lv  := '0';
-						dv  := '1';
-					end case;
-
-				end if;
-				rgtr_frm  <= to_stdulogic(to_bit(sin_frm));
-				data_frm  <= setif(stt=s_data);
-				rgtr_irdy <= des8_irdy;
-				sout_irdy <= sin_irdy;
-				data_irdy <= des8_irdy and setif(stt=s_data);
-				rgtr_dv   <= des8_irdy and len(0);
-
-				rgtr_idv  <= idv;
-				rgtr_id   <= rid;
-				rgtr_lv   <= lv;
-				rgtr_len  <= std_logic_vector(len(1 to des8_data'length));
-
-				if sin_irdy='1' then
-					if sin_data'ascending=data'ascending then
-						data(sin_data'range) := unsigned(sin_data);
-						if sin_data'ascending then
-							data := data rol sin_data'length;
-						else
-							data := data ror sin_data'length;
-						end if;
-					else
-						if sin_data'ascending then
-							data := data rol sin_data'length;
-						else
-							data := data ror sin_data'length;
-						end if;
-						data(sin_data'reverse_range) := unsigned(sin_data);
+		if rising_edge(clk) then
+			if (frm or irdy)='1' then
+				if (irdy and rgtr_trdy)='1' then
+					if len_act='1' then
+						algn := rotate_left(algn, data'length);
+						algn(data'range) := reverse(unsigned(data));
+						cntr(0) := '0';
+					elsif pyl_act='1' then
+						cntr := cntr - 1;
 					end if;
 				end if;
-
-				rgtr_data <= setif(rgtr_data'ascending=sin_data'ascending, std_logic_vector(data), reverse(std_logic_vector(data)));
-
-				data_ptr  <= std_logic_vector(ptr);
+			else
+				cntr(0) := '1';
 			end if;
 		end if;
+		if cntr/=0 then
+			rgtr_frm <= frm;
+		elsif irdy='0' then
+			rgtr_frm <= frm;
+		else
+			rgtr_frm <= '0';
+		end if;
 	end process;
-	sin_trdy <= not to_stdulogic(to_bit(rgtr_irdy)) or rgtr_trdy;
-
-
+	rgtr_irdy <= irdy;
 end;

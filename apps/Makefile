@@ -1,51 +1,119 @@
-OS := $(shell echo $(OS))
+CC          ?= gcc
+PKG_CONFIG  ?= pkg-config
+CFLAGS      ?= -O3 -Wall -Wextra
+CPPFLAGS    ?=
+LDFLAGS     ?=
+LDLIBS      ?=
 
-ifeq ($(OS), Windows_NT)
-	EXE = .exe
-	LIBUSB_PATH    ?= '.'
-	LIBUSB_NAME    ?= 'usb-1.0'
+# Detect Windows vs. Unix-like environments
+ifeq ($(OS),Windows_NT)
+	EXE            := .exe
+	MKDIR           = mkdir
+	RM_RF           = rmdir /S /Q
+	LIBUSB_PATH    ?= .
+	LIBUSB_NAME    ?= usb-1.0
 	LIBUSB_INCLUDE ?= -I$(LIBUSB_PATH)/include
 	LIBUSB_LIBRARY ?= -L$(LIBUSB_PATH)/lib -l$(LIBUSB_NAME) -static
 	WSOCK          ?= -lws2_32
+	PORTAL_CFLAGS  :=
+	PORTAL_LIBS    :=
 else
-	UNAME := $(shell uname)
+	EXE            :=
+	MKDIR           = mkdir -p
+	RM_RF           = rm -rf
+	UNAME_S        := $(shell uname -s)
 	LIBUSB_NAME    ?= usb-1.0
+	LIBUSB_INCLUDE ?=
 	LIBUSB_LIBRARY ?= -l$(LIBUSB_NAME)
+	WSOCK          :=
+	PORTAL_CFLAGS  := $(shell $(PKG_CONFIG) --cflags libelogind 2>/dev/null)
+	PORTAL_LIBS    := $(shell $(PKG_CONFIG) --libs libelogind 2>/dev/null)
 endif
 
-all : bin bin/rgb8topixel$(EXE) bin/format$(EXE) bin/bundle$(EXE) bin/waveform$(EXE) bin/rqstdata$(EXE) bin/siosend$(EXE) bin/memtest$(EXE) bin/usbtest$(EXE)
+SRC_DIR := src
+OBJ_DIR := build/obj
+BIN_DIR := bin
 
-bin :
-	mkdir bin
+TARGETS := \
+	$(BIN_DIR)/portal_launch$(EXE) \
+	$(BIN_DIR)/remote_fb_sender$(EXE) \
+	$(BIN_DIR)/rgb8topixel$(EXE) \
+	$(BIN_DIR)/format$(EXE) \
+	$(BIN_DIR)/bundle$(EXE) \
+	$(BIN_DIR)/waveform$(EXE) \
+	$(BIN_DIR)/rqstdata$(EXE) \
+	$(BIN_DIR)/siosend$(EXE) \
+	$(BIN_DIR)/memtest$(EXE) \
+	$(BIN_DIR)/usbtest$(EXE)
 
-bin/rgb8topixel$(EXE) : src/rgb8topixel.c
-	gcc -O3 src/rgb8topixel.c -o bin/rgb8topixel
+USB_TARGETS := \
+	$(BIN_DIR)/remote_fb_sender$(EXE) \
+	$(BIN_DIR)/siosend$(EXE) \
+	$(BIN_DIR)/memtest$(EXE) \
+	$(BIN_DIR)/usbtest$(EXE) \
+	$(BIN_DIR)/rqstdata$(EXE) \
+	$(BIN_DIR)/waveform$(EXE)
 
-bin/format$(EXE) : src/format.c
-	gcc -O3 src/format.c -o bin/format
+.PHONY: all clean distclean
 
-bin/bundle$(EXE) : src/bundle.c
-	gcc -O3 src/bundle.c -o bin/bundle
+all: $(TARGETS)
 
-bin/usbtest$(EXE) : src/usbtest.c src/lfsr.c
-	gcc -O3 $(LIBUSB_INCLUDE) src/usbtest.c src/lfsr.c $(LIBUSB_LIBRARY) -o bin/usbtest
+# Shared object rules (enables incremental builds & parallel make -j)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(MKDIR) $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-bin/siosend$(EXE) : src/hdlc.h src/hdlc.c src/siolib.h src/siolib.c src/siosend.c
-	gcc -O3 $(LIBUSB_INCLUDE) src/siolib.c src/hdlc.c src/siosend.c $(WSOCK) $(LIBUSB_LIBRARY) -o bin/siosend
+# Per-target flags
+$(OBJ_DIR)/portal_launch.o: CFLAGS += -O2 $(PORTAL_CFLAGS)
+$(USB_TARGETS): CPPFLAGS += $(LIBUSB_INCLUDE)
 
-bin/rqstdata$(EXE) : src/rqstdata.c
-	gcc -O3 $(LIBUSB_INCLUDE) src/rqstdata.c -o bin/rqstdata
+# Executables
+$(BIN_DIR)/portal_launch$(EXE): $(OBJ_DIR)/portal_launch.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(PORTAL_LIBS) $(LDLIBS)
 
-bin/waveform$(EXE) : src/waveform.c
-	gcc -O3 $(LIBUSB_INCLUDE) src/waveform.c -o bin/waveform
+$(BIN_DIR)/rgb8topixel$(EXE): $(OBJ_DIR)/rgb8topixel.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
-bin/memtest$(EXE) : src/lfsr.h src/lfsr.c src/hdlc.h src/hdlc.c src/siolib.h src/siolib.c src/memtest.c
-	gcc -O3 $(LIBUSB_INCLUDE) src/lfsr.c src/siolib.c src/hdlc.c src/memtest.c $(WSOCK) $(LIBUSB_LIBRARY) -o bin/memtest
+$(BIN_DIR)/format$(EXE): $(OBJ_DIR)/format.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
-clean :
-ifeq ($(OS), Windows_NT)
-	del /Q /F /S bin
-	rmdir bin
-else
-	rm  -rf ./bin
-endif
+$(BIN_DIR)/bundle$(EXE): $(OBJ_DIR)/bundle.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(BIN_DIR)/rqstdata$(EXE): $(OBJ_DIR)/rqstdata.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(BIN_DIR)/waveform$(EXE): $(OBJ_DIR)/waveform.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(BIN_DIR)/usbtest$(EXE): $(OBJ_DIR)/usbtest.o $(OBJ_DIR)/lfsr.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LIBUSB_LIBRARY) $(LDLIBS)
+
+$(BIN_DIR)/remote_fb_sender$(EXE): $(OBJ_DIR)/remote_fb_sender.o $(OBJ_DIR)/siolib.o $(OBJ_DIR)/hdlc.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LIBUSB_LIBRARY) $(WSOCK) $(LDLIBS)
+
+$(BIN_DIR)/siosend$(EXE): $(OBJ_DIR)/siosend.o $(OBJ_DIR)/siolib.o $(OBJ_DIR)/hdlc.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LIBUSB_LIBRARY) $(WSOCK) $(LDLIBS)
+
+$(BIN_DIR)/memtest$(EXE): $(OBJ_DIR)/memtest.o $(OBJ_DIR)/lfsr.o $(OBJ_DIR)/siolib.o $(OBJ_DIR)/hdlc.o
+	@$(MKDIR) $(@D)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LIBUSB_LIBRARY) $(WSOCK) $(LDLIBS)
+
+# Header dependency tracking
+DEPS := $(wildcard $(OBJ_DIR)/*.d)
+-include $(DEPS)
+
+clean:
+	-$(RM_RF) $(BIN_DIR)
+
+distclean: clean
+	-$(RM_RF) build

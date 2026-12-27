@@ -86,7 +86,7 @@ struct rgtr_node *rawdata2rgtr(char unsigned *data, int len);
 struct rgtr_node *childrgtrs(struct rgtr *rgtr);
 int unsigned rgtr2int (struct rgtr_node *node);
 struct rgtr_node *rcvd_rgtr();
-struct rgtr_node *set_acknode(struct rgtr_node *node, int ack, int dup) ;
+struct rgtr_node *set_acknode(struct rgtr_node *node, int ack);
 
 #define print_rgtr(x)  fprint_rgtr(stderr, x)
 #define print_rgtrs(x) fprint_rgtrs(stderr, x)

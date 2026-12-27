@@ -28,21 +28,34 @@ use hdl4fpga.hdo.all;
 use hdl4fpga.base.all;
 use hdl4fpga.ipoepkg.all;
 use hdl4fpga.videopkg.all;
-use hdl4fpga.cgafonts.all;
+use hdl4fpga.xc7a_profiles.all;
 
 library unisim;
 use unisim.vcomponents.all;
 
 architecture ser_debug of arty is
 
-	constant settings : string := '{'  &
-		"video:{"                      &
-			"dcm:{"                    & 
-				"clkfbout_mult: 12,"   &
-				"clkout0_divide: 8,"   &
-				"freq_in: 100.0e6},"   &
-			"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
-			"pixel:"   & "{R:1,G:1,B:1}}}";
+	constant presets : string := "["                                                              &
+		"hdmi: {"                                                                                 &
+			"io_link: io_ipoe,"                                                                   &
+			"video:{"                                                                             &
+				"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))       & ',' &
+				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1280x720'.'@60'.'64mhz'")   & ',' &
+				"gear:"    & "2"                                                                  & ',' &
+				"pixel:"   & "{R:8,G:8,B:8}}}"                                                    & ',' &
+		"vga: {"                                                                                  &
+			"io_link:"     & "io_ipoe"                                                            & ',' &
+			"video:{"                                                                             &
+				"dcm:{"                                                                           &
+					"clkfbout_mult_f:"   & "12"                                                   & ',' &
+					"clkout0_divide_f:"  & "8"                                                    & ',' &
+					"freq_in: 100.0e6}"                                                           & ',' &
+				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
+				"pixel:"   & "{R:1,G:1,B:1}}}]";
+
+
+	constant settings : string := hdo(presets)**".vga";
+	constant io_link  : string := settings**".io_link";
 
 	alias sys_clk is gclk100;
 
@@ -58,12 +71,13 @@ architecture ser_debug of arty is
 
 	signal videoio_clk     : std_logic;
 	signal video_clk       : std_logic;
+	signal video_clkx2     : std_logic;
 	signal video_shift_clk : std_logic;
 	signal video_lck       : std_logic;
 	signal video_hzsync    : std_logic;
 	signal video_vtsync    : std_logic;
 	signal video_pixel     : std_logic_vector(settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1 downto 0);
-	signal dvid_crgb       : std_logic_vector(4*hdo(settings)**".video.gear=1" downto 0);
+	signal dvid_crgb       : std_logic_vector(4*hdo(settings)**".video.gear=2"-1 downto 0);
 
 	signal ser_clk         : std_logic;
 	signal ser_frm         : std_logic;
@@ -85,53 +99,66 @@ begin
 
 	videodcm_i : entity hdl4fpga.xc7a_videodcm
 	generic map(
-		settings => hdo(settings)**".video.dcm")
+		settings => hdo(settings)**".video")
 	port map(
-		clk       => sys_clk,
-		video_clk => video_clk);
+		clk             => sys_clk,
+		video_clkx2     => video_clkx2,
+		video_shift_clk => video_shift_clk,
+		video_clk       => video_clk);
 
-	mii_e : entity hdl4fpga.link_mii
-	generic map (
-		rmii          => false,
-		default_mac   => x"00_40_00_01_02_03",
-		default_ipv4a => aton("192.168.0.14"),
-		n             => eth_rxd'length)
-	port map (
-		tp         => tp,
-		si_frm     => si_frm,
-		si_irdy    => si_irdy,
-		si_trdy    => si_trdy,
-		si_end     => si_end,
-		si_data    => si_data,
-	
-		so_frm     => so_frm,
-		so_irdy    => so_irdy,
-		so_trdy    => so_trdy,
-		so_data    => so_data,
-		dhcp_btn   => btn0,
-		mii_txc    => eth_tx_clk,
-		mii_txen   => eth_tx_en,
-		mii_txd    => eth_txd,
+	ipoe_g : if io_link="io_ipoe" generate
+		signal mii_txc  : std_logic;
+		signal mii_txd  : std_logic_vector(eth_rxd'range);
+		signal mii_txen : std_logic;
+	begin
+		mii_e : entity hdl4fpga.link_mii
+		generic map (
+			rmii_enable => false,
+			hwaddr   => x"00_40_00_01_02_03",
+			ipv4addr => aton("192.168.0.14"),
+			n        => eth_rxd'length)
+		port map (
+			tp       => tp,
+			si_frm   => si_frm,
+			si_irdy  => si_irdy,
+			si_trdy  => si_trdy,
+			si_data  => si_data,
+		
+			so_frm   => so_frm,
+			so_irdy  => so_irdy,
+			so_trdy  => so_trdy,
+			so_data  => so_data,
+			dhcp_btn => btn0,
 
-		mii_rxc    => eth_rx_clk,
-		mii_rxdv   => eth_rx_dv, 
-		mii_rxd    => eth_rxd);   
+			mii_txc  => eth_tx_clk,
+			mii_txen => mii_txen,
+			mii_txd  => mii_txd,
 
-	ser_clk  <= eth_tx_clk;
-	ser_frm  <= tp(2);
-	ser_irdy <= eth_tx_en;
-	ser_data <= eth_txd;
+			mii_rxc  => eth_rx_clk,
+			mii_rxdv => eth_rx_dv, 
+			mii_rxd  => eth_rxd);   
+
+		process(eth_rx_clk)
+		begin
+			if rising_edge(eth_rx_clk) then
+				eth_tx_en  <= mii_txen;
+				eth_txd    <= mii_txd;
+			end if;
+		end process;
+
+	end generate;
 
 	ser_debug_e : entity hdl4fpga.ser_debug
 	generic map (
 		settings => hdo(settings)**".video")
 	port map (
 		ser_clk      => ser_clk, 
-		ser_frm      => ser_frm, 
-		ser_irdy     => ser_irdy, 
-		ser_data     => ser_data, 
+		ser_frm      => tp(1), 
+		ser_irdy     => tp(2),
+		ser_data     => tp(3 to 3+8-1), 
 		
 		video_clk    => video_clk,
+		video_shift_clk => video_shift_clk,
 		video_hzsync => video_hzsync,
 		video_vtsync => video_vtsync,
 		video_pixel  => video_pixel,
@@ -148,24 +175,36 @@ begin
 		end if;
 	end process;
 
-	ddrck_obufds : obufds
-	generic map (
-		iostandard => "DIFF_SSTL135")
-	port map (
-		i  => '0',
-		o  => ddr3_clk_p,
-		ob => ddr3_clk_n);
-
-	ddrdqs_g : for i in ddr3_dqs_p'range generate
-		iobuf_i : obufds
+	hdmi_g : if integer'(hdo(settings)**".video.gear=1") > 1 generate
+		signal q : std_logic_vector(0 to 4-1);
+		signal p : std_logic_vector(q'range);
+		signal n : std_logic_vector(p'range);
+	begin
+		oddr_i : entity hdl4fpga.ogbx
 		generic map (
-			iostandard => "DIFF_SSTL135")
+			device => hdo(settings)**".sdram.phy_data.device",
+			size   => 4,
+			gear   => hdo(settings)**".video.gear")
 		port map (
-			i   => 'Z',
-			o  => ddr3_dqs_p(i),
-			ob => ddr3_dqs_n(i));
-	end generate;
+			clk   => video_shift_clk,
+			clkx2 => video_clkx2,
+			d     => dvid_crgb,
+			q     => q);
 
+		hdmi_g : for i in q'range generate
+			obufds_i : obufds
+			generic map (
+				iostandard => "TMDS_33",
+				slew => "FAST")
+			port map (
+				i  => q(i),
+				o  => p(i),
+				ob => n(i));
+		end generate;
+		(jb(1), jb(3), jb(7), jb(9))  <= p;
+		(jb(2), jb(4), jb(8), jb(10)) <= n;
+
+	end generate;
 
 	eth_rstn <= '1';
 	eth_mdc  <= '0';

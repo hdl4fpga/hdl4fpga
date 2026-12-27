@@ -610,7 +610,7 @@ package body usbpkg is
 			value(offset) := '{';
 			append(value, value_length, offset+length, "}");
 			length := length + value_length;
- 		end;
+		end;
 
 		procedure get_strings(
 			variable value  : inout string;

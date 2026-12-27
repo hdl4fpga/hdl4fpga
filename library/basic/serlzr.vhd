@@ -32,13 +32,13 @@ entity serlzr is
 		lsdfirst  : boolean := true);
 	port (
 		src_clk   : in  std_logic;
-		src_frm   : in  std_logic := '1';
+		src_frm   : in  std_logic := '0';
 		src_irdy  : in  std_logic := '1';
 		src_trdy  : out std_logic := '1';
 		src_data  : in  std_logic_vector;
-		dst_clk   : in  std_logic := '1';
-		dst_frm   : in  std_logic := '1';
-		dst_irdy  : buffer std_logic;
+		dst_clk   : in  std_logic := '-';
+		dst_frm   : out std_logic := '0';
+		dst_irdy  : out std_logic := '0';
 		dst_trdy  : in  std_logic := '1';
 		dst_data  : buffer std_logic_vector);
 end;
@@ -161,8 +161,8 @@ begin
 		report CR & "(MAX => " & natural'image(mm(0)) & ", MASK0 => " & hdl4fpga.base.to_string((to_unsigned(mm(1), shf'length))) & ", MASK1 => " & hdl4fpga.base.to_string((to_unsigned(mm(2), shf'length))) & ")"
 		severity note;
 
-	srcgtdst_g : if src_data'length > dst_data'length generate
-		signal fifo_trdy : std_logic;
+	srcgedst_g : if src_data'length >= dst_data'length generate
+		signal fifo_trdy : std_logic := '0';
 		signal fifo_data : std_logic_vector(src_data'range);
 	begin
 		fifooff_g : if not fifo_mode generate
@@ -180,36 +180,44 @@ begin
 				out_data => fifo_data);
 		end generate;
 
-		none0_g : if true or src_data'length mod dst_data'length /= 0 generate 
+		none0_g : if src_data'length mod dst_data'length /= 0 generate 
 			src_trdy <= fifo_trdy;
 			process (dst_clk)
-				variable shr : unsigned(rgtr'range);
-				variable acc : unsigned(shf'range) := (others => '0');
+				variable shr  : unsigned(rgtr'range);
+				variable acc  : unsigned(shf'range) := (others => '0');
+				variable irdy : std_logic;
 			begin 
 				if rising_edge(dst_clk) then
-					if dst_frm='0' then
-						acc := (others => '0');
-						dst_irdy  <= '0';
+					if src_frm='0' then
+						acc  := (others => '0');
+						irdy := '0';
 						fifo_trdy <= '0';
 					elsif acc >= dst_data'length then 
 						if dst_trdy='1' then
 							acc := acc - dst_data'length;
 						end if;
 						fifo_trdy <= '0';
-						dst_irdy  <= '1';
+						irdy := '1';
 	   				elsif dst_trdy='1' then
 						if src_irdy='1' then
 							shr := shift_left(shr, src_data'length);
-							shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(fifo_data), fifo_data));
+							-- Xilinx 14.7 synthesys bug
+							-- shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(fifo_data), fifo_data));
+							if lsdfirst then
+								shr(src_data'length-1 downto 0) := unsigned(reverse(fifo_data));
+							else
+								shr(src_data'length-1 downto 0) := unsigned(fifo_data);
+							end if;
 							acc := acc + (src_data'length - dst_data'length);
 							fifo_trdy <= '1';
-							dst_irdy  <= '1';
+							irdy := '1';
 						else
-							dst_irdy  <= '0';
+							irdy := '0';
 						end if;
 					end if;
 					shf  <= std_logic_vector(acc(shf'range) and to_unsigned(mm(1), shf'length));
 					rgtr <= std_logic_vector(shr);
+					dst_irdy <= irdy;
 				end if;
 			end process;
 
@@ -225,39 +233,73 @@ begin
 			dst_data <= reverse(shfd(dst_data'length-1 downto 0)) when lsdfirst else shfd(dst_data'length-1 downto 0);
 		end generate;
 
-		mod0_g : if false and src_data'length mod dst_data'length = 0 generate 
-			process (dst_clk)
-				variable shr : unsigned(rgtr'range);
-				variable acc : unsigned(shf'range) := (others => '0');
+		mod0_g : if src_data'length mod dst_data'length = 0 generate 
+			process (dst_trdy, dst_clk)
+				variable irdy : std_logic;
+				variable shr  : unsigned(rgtr'range);
+				variable acc  : natural range 0 to 2**shf'length := 0;
+				variable shr_empty : std_logic;
 			begin
 				if rising_edge(dst_clk) then
-					if dst_frm='0' then
-						acc := (others => '0');
-						dst_irdy  <= '0';
-						fifo_trdy <= '0';
-					elsif acc >= dst_data'length then 
-						if dst_trdy='1' then
+					if (src_frm or src_irdy)='0' and acc < dst_data'length then
+						irdy := '0';
+						acc  :=  0;
+					elsif acc=0 then
+						if src_irdy='1' then
+							if not lsdfirst then
+								shr(src_data'length-1 downto 0) := unsigned(reverse(fifo_data));
+							else
+								shr(src_data'length-1 downto 0) := unsigned(fifo_data);
+							end if;
+							acc := src_data'length;
+						end if;
+					elsif dst_trdy='1' then
+						if acc > dst_data'length then 
 							shr := shift_right(shr, dst_data'length);
 							acc := acc - dst_data'length;
-						end if;
-						fifo_trdy <= '0';
-						dst_irdy  <= '1';
-	   				elsif dst_trdy='1' then
-						if src_irdy='1' then
-							shr(src_data'length-1 downto 0) := unsigned(setif(not lsdfirst,reverse(fifo_data), fifo_data));
-							acc := acc + (src_data'length - dst_data'length);
-							fifo_trdy <= '1';
-							dst_irdy  <= '1';
+						elsif (src_frm and src_irdy)='1' then
+							if not lsdfirst then
+								shr(src_data'length-1 downto 0) := unsigned(reverse(fifo_data));
+							else
+								shr(src_data'length-1 downto 0) := unsigned(fifo_data);
+							end if;
+							acc := src_data'length;
 						else
-							dst_irdy  <= '0';
+						    acc := 0;
 						end if;
 					end if;
+					if acc > dst_data'length then
+						shr_empty := '0';
+					else
+						shr_empty := '1';
+					end if;
+					if acc >= dst_data'length then
+						irdy := '1';
+					else
+						irdy := '0';
+					end if;
+					if src_frm='1' then
+						dst_frm <= '1';
+					elsif acc >= dst_data'length then
+						dst_frm <= '1';
+					else
+						dst_frm <= '0';
+					end if;
 					rgtr <= std_logic_vector(shr);
+					dst_irdy <= irdy;
+				end if;
+				if acc=0 then
+					fifo_trdy <= '1';
+				elsif acc <= dst_data'length then
+					fifo_trdy <= shr_empty and dst_trdy;
+				else
+					fifo_trdy <= '0';
 				end if;
 			end process;
-
-			dst_data <= setif(not lsdfirst, reverse(rgtr(dst_data'length-1 downto 0)), rgtr(dst_data'length-1 downto 0));
-
+			src_trdy <= fifo_trdy and (src_frm or src_irdy);
+			dst_data <= 
+				rgtr(dst_data'length-1 downto 0) when lsdfirst else 
+				reverse(rgtr(dst_data'length-1 downto 0)); 
 		end generate;
 	end generate;
 
@@ -285,7 +327,13 @@ begin
 							fifo_irdy <= '0';
 						end if;
 						shr := shift_left(shr, src_data'length);
-						shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(src_data), src_data));
+						-- Xilinx 14.7 synthesys bug
+						-- shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(src_data), src_data));
+						if lsdfirst then
+							shr(src_data'length-1 downto 0) := unsigned(reverse(src_data));
+						else
+							shr(src_data'length-1 downto 0) := unsigned(src_data);
+						end if;
 					end if;
 					shf  <= std_logic_vector(acc and to_unsigned(mm(1) mod src_data'length, acc'length));
 					rgtr <= std_logic_vector(shr);
@@ -316,47 +364,56 @@ begin
 		fifo_off_g : if not fifo_mode generate 
 			signal rgtr : std_logic_vector(mcm(src_data'length,dst_data'length)-1 downto 0);
 			signal sel  : unsigned(0 to unsigned_num_bits(rgtr'length/dst_data'length-1)-1) := (others => '0');
+			signal full : std_logic;
+			signal acc  : unsigned(0 to unsigned_num_bits(rgtr'length-1)-1) := (others => '0');
 		begin
+			full <= 
+				'0' when src_frm='0'  else
+				'0' when src_irdy='0' else
+				'0' when acc < rgtr'length-src_data'length else
+				'1';
+
 			process (src_clk, dst_clk)
 				variable shr  : unsigned(rgtr'range);
-				variable acc  : unsigned(0 to unsigned_num_bits(shr'length-1)-1);
-				variable full : bit;
+				variable irdy : std_logic := '0';
 			begin 
 				if rising_edge(src_clk) then
-					if to_bit(src_frm)='0' then
-						acc  := (others => '0');
-						full := '0';
+					if (src_frm or src_irdy)='0' and acc < dst_data'length then
+						acc  <= (others => '0');
 					elsif src_irdy='1' then
 						if acc >= shr'length-src_data'length then 
-							acc  := (others => '0');
-							full := '1';
+							acc  <= (others => '0');
 						else
-							acc  := acc + src_data'length;
-							full := '0';
+							acc  <= acc + src_data'length;
 						end if;
 						shr := shift_left(shr, src_data'length);
-						shr(src_data'length-1 downto 0) := unsigned(setif(lsdfirst,reverse(src_data), src_data));
+						if lsdfirst then
+							shr(src_data'length-1 downto 0) := unsigned(reverse(src_data));
+						else
+							shr(src_data'length-1 downto 0) := unsigned(src_data);
+						end if;
 						if full='1' then
 							rgtr <= std_logic_vector(shr);
 						end if;
-					else
-						full := '0';
 					end if;
 				end if;
 
 				if rising_edge(dst_clk) then
 					if full='1' then
 						sel <= (others => '0');
-						dst_irdy <= '1';
+						irdy := '1';
 					elsif rgtr'length=dst_data'length then
-						sel <= (others => '0');
-						dst_irdy <= '0';
+						if (irdy and dst_trdy)='1' then
+							sel <= (others => '0');
+							irdy := '0';
+						end if;
 					elsif sel < unsigned_num_bits(rgtr'length/dst_data'length-1) then
 						sel <= sel + 1;
-						dst_irdy <= src_frm;
+						irdy := src_frm;
 					else
-						dst_irdy <= '0';
+						irdy := '0';
 					end if;
+					dst_irdy <= irdy;
 				end if;
 			end process;
 	

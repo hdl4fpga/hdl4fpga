@@ -79,6 +79,11 @@ package hdo is
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
+		return unsigned;
+
+	function "**" (
+		constant object : hdo;
+		constant path   : string)
 		return character;
 
 	function "**" (
@@ -326,10 +331,12 @@ package body hdo is
 			return std_logic_vector is
 			constant log2base : natural := unsigned_num_bits(base-1);
 			variable n        : natural;
+			variable i        : natural;
 			variable retval   : std_logic_vector(0 to log2base*value'length-1);
 		begin
 			n := value'left;
-			for i in 0 to value'length-1 loop
+			i := 0;
+			for j in value'range loop
 				for l in value'range loop    -- avoid synthesizes tools loop-warnings
 					exit when value(n)/='_'; -- avoid synthesizes tools loop-warnings
 
@@ -339,9 +346,10 @@ package body hdo is
 					end if;
 				end loop;
 				retval(i*log2base to (i+1)*log2base-1) := to_stdlogicvector(value(n), base);
+				i := i + 1;
 				n := n + 1;
 				if n > value'right then
-					return retval(0 to (i+1)*log2base-1);
+					return retval(0 to i*log2base-1);
 				end if;
 			end loop;
 			return retval;
@@ -397,49 +405,57 @@ package body hdo is
 	function to_real(
 		constant value : string) 
 		return real is
-		variable idx  : natural;
+		variable pos  : natural;
 		variable sign : character;
 		variable mant : real;
 		variable exp  : integer;
 	begin
-		idx := value'left;
-		case value(idx) is
+		pos := value'left;
+		case value(pos) is
 		when '+'|'-' =>
-			sign := value(idx);
-			idx  := idx + 1;
+			sign := value(pos);
+			pos  := pos + 1;
 		when others =>
 			sign := '+';
 		end case;
 
 		mant := 0.0;
 		for l in value'range loop -- avoid synthesizes tools loop-warnings
-			exit when idx > value'right; -- avoid synthesizes tools loop-warnings
+			exit when pos > value'right; -- avoid synthesizes tools loop-warnings
 
-			if value(idx)='.' then
-				idx := idx + 1;
+			if value(pos)='.' then
+				pos := pos + 1;
 				exit;
 			end if;
-			mant := 10.0*mant + real(character'pos(value(idx))-character'pos('0'));
-			idx  := idx + 1;
+			if not isdigit(value(pos)) then
+				assert false
+					report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
+					severity failure;
+			end if;
+			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
+			pos  := pos + 1;
 		end loop;
 
 		exp := 0;
 		for l in value'range loop -- avoid synthesizes tools loop-warnings
-			exit when idx > value'right; -- avoid synthesizes tools loop-warnings
+			exit when pos > value'right; -- avoid synthesizes tools loop-warnings
 
-			if value(idx)='e' then
-				idx := idx + 1;
+			if value(pos)='e' then
+				pos := pos + 1;
 				exit;
 			end if;
-			if not isdigit(value(idx)) then -- Xilinx ISE 14.7 warning complain
-				report "to_real() : wrong character " & character'image(value(idx)) & " in value : " & value
+			if not isdigit(value(pos)) then -- Xilinx ISE 14.7 warning complain
+				report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
 				severity failure; 
 			end if; 
-			mant := 10.0*mant + real(character'pos(value(idx))-character'pos('0'));
+			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
 			exp  := exp + 1;
-			idx  := idx + 1;
+			pos  := pos + 1;
 		end loop;
-		while exp > 0 loop
+
+	
+		for i in value'range loop	-- while exp > 0 loop
+			exit when exp <= 0;	    -- while exp > 0 loop
 			mant := mant / 10.0;
 			exp  := exp - 1;
 		end loop;
@@ -448,24 +464,24 @@ package body hdo is
 			mant := -mant;
 		end if;
 
-		if idx > value'right then
+		if pos > value'right then
 			return mant;
 		end if;
 
-		case value(idx) is
+		case value(pos) is
 		when '+'|'-' =>
-			sign := value(idx);
-			idx  := idx + 1;
+			sign := value(pos);
+			pos  := pos + 1;
 		when others =>
 			sign := '+';
 		end case;
 
 		exp := 0;
 		for l in value'range loop           -- avoid synthesizes tools loop-warnings
-			exit when idx > value'right;    -- avoid synthesizes tools loop-warnings
+			exit when pos > value'right;    -- avoid synthesizes tools loop-warnings
 
-			exp := 10*exp + (character'pos(value(idx))-character'pos('0'));
-			idx := idx + 1;
+			exp := 10*exp + (character'pos(value(pos))-character'pos('0'));
+			pos := pos + 1;
 		end loop;
 		if sign='-' then
 			exp := -exp;
@@ -502,20 +518,20 @@ package body hdo is
 				j := j - 1;
 				content(i) := arg(j);
 			end loop;
-			return '(' & positive'image(position) & " to " & positive'image(position+length-1) & ')' & '=' & content;
+			return '(' & positive'image(position) & " to " & natural'image(position+length-1) & ')' & '=' & content;
 		else
 			if length > 0 then 
 				content(1 to length+2) := '"' & arg(position to position+length-1) & '"';
 			else
 				content(1 to 2) := '"' & '"';
 			end if;
-			return '(' & positive'image(position) & " to " & positive'image(position+length-1) & ')' & '=' & content(1 to length+2);
+			return '(' & positive'image(position) & " to " & natural'image(position+length-1) & ')' & '=' & content(1 to length+2);
 		end if;
 	end;
 
 	function field (
-		constant name   : string;
-		constant arg    : string;
+		constant name     : string;
+		constant arg      : string;
 		constant position : positive;
 		constant length   : natural)
 		return string is
@@ -524,8 +540,8 @@ package body hdo is
 	end;
 
 	function field (
-		constant name   : string;
-		constant arg    : string;
+		constant name     : string;
+		constant arg      : string;
 		constant position : positive)
 		return string is
 	begin
@@ -570,53 +586,53 @@ package body hdo is
 
 	procedure parse_string (
 		constant object         : in  string;
-		variable postion        : inout positive;
+		variable position       : inout positive;
 		variable value_position : inout positive;
 		variable value_length   : inout natural) is
-		variable aphos  : boolean := false;
+		variable quote  : character := NUL;
 		variable bkslh  : boolean := false;
 	begin
 
-		skipws(object, postion);
-		value_position := postion;
+		skipws(object, position);
+		value_position := position;
 		for l in object'range loop           -- Avoid synthesizes tools loop-warnings
-			exit when postion > object'right; -- Avoid synthesizes tools loop-warnings
+			exit when position > object'right; -- Avoid synthesizes tools loop-warnings
 
-			if object(postion)='\' then
+			if bkslh then
+				position := position + 1;
+				bkslh := false;
+			elsif object(position)='\' then
 				bkslh := true;
-				next;
-			elsif (postion-value_position)=0 then
-				if object(postion)=''' then
-					aphos  := true;
-					value_position := postion;
-					postion := postion + 1;
-					next;
-				end if;
-			end if;
-			if not bkslh then
-				if aphos then
-					if object(postion)=''' then
-						postion := postion + 1;
+				position := position + 1;
+			elsif (position-value_position)=0 and (object(position)=''' or object(position)='"') then
+					quote  := object(position);
+					value_position := position;
+					position := position + 1;
+			elsif quote/=NUL then
+					if object(position)=quote then
+						position := position + 1;
+						quote := NUL;
 						exit;
 					else
-						postion := postion + 1;
+						position := position + 1;
 					end if;
-				elsif isalnum(object(postion)) then
-					postion := postion + 1;
+			elsif isalnum(object(position)) then
+					position := position + 1;
 				else
-					case object(postion) is
+					case object(position) is
 					when '-'|'_' =>
-						postion := postion + 1;
+						position := position + 1;
 					when others =>
 						exit;
 					end case;
 				end if;
-			else
-				postion := postion + 1;
-				bkslh := false;
-			end if;
 		end loop;
-		value_length := postion-value_position;
+		value_length := position-value_position;
+		if quote/=NUL then
+			assert false
+				report "unterminated quoted string " & field(object, value_position, value_length)
+				severity failure;
+		end if;
 	end;
 
 	function compare_string (
@@ -636,22 +652,22 @@ package body hdo is
 
 	procedure parse_natural (
 		constant object         : in    string;
-		variable postion        : inout positive;
+		variable position       : inout positive;
 		variable value_position : inout positive;
 		variable value_length   : inout natural) is
 	begin
-		skipws(object, postion);
-		value_position := postion;
+		skipws(object, position);
+		value_position := position;
 		for l in object'range loop            -- Avoid synthesizes tools loop-warnings
-			exit when postion > object'right; -- Avoid synthesizes tools loop-warnings
+			exit when position > object'right; -- Avoid synthesizes tools loop-warnings
 
-			if isalnum(object(postion)) then
-				postion := postion + 1;
+			if isalnum(object(position)) then
+				position := position + 1;
 			else
 				exit;
 			end if;
 		end loop;
-		value_length := postion-value_position;
+		value_length := position-value_position;
 	end;
 
 	function max (
@@ -712,7 +728,6 @@ package body hdo is
 		variable domain_length    : natural;
 		variable default_position : positive;
 		variable default_length   : natural;
-
 
 
 		procedure parse_domain (
@@ -831,7 +846,7 @@ package body hdo is
 				stptr := stptr - 1;
 			end;
 
-			variable aphos  : boolean := false;
+			variable quote  : character := NUL;
 			variable bkslh  : boolean := false;
 			variable list   : boolean := false;
 		begin
@@ -839,7 +854,7 @@ package body hdo is
 			skipws(object, position);
 			value_position := position;
 			for i in value_position to object'right loop
-				if not aphos and not bkslh then
+				if quote=NUL and not bkslh then
 					case object(position) is
 					when '['|'{' =>
 						if stptr=stack'left then 
@@ -847,7 +862,14 @@ package body hdo is
 								list := true;
 							end if;
 						end if;
-						push(stptr, object(position));
+						if not (stptr<=stack'right) then
+							assert false
+								report "parse_value nesting exceeds " & natural'image(stack'length)
+								severity failure;
+						end if;
+						if stptr<=stack'right then
+							push(stptr, object(position));
+						end if;
 					when ',' =>
 						if stptr=stack'left then
 							exit;
@@ -877,14 +899,14 @@ package body hdo is
 					when others =>
 					end case;
 				end if;
-				if not bkslh then
-					if object(position)='\' then
-						bkslh := true;
-					elsif object(position)=''' then
-						aphos := not aphos;
-					end if;
-				else
+				if bkslh then
 					bkslh := false;
+				elsif object(position)='\' then
+					bkslh := true;
+				elsif quote=NUL and (object(position)=''' or object(position)='"') then
+					quote := object(position);
+				elsif quote/=NUL and object(position)=quote then
+					quote := NUL;
 				end if;
 				position := position + 1;
 				if list then
@@ -892,8 +914,18 @@ package body hdo is
 						exit;
 					end if;
 				end if;
-			end loop;
-			value_length := position-value_position;
+		end loop;
+		value_length := position-value_position;
+		if not (quote=NUL) then
+			assert false
+				report "unterminated quoted value " & field(object, value_position, value_length)
+				severity failure;
+		end if;
+		if not (stptr=stack'left) then 
+			assert FALSE
+			report "unterminated nested value " & field(object, value_position, value_length)
+			severity failure;
+		end if;
 
 		end;
 
@@ -908,33 +940,38 @@ package body hdo is
 			variable path_length    : inout natural) is
 		begin
 
-			if position <= object'right then
-	    		parse_string(object, position, value_position, value_length);
-	    		skipws(object, position);
-	    		tag_position := value_position;
-	    		tag_length   := 0;
-	    		if position <= object'right then
-	    			if value_length=0 then
-	    				tag_length     := 0;
-	    				value_position := position;
-	    				value_length   := object'right-position+1; 
-	    				parse_value(object, position, value_position, value_length);
-	    			elsif object(position)/=':' then
-	    				tag_length     := 0;
-	    				tag_position   := value_position;
 
-	    			else
-	    				tag_position   := value_position;
-	    				tag_length     := value_length;
-	    				position       := position + 1;
-	    				skipws(object, position);
-	    				parse_value(object, position, value_position, value_length);
+			if position > object'right then
+					-- return; -- Xilinx 14.7 doesn't like a return in a procedure
+			else
 
-	    			end if;
-	    		else
-	    		end if;
-	    		skipws(object, position);
-	    		parse_path(object, position, path_position, path_length);
+				parse_string(object, position, value_position, value_length);
+				skipws(object, position);
+				tag_position := value_position;
+				tag_length   := 0;
+				if position <= object'right then
+					if value_length=0 then
+						tag_length     := 0;
+						value_position := position;
+						value_length   := object'right-position+1; 
+						parse_value(object, position, value_position, value_length);
+					elsif object(position)/=':' then
+						tag_length     := 0;
+						tag_position   := value_position;
+
+					else
+						tag_position   := value_position;
+						tag_length     := value_length;
+						position       := position + 1;
+						skipws(object, position);
+						parse_value(object, position, value_position, value_length);
+
+					end if;
+				else
+				end if;
+				skipws(object, position);
+				parse_path(object, position, path_position, path_length);
+
 			end if;
 		end;
 			
@@ -1041,7 +1078,7 @@ package body hdo is
 					end if;
 					if open_char/='{' then
 						assert false
-							report "wrong close path at " & at(object, position) & " opened by " & character'image(open_char)
+								report "wrong close path at " & at(object, position) & " opened by " & character'image(open_char)
 							severity failure;
 					end if;
 
@@ -1079,7 +1116,9 @@ package body hdo is
 						value_position := position;
 						value_length   := 0;
 
-						exit;
+						if closed then
+							exit;
+						end if;
 					end if;
 				elsif to_integer(object(domain_position to domain_position+domain_length-1)) <= index then
 					value_position := tag_position;
@@ -1168,11 +1207,11 @@ package body hdo is
 	function resolve (
 		constant object : string)
 		return boolean is
-		constant true_value : string := "true";
+		constant true_value     : string := "true";
 		variable value_position : positive;
-		variable value_length : natural;
-		variable tag_position : positive;
-		variable tag_length : natural;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
 		resolve (object, value_position, value_length, tag_position, tag_length);
 		if value_length/=true_value'length then          -- avoid synthesizes tools length-warnings
@@ -1187,9 +1226,9 @@ package body hdo is
 		constant object : string)
 		return integer is
 		variable value_position : positive;
-		variable value_length : natural;
-		variable tag_position : positive;
-		variable tag_length : natural;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
 		resolve (object, value_position, value_length, tag_position, tag_length);
 		return to_integer(object(value_position to value_position+value_length-1));
@@ -1199,11 +1238,14 @@ package body hdo is
 		constant object : string)
 		return real is
 		variable value_position : positive;
-		variable value_length : natural;
-		variable tag_position : positive;
-		variable tag_length : natural;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
 		resolve (object, value_position, value_length, tag_position, tag_length);
+		if value_length=0 then
+			return 0.0;
+		end if;
 		return to_real(object(value_position to value_position+value_length-1));
 	end;
 
@@ -1211,17 +1253,20 @@ package body hdo is
 		constant object : string)
 		return std_logic_vector is
 		variable value_position : positive;
-		variable value_length : natural;
-		variable tag_position : positive;
-		variable tag_length : natural;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
 		resolve (object, value_position, value_length, tag_position, tag_length);
+		if value_length=0 then
+			return "X";
+		end if;
 		return to_stdlogicvector(escaped(object(value_position to value_position+value_length-1)));
 	end;
 
 	function "**" (
 		constant object : hdo;
-		constant path : string)
+		constant path   : string)
 		return boolean is
 	begin
 		return resolve(string(object) & path);
@@ -1229,7 +1274,7 @@ package body hdo is
 
 	function "**" (
 		constant object : hdo;
-		constant path : string)
+		constant path   : string)
 		return integer is
 		variable retval : integer;
 	begin
@@ -1239,7 +1284,7 @@ package body hdo is
 
 	function "**" (
 		constant object : hdo;
-		constant path : string)
+		constant path   : string)
 		return real is
 	begin
 		return resolve(string(object) & path);
@@ -1247,7 +1292,7 @@ package body hdo is
 
 	function "**" (
 		constant object : hdo;
-		constant path : string)
+		constant path   : string)
 		return std_ulogic is
 		constant value : string := escaped(resolve(string(object) & path));
 	begin
@@ -1265,7 +1310,15 @@ package body hdo is
 
 	function "**" (
 		constant object : hdo;
-		constant path : string)
+		constant path   : string)
+		return unsigned is
+	begin
+		return unsigned(std_logic_vector'(resolve(string(object) & path)));
+	end;
+
+	function "**" (
+		constant object : hdo;
+		constant path   : string)
 		return std_logic_vector is
 	begin
 		return resolve(string(object) & path);
@@ -1303,9 +1356,9 @@ package body hdo is
 		constant object : hdo)
 		return string is
 		variable value_position : positive;
-		variable value_length : natural;
+		variable value_length   : natural;
 		variable tag_position   : positive;
-		variable tag_length   : natural;
+		variable tag_length     : natural;
 	begin
 		resolve (object, value_position, value_length, tag_position, tag_length);
 		return object(tag_position to tag_position+tag_length-1);
@@ -1314,7 +1367,7 @@ package body hdo is
 	procedure escaped (
 		variable retval : inout string;
 		variable length : inout natural;
-		constant object    : in    string) is
+		constant object : in    string) is
 		variable escape : boolean;
 		variable bkslh  : boolean;
 	begin

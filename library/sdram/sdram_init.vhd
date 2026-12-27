@@ -186,8 +186,6 @@ begin
 		constant MRD     : natural := max(natural(real'(hdo(sdramtmng_data)**".tMRD=0")/ctlr_tcp),1);
 		constant REFi    : natural := max(natural(real'(hdo(sdramtmng_data)**".tREFI")/ctlr_tcp),1);
 		constant RFC     : natural := max(natural(real'(hdo(sdramtmng_data)**".tRFC")/ctlr_tcp),1);
-		constant tRFC10  : real    := (hdo(sdramtmng_data)**".tRFC"+10.0e-9)/ctlr_tcp;
-		constant RFC10   : natural := max(natural(tRFC10/ctlr_tcp),1);
 		constant cDLL    : natural := hdo(gentmng_data)**".cDLL=1";
 		constant ZQINIT  : natural := hdo(gentmng_data)**".ZQINIT=1";
 		constant MODu    : natural := hdo(gentmng_data)**".MODu=1";
@@ -217,18 +215,22 @@ begin
 		begin
 			n := 0;
 			for i in 0 to init_seq_length-1 loop
-				assert n < timers'length
-					report "get_timers () : n => " & natural'image(n) & " greater than timers length " & natural'image(timers'length)
-					severity failure;
+				if not (n < timers'length) then
+					assert false
+						report "get_timers () : n => " & natural'image(n) & " greater than timers length " & natural'image(timers'length)
+						severity failure;
+				end if;
 				assert not debug
 					report  "get_timers () : timer id => " & string'(hdo(init_seq)**('['&natural'image(n)&"].timer"))
 					severity note;
 				timers(n) := hdo(sdram_timers)**('.' & string'(hdo(init_seq)**('['&natural'image(n)&"].timer")));
 				n := n + 1;
 			end loop;
-			assert n/=0 
-				report "get_timers() : init_seq => "&'"'& init_seq & '"' & " invalid init_seq"
-				severity failure;
+			if not (n/=0) then
+				assert false
+					report "get_timers() : init_seq => "&'"'& init_seq & '"' & " invalid init_seq"
+					severity failure;
+			end if;
 			return timers(0 to n-1);
 		end;
 
@@ -305,7 +307,7 @@ begin
 
 		mem_e : entity hdl4fpga.rom
 		generic map (
-			bitrom  => timerbits,
+			bitdata  => timerbits,
 			latency => 0)
 		port map (
 			clk  => sdram_init_clk,

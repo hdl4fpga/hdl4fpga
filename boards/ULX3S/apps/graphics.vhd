@@ -36,25 +36,26 @@ use ecp5u.components.all;
 architecture graphics of ulx3s is
 
 	constant settings : string := "{"                                                               &
-		"io_link: io_usb,"                                                                          &
+		"io_link: io_ipoe,"                                                                         &
 		"video:{"                                                                                   &
-			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'40mhz'", 36.0e6)) & ',' &
+			"dcm:"          & string'(hdl4fpga.ecp5_profiles.video_dcm(".'25mhz'.'98mhz'", 36.0e6)) & ',' &
 			"videoio_freq:" & "36.0e6"                                                              & ',' &
 			"gear:"         & "2"                                                                   & ',' &
-			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'800x600'.'@60'.'40mhz'")     & ',' &
+			"timings:"      & string'(hdl4fpga.videopkg.timings_db**".'1600x900'.'@60'.'98mhz'")    & ',' &
 			"pixel:{"                                                                               &
 				"R:8"                                                                               & ',' &
 				"G:8"                                                                               & ',' &
 				"B:8}}"                                                                             & ',' &
 		"sdram:{"                                                                                   &
-			"dcm:"       & string'(hdl4fpga.ecp5_profiles.sdram_dcm(".'25mhz'.'133mhz'"))           & ',' &
+			"dcm:"       & string'(hdl4fpga.ecp5_profiles.sdram_dcm(".'25mhz'.'200mhz'"))           & ',' &
 			"chip_data:" & string'(hdo(sdram_db)**".MT48LC16M16MA2-7E")                             & ',' &
 			"phy_data:"  & string'(hdo(phy_db)**".ecp5g1")                                          & ',' &
-			"cl:"        & "'010'}}";
+			"cl:"        & "'011'}}";
 
 	constant io_link      : string  := settings**".io_link";
 	constant baudrate     : natural := 3000000;
 
+	alias sys_rst is fire1;
 	alias sys_clk is clk_25mhz;
 
 	signal video_clk       : std_logic;
@@ -62,7 +63,7 @@ architecture graphics of ulx3s is
 	signal video_shift_clk : std_logic;
 	signal video_eclk      : std_logic;
 	signal video_pixel     : std_logic_vector(settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1 downto 0);
-	signal dvid_crgb       : std_logic_vector(4*settings**".video.gear=2"-1 downto 0);
+	signal graphichs_crgb  : std_logic_vector(4*settings**".video.gear=2"-1 downto 0);
 	signal videoio_clk     : std_logic;
 
 	constant sdram_gear    : natural := hdo(settings)**".sdram.phy_data.orgz.gear";
@@ -99,13 +100,22 @@ architecture graphics of ulx3s is
 	signal si_end          : std_logic;
 	signal si_data         : std_logic_vector(0 to 8-1);
 
+	constant monitor       : boolean := false;
+	constant monitor2      : boolean := true;
+	signal ser_clk         : std_logic;
+	signal ser_frm         : std_logic;
+	signal ser_irdy        : std_logic :='1';
+	signal ser_data        : std_logic_vector(0 to setif(io_link="io_ipoe", 2,1)-1);
+	signal monitor_crgb    : std_logic_vector(graphichs_crgb'range);
+	signal monitor2_crgb   : std_logic_vector(graphichs_crgb'range);
+	signal tp              : std_logic_vector(1 to 32);
 begin
 
 	videodcm_e : entity hdl4fpga.ecp5_videodcm
 	generic map (
 		settings     => settings**".video")
 	port map (
-		rst         => right,
+		rst         => sys_rst,
 		clk         => sys_clk,
 		videoio_clk => videoio_clk,
 		video_clk   => video_clk,
@@ -138,7 +148,7 @@ begin
 
 	hdlc_g : if io_link="io_hdlc" generate
 		constant uart_freq : real := 30.0e6;
-		signal uart_clk : std_logic;
+		signal uart_clk : std_logic := '0';
 	begin
 
 		nodebug_g : if not debug generate
@@ -147,10 +157,9 @@ begin
 		end generate;
 
 		debug_g : if debug generate
-			uart_clk <= not to_stdulogic(to_bit(uart_clk)) after 0.1 ns /2;
-			sio_clk  <= not to_stdulogic(to_bit(uart_clk)) after 0.1 ns /2;
+			uart_clk <= not uart_clk after 0.1 ns /2;
+			sio_clk  <= not uart_clk after 0.1 ns /2;
 		end generate;
-		led(7) <= video_lck;
 
 		hdlc_e : entity hdl4fpga.link_hdlc
 		generic map (
@@ -210,76 +219,145 @@ begin
 	end generate;
 
 	ipoe_g : if io_link="io_ipoe" generate
-		constant hdplx : std_logic := '1';
-		signal mii_clk : std_logic;
-		signal tp      : std_logic_vector(1 to 32);
-		signal mii_clk10 : std_logic;
+		alias md_btn    is fire1;
+		alias dhcpc_btn is fire2;
+
+		alias  rmii_clk  : std_logic is rmii_nintclk;
+		signal rmii_rxdv : std_logic;
+		signal rmii_rxd  : std_logic_vector(0 to 2-1);
+		signal rmii_txen : std_logic;
+		signal rmii_txd  : std_logic_vector(0 to 2-1);
+
+		signal md_clk    : std_logic;
+		signal md_req    : std_logic := '0';
+		signal md_rdy    : std_logic := '0';
+		signal md_t      : std_logic;
+
+		signal fcs_sb    : std_logic;
+		signal fcs_vld   : std_logic;
 	begin
+
+		mii_e : entity hdl4fpga.link_mii
+		generic map (
+			hwaddr     => x"00_40_00_01_02_03",
+			ipv4addr   => aton("192.168.0.14"),
+			n          => 2)
+		port map (
+			tp         => tp,
+			si_frm     => si_frm,
+			si_irdy    => si_irdy,
+			si_trdy    => si_trdy,
+			si_data    => si_data,
+		
+			so_frm     => so_frm,
+			so_irdy    => so_irdy,
+			so_trdy    => so_trdy,
+			so_data    => so_data,
+			dhcp_btn   => dhcpc_btn,
+			mii_txc    => rmii_clk,
+			mii_txen   => rmii_txen,
+			mii_txd    => rmii_txd,
+			fcs_sb     => fcs_sb,
+			fcs_vld    => fcs_vld,
+
+			mii_rxc    => rmii_clk,
+			mii_rxdv   => rmii_crsdv,
+			mii_rxd(0) => rmii_rxd0,
+			mii_rxd(1) => rmii_rxd1,
+			rmii_rxdv  => rmii_rxdv,
+			rmii_rxd   => rmii_rxd);
+
 
 		rmii_nintclk <= 'Z';
 		rmii_crsdv   <= 'Z';
-		rmii_rx0     <= 'Z';
-		rmii_rx1     <= 'Z';
+		rmii_rxd0    <= 'Z';
+		rmii_rxd1    <= 'Z';
 
-		clk10Mb_p : process (rmii_nintclk)
-			variable cntr : unsigned (0 to 4-1);
+		process(rmii_clk)
 		begin
-			if rising_edge(rmii_nintclk) then
-				if cntr < (10/2-1) then
-					cntr := cntr + 1 ;
+			if rising_edge(rmii_clk) then
+				rmii_tx_en <= rmii_txen;
+				(rmii_txd0, rmii_txd1) <= rmii_txd;
+			end if;
+		end process;
+
+		mdclk_p : process(rmii_clk)
+			constant max : natural := (50+2*2-1)/(2*2)-2; -- 50MHz/(2MHz*2);
+			variable cntr : integer range -1 to max;
+		begin
+			if rising_edge(rmii_clk) then
+				if cntr < 0 then
+					cntr := max;
+					md_clk <= not md_clk;
 				else
-					mii_clk10 <= not setif(mii_clk10/='0','1');
-					cntr := (others => '0');
+					cntr := cntr-1 ;
 				end if;
 			end if;
 		end process;
 
-		mii_clk <= mii_clk10 when not debug else rmii_nintclk;
-
-		process (sys_clk)
+		auto_b : block
+			signal wr  : std_logic;
+			signal dev : std_logic_vector( 5-1 downto 0);
+			signal rid : std_logic_vector( 5-1 downto 0);
+			signal din : std_logic_vector(16-1 downto 0);
 		begin
-			if rising_edge(sys_clk) then
-				led <= tp(1 to 8);
-			end if;
-		end process;
+			req_p : process(md_clk)
+				type states is (s_rdy, s_req);
+				variable state : states;
+			begin
+				if rising_edge(md_clk) then
+					case state is
+					when s_rdy =>
+						if (sys_rst or not video_lck)='1' then
+							wr  <= '1';
+							dev <= b"00001";
+							rid <= b"00000";
+							din <= x"1200";
+							md_req <= not md_rdy;
+							state := s_req;
+						else
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					when s_req =>
+						if (md_req xor md_rdy)='0' then
+							if md_btn='0' then
+								state := s_rdy;
+							end if;
+							dev <= (others => '-');
+							rid <= (others => '-');
+							din <= (others => '-');
+							wr  <= '0';
+						end if;
+					end case;
+				end if;
+			end process;
 
-		rmii_e : entity hdl4fpga.link_mii
-		generic map (
-			rmii          => true,
-			default_mac   => x"00_40_00_01_02_03",
-			default_ipv4a => aton("192.168.0.14"),
-			n             => 2)
-		port map (
-			tp            => tp,
-			si_frm        => si_frm,
-			si_irdy       => si_irdy,
-			si_trdy       => si_trdy,
-			si_end        => si_end,
-			si_data       => si_data,
-	
-			so_frm        => so_frm,
-			so_irdy       => so_irdy,
-			so_trdy       => so_trdy,
-			so_data       => so_data,
-			dhcp_btn      => fire1,
-			hdplx         => hdplx,
-			mii_txc       => mii_clk,
-			mii_txen      => rmii_tx_en,
-			mii_txd(0)    => rmii_tx0,
-			mii_txd(1)    => rmii_tx1,
+			mdio_e : entity hdl4fpga.mdio
+			port map (
+				clk => md_clk,
+				req => md_req,
+				rdy => md_rdy,
+				wr  => wr,
+				dev => dev,
+				rid => rid,
+				din => din,
+				mdt => md_t);
+		end block;
 
-			mii_rxc       => mii_clk,
-			mii_rxdv      => rmii_crsdv,
-			mii_rxd(0)    => rmii_rx0,
-			mii_rxd(1)    => rmii_rx1);
+		rmii_mdc  <= not md_clk; 
+		rmii_mdio <= '0' when md_t='0' else 'Z';
 
-		sio_clk   <= mii_clk;
 		wifi_en   <= '0';
-		rmii_mdio <= '0';
-		rmii_mdc  <= '0';
 
+		sio_clk <= rmii_clk;
 	end generate;
 
+--		tp(1) <= so_frm;
+--		tp(2) <= so_irdy and so_trdy;
+--		tp(3 to 3+so_data'length-1) <= so_data;
 	graphics_e : entity hdl4fpga.app_graphics
 	generic map (
 		debug        => debug,
@@ -290,22 +368,22 @@ begin
 		fifo_size    => mem_size)
 
 	port map (
-		sin_clk      => sio_clk,
-		sin_frm      => so_frm,
-		sin_irdy     => so_irdy,
-		sin_trdy     => so_trdy,
-		sin_data     => so_data,
-		sout_clk     => sio_clk,
-		sout_frm     => si_frm,
-		sout_irdy    => si_irdy,
-		sout_trdy    => si_trdy,
-		sout_end     => si_end,
-		sout_data    => si_data,
+--		tp => tp,
+		si_clk      => sio_clk,
+		si_frm      => so_frm,
+		si_irdy     => so_irdy,
+		si_trdy     => so_trdy,
+		si_data     => so_data,
+		so_clk     => sio_clk,
+		so_frm     => si_frm,
+		so_irdy    => si_irdy,
+		so_trdy    => si_trdy,
+		so_data    => si_data,
 
 		video_clk    => video_clk,
 		video_shift_clk => video_shift_clk,
 		video_pixel  => video_pixel,
-		dvid_crgb    => dvid_crgb,
+		dvid_crgb    => graphichs_crgb,
 
 		ctlr_clk     => ctlr_clk,
 		ctlr_rst     => ctlr_rst,
@@ -380,19 +458,115 @@ begin
 	-- VGA --
 	---------
 
-	hdmibrd_g : if settings**".video.gear"=2 generate 
-		signal crgb : std_logic_vector(dvid_crgb'range);
+	gpdi_b : block
 	begin
+
+		monitor_g : if monitor generate
+			signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+		begin
+			ser_debug_e : entity hdl4fpga.ser_debug
+			generic map (
+				settings        => hdo(settings)**".video")
+			port map (
+				ser_clk         => rmii_nintclk,
+				ser_frm         => tp(1), 
+				ser_irdy        => tp(2), 
+	--			ser_data        => tp(3 to 3+2-1), -- mii
+				ser_data        => tp(3 to 3+8-1), 
+				
+				video_clk       => video_clk,
+				video_shift_clk => video_shift_clk,
+				video_pixel     => video_pixel,
+				dvid_crgb       => monitor_crgb);
+		end generate;
+		
+		gpdix2_g : if string'(settings**".video.gear")="2" generate 
+			signal crgb         : std_logic_vector(graphichs_crgb'range);
+			signal latency_crgb : std_logic_vector(graphichs_crgb'range);
+		begin
+			crgb <= monitor_crgb when monitor else graphichs_crgb;
+			reg_e : entity hdl4fpga.latency
+			generic map (
+				n => graphichs_crgb'length,
+				d => (graphichs_crgb'range => 1))
+			port map (
+				clk => video_shift_clk,
+				di  => crgb,
+				do  => latency_crgb);
+
+			gbx_g : entity hdl4fpga.ecp5_ogbx
+			generic map (
+				mem_mode  => false,
+				lfbt_frst => false,
+				interlace => true,
+				size      => gpdi_d'length,
+				gear      => settings**".video.gear")
+			port map (
+				sclk      => video_shift_clk,
+				eclk      => video_eclk,
+				d         => latency_crgb,
+				q         => gpdi_d);
+		end generate;
+
+		gpdix4x7_g : if settings**".video.gear"=7 or settings**".video.gear"=4 generate 
+			signal crgb : std_logic_vector(graphichs_crgb'range);
+		begin
+			crgb <= monitor_crgb when monitor else graphichs_crgb;
+			ddr_g : for i in gpdi_d'range generate
+				oddr_i : oddrx1f
+				port map(
+					sclk => video_shift_clk,
+					rst  => '0',
+					d0   => crgb(2*i),
+					d1   => crgb(2*i+1),
+					q    => gpdi_d(i));
+			end generate;
+		end generate;
+
+	end block;
+
+	gpdi2_b : block
+		signal crgb : std_logic_vector(graphichs_crgb'range);
+
+		alias clk   is crgb(4*natural'(settings**".video.gear=2")-1 downto 3*natural'(settings**".video.gear=2"));
+		alias red   is crgb(3*natural'(settings**".video.gear=2")-1 downto 2*natural'(settings**".video.gear=2"));
+		alias green is crgb(2*natural'(settings**".video.gear=2")-1 downto 1*natural'(settings**".video.gear=2"));
+		alias blue  is crgb(1*natural'(settings**".video.gear=2")-1 downto 0*natural'(settings**".video.gear=2"));
+
+		signal rgbc : std_logic_vector(graphichs_crgb'range);
+		signal latency_rgbc : std_logic_vector(graphichs_crgb'range);
+	begin
+
+		monitor2_g : if monitor2 generate
+			signal video_pixel : std_logic_vector(0 to settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+		begin
+			ser_debug_e : entity hdl4fpga.ser_debug
+			generic map (
+				settings        => hdo(settings)**".video")
+			port map (
+				ser_clk         => rmii_nintclk,
+				ser_frm         => tp(1), 
+				ser_irdy        => tp(2),
+				ser_data        => tp(3 to 3+8-1), 
+				
+				video_clk       => video_clk,
+				video_shift_clk => video_shift_clk,
+				video_pixel     => video_pixel,
+				dvid_crgb       => monitor2_crgb);
+		end generate;
+			
+		crgb <= monitor2_crgb when monitor2 else graphichs_crgb;
+		rgbc <= not (red & green & blue & clk);
 		reg_e : entity hdl4fpga.latency
 		generic map (
-			n => dvid_crgb'length,
-			d => (dvid_crgb'range => 1))
+			n => graphichs_crgb'length,
+			d => (graphichs_crgb'range => 1))
 		port map (
 			clk => video_shift_clk,
-			di  => dvid_crgb,
-			do  => crgb);
+			di  => rgbc,
+			do  => latency_rgbc);
 
-		gbx_g : entity hdl4fpga.ecp5_ogbx
+		gpdi_g : entity hdl4fpga.ecp5_ogbx
 		generic map (
 			mem_mode  => false,
 			lfbt_frst => false,
@@ -400,26 +574,35 @@ begin
 			size      => gpdi_d'length,
 			gear      => settings**".video.gear")
 		port map (
-			sclk      => video_shift_clk,
 			eclk      => video_eclk,
-			d         => crgb,
-			q         => gpdi_d);
+			sclk      => video_shift_clk,
+			d         => latency_rgbc,
+			q         => gp(17 downto 14));
 
-	end generate;
+	end block;
 
-	hdmiext_g : if settings**".video.gear"=7 or settings**".video.gear"=4 generate 
-		signal crgb : std_logic_vector(dvid_crgb'range);
+	dummy_g : if not (monitor2 and monitor) and string'(settings**".video.gear")="2"  generate 
+		signal crgb : std_logic_vector(graphichs_crgb'range);
+		signal rgbc : std_logic_vector(graphichs_crgb'range);
+
+		alias clk   is crgb(4*natural'(settings**".video.gear=2")-1 downto 3*natural'(settings**".video.gear=2"));
+		alias red   is crgb(3*natural'(settings**".video.gear=2")-1 downto 2*natural'(settings**".video.gear=2"));
+		alias green is crgb(2*natural'(settings**".video.gear=2")-1 downto 1*natural'(settings**".video.gear=2"));
+		alias blue  is crgb(1*natural'(settings**".video.gear=2")-1 downto 0*natural'(settings**".video.gear=2"));
+		signal latency_rgbc : std_logic_vector(graphichs_crgb'range);
 	begin
+		crgb <= graphichs_crgb;
+		rgbc <= not (red & green & blue & clk);
 		reg_e : entity hdl4fpga.latency
 		generic map (
-			n => dvid_crgb'length,
-			d => (dvid_crgb'range => 1))
+			n => graphichs_crgb'length,
+			d => (graphichs_crgb'range => 1))
 		port map (
 			clk => video_shift_clk,
-			di  => dvid_crgb,
-			do  => crgb);
+			di  => rgbc,
+			do  => latency_rgbc);
 
-		hdmi_ext_g : entity hdl4fpga.ecp5_ogbx
+		gpdi_g : entity hdl4fpga.ecp5_ogbx
 	   	generic map (
 			mem_mode  => false,
 			lfbt_frst => false,
@@ -429,23 +612,9 @@ begin
 	   	port map (
 			eclk      => video_eclk,
 			sclk      => video_shift_clk,
-			d         => crgb,
-			q         => gp(13-1 downto 9));
+			d         => latency_rgbc,
+			q         => gp(27 downto 24));
 
-		wifi_en   <= '0';
 	end generate;
-
-	-- SDRAM-clk-divided-by-2 monitor
-	tp_p : process (ctlr_clk)
-		variable q0 : std_logic;
-		variable q1 : std_logic;
-	begin
-		if rising_edge(ctlr_clk) then
-			gp(27) <= q0;
-			gn(27) <= q1;
-			q0 := not q0;
-			q1 := not q1;
-		end if;
-	end process;
 
 end;
