@@ -42,9 +42,12 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
         sd_bus_message_exit_container(m);
 
         step = 1;
+        // types = 1 (MONITOR), cursor_mode = 2 (EMBEDDED in frame)
         sd_bus_call_method(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
                            "org.freedesktop.portal.ScreenCast", "SelectSources",
-                           NULL, NULL, "oa{sv}", session_path, 1, "types", "u", 1);
+                           NULL, NULL, "oa{sv}", session_path, 2,
+                           "types", "u", 1,
+                           "cursor_mode", "u", 2);
     } else if (step == 1) {
         step = 2;
         sd_bus_call_method(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
