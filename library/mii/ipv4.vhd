@@ -179,6 +179,8 @@ begin
 		pa_b : block
 			constant dflt_data : std_logic_vector := (ipv4rx_data'range => '0');
 			constant bcst_data : std_logic_vector := (ipv4rx_data'range => '1');
+			constant icmp_bitdata : std_logic_vector := reverse(hdo(frames)**".data.ipv4.proto.icmp",8);
+			constant udp_bitdata  : std_logic_vector := reverse(hdo(frames)**".data.ipv4.proto.udp",8);
 			signal bcst_equ  : std_logic;
 			signal pa_data   : std_logic_vector(ipv4rx_data'range);
 			signal pa_equ    : std_logic;
@@ -234,7 +236,7 @@ begin
 
 			icmpproto_i : entity hdl4fpga.mii_cmp
 			generic map (
-				bitdata => reverse(hdo(frames)**".data.ipv4.proto.icmp",8))
+				bitdata => icmp_bitdata)
 			port map (
 				mii_clk => miirx_clk,
 				frm     => proto_frm,
@@ -245,7 +247,7 @@ begin
 
 			udproto_i : entity hdl4fpga.mii_cmp
 			generic map (
-				bitdata => reverse(hdo(frames)**".data.ipv4.proto.udp",8))
+				bitdata => udp_bitdata)
 			port map (
 				mii_clk => miirx_clk,
 				frm     => proto_frm,
@@ -409,6 +411,8 @@ begin
 		signal buffer_trdy     : std_logic;
 		signal buffer_data     : std_logic_vector(ipv4tx_data'range);
 
+		constant da_bitdata    : std_logic_vector := (0 to hdo(frames)**".format.ipv4.da"-1 => '-');
+		constant rom_bitdata   : std_logic_vector := reverse (std_logic_vector'(hdo(frames)**".data.mac.type.ipv4") & ipv4hdr_bitdata,8);
 	begin
 
 		arbiter_i : entity hdl4fpga.mii_arbiter
@@ -487,7 +491,7 @@ begin
 
 		da_i : entity hdl4fpga.sio_ram
 		generic map (
-			bitdata => (0 to hdo(frames)**".format.ipv4.da"-1 => '-'))
+			bitdata => da_bitdata)
 		port map (
 			si_clk  => miitx_clk,
 			si_frm  => da_frm,
@@ -520,7 +524,7 @@ begin
 		rom_irdy <= vertos_irdy or frags_irdy;
 		rom_i : entity hdl4fpga.sio_rom
 		generic map (
-			bitdata => reverse (std_logic_vector'(hdo(frames)**".data.mac.type.ipv4") & ipv4hdr_bitdata,8))
+			bitdata => rom_bitdata)
 		port map (
 			so_clk  => miitx_clk,
 			so_frm  => rom_frm,

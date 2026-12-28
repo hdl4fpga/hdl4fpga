@@ -118,6 +118,8 @@ architecture def of mii_ipoe is
 
 	constant bcst_data : std_logic_vector := (miirx_data'range => '1');
 
+	constant arp_bitdata : std_logic_vector  := reverse(hdo(frames)**".data.mac.type.arp",8);
+	constant ipv4_bitdata : std_logic_vector := reverse(hdo(frames)**".data.mac.type.ipv4",8);
 begin
 
 	ethrx_e : entity hdl4fpga.eth_rx
@@ -161,7 +163,7 @@ begin
 
 	arptyp_cmp_i : entity hdl4fpga.mii_cmp
 	generic map (
-		bitdata => reverse(hdo(frames)**".data.mac.type.arp",8))
+		bitdata => arp_bitdata)
 	port map (
 		mii_clk => miirx_clk,
 		frm     => ethtyp_frm,
@@ -265,7 +267,7 @@ begin
 
 	ipv4typ_cmp_i : entity hdl4fpga.mii_cmp
 	generic map (
-		bitdata => reverse(hdo(frames)**".data.mac.type.ipv4",8))
+		bitdata => ipv4_bitdata)
 	port map (
 		mii_clk => miirx_clk,
 		frm     => ethtyp_frm,

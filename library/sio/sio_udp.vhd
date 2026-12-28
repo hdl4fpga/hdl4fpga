@@ -96,6 +96,7 @@ architecture struct of sio_udp is
 	signal pylfcs_sb     : std_logic;
 	signal pylfcs_vld    : std_logic;
    
+	constant si_len      : std_logic_vector := std_logic_vector(to_unsigned(summation(hdo(frames)**".format.pyl")/8-1,8));
 	constant si_frame    : string := "{header:16}";
 	signal si_acts       : std_logic_vector(0 to length(si_frame));
 	signal si_frms       : std_logic_vector(si_acts'range);
@@ -174,7 +175,8 @@ begin
 		sio_clk => so_clk,
 		si_frm  => srzrx_frm,
 		si_rid  => x"00",
-		si_len  => std_logic_vector(to_unsigned(summation(hdo(frames)**".format.pyl")/8-1,8)),
+--		si_len  => std_logic_vector(to_unsigned(summation(hdo(frames)**".format.pyl")/8-1,8)),
+		si_len  => si_len,
 		si_irdy => srzrx_irdy,
 		si_trdy => srzrx_trdy,
 		si_data => srzrx_data,

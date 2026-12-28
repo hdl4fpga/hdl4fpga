@@ -269,10 +269,11 @@ begin
 
 		dhcpcd_b : block
 			signal dhcpcd_equ : std_logic;
+			constant bitdata  : std_logic_vector := reverse(hdo(frames)**".data.dhcp.offer.sp",8);
 		begin
 			sp_i : entity hdl4fpga.mii_cmp
 			generic map (
-				bitdata => reverse(hdo(frames)**".data.dhcp.offer.sp",8))
+				bitdata => bitdata)
 			port map (
 				mii_clk => miirx_clk,
 				frm     => sp_frm,

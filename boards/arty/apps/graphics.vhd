@@ -74,6 +74,8 @@ architecture graphics of arty is
 	signal videoio_clk    : std_logic;
 
 	constant sdram_gear   : natural := hdo(settings)**".sdram.phy_data.orgz.gear";
+	constant ctlr_cl      : std_logic_vector := settings**".sdram.cl";
+	constant ctlr_cwl     : std_logic_vector := settings**".sdram.cwl";
 	signal ctlr_clk       : std_logic;
 	signal ctlr_clkx2     : std_logic;
 	signal ctlr_clk90     : std_logic;
@@ -286,8 +288,8 @@ begin
 		ctlr_clk     => ctlr_clk,
 		ctlr_rst     => sdrphy_rst0,
 		ctlr_bl      => "00",
-		ctlr_cl      => settings**".sdram.cl",
-		ctlr_cwl     => settings**".sdram.cwl",
+		ctlr_cl      => ctlr_cl,
+		ctlr_cwl     => ctlr_cwl,
 		ctlr_rtt     => "001",
 		ctlr_cmd     => ctlrphy_cmd,
 

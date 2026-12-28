@@ -80,24 +80,25 @@ architecture def of eth_tx is
 	signal trdys       : std_logic_vector(0 to 5);
 
 	signal framedecode_trdy : std_logic;
+	constant frame : string := "{"                                   &
+			"prmb:" & "64"                                     & ',' &
+			" tha:" & string'(hdo(frames)**".format.mac.hwda") & ',' &
+			" sha:" & string'(hdo(frames)**".format.mac.hwsa") & ',' &
+			"type:" & string'(hdo(frames)**".format.mac.type") & ',' &
+			" pad:" & to_string(46*8)                      & '}';
 begin
 
 	decode_frm <= pyl_frm or pyl_irdy;
 	trdys <= (others => mii_trdy);
 	decode_i : entity hdl4fpga.frame_decode
 	generic map (
-		frame => "{"                                                 &
-			"prmb:" & "64"                                     & ',' &
-			" tha:" & string'(hdo(frames)**".format.mac.hwda") & ',' &
-			" sha:" & string'(hdo(frames)**".format.mac.hwsa") & ',' &
-			"type:" & string'(hdo(frames)**".format.mac.type") & ',' &
-			" pad:" & natural'image(46*8)                      & '}',
+		frame => frame,
 		size  => mii_data'length)
 	port map (
 		clk    => mii_clk,
 		frm    => decode_frm,
 		irdy   => pyl_irdy,
-		trdy  => framedecode_trdy, -- Latticesemi complains : Port trdy cannot be connected to a constant
+		trdy   => framedecode_trdy, -- Latticesemi complains : Port trdy cannot be connected to a constant
 		fin    => decode_fin,
 		last   => decode_last,
 		frms(0) => prmb_act,

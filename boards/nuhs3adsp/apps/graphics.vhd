@@ -69,9 +69,11 @@ architecture graphics of nuhs3adsp is
     signal video_blank   : std_logic;
 	signal video_pixel    : std_logic_vector(hdo(settings)**".video.pixel.R=8"+hdo(settings)**".video.pixel.G=8"+hdo(settings)**".video.pixel.B=8"-1 downto 0);
 
-	constant sdram_freq   : real := sdram_freq(hdo(settings)**".sdram.dcm");
-	constant sdram_gear   : natural := hdo(settings)**".sdram.phy_data.orgz.gear";
+	constant sdram_settings : string := hdo(settings)**".sdram";
+	constant sdram_freq   : real := sdram_freq(hdo(sdram_settings)**".dcm");
+	constant sdram_gear   : natural := hdo(sdram_settings)**".phy_data.orgz.gear";
 
+	constant ctlr_cl      : std_logic_vector := sdram_settings**".cl";
 	signal ctlr_rst       : std_logic;
 	signal ctlr_clk       : std_logic;
 	signal ctlr_clk90     : std_logic;
@@ -247,7 +249,7 @@ begin
 		ctlr_bl      => "001",				-- Busrt length 2
 		-- ctlr_bl      => "010",				-- Busrt length 4
 		-- ctlr_bl      => "011",				-- Busrt length 8
-		ctlr_cl      => settings**".sdram.cl",
+		ctlr_cl      => ctlr_cl,
 		ctlrphy_rst  => ctlrphy_rst,
 		ctlrphy_cke  => ctlrphy_cke(0),
 		ctlrphy_cs   => ctlrphy_cs(0),
