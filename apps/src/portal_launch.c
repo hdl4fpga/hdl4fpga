@@ -90,7 +90,7 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
 
         char cmd[512];
         snprintf(cmd, sizeof(cmd),
-                 "gst-launch-1.0 -q pipewiresrc fd=%d path=%u do-timestamp=true ! "
+                 "gst-launch-1.0 -q pipewiresrc fd=%d path=%u always-copy=true keepalive-time=100 ! "
                  "video/x-raw ! videoconvert ! videoscale ! "
                  "video/x-raw,format=BGRx,width=1600,height=900 ! "
                  "queue max-size-buffers=1 leaky=downstream ! "
@@ -140,4 +140,3 @@ int main(void)
         sd_bus_wait(bus, (uint64_t)-1);
     }
 }
-
