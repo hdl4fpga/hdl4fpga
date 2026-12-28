@@ -2,7 +2,7 @@
 Gentoo Wayland Virtual Display over UDP (``siolib``)
 ===================================================
 
-This guide sets up a virtual Wayland display on **Gentoo Linux** using ``vkms``, negotiates a PipeWire stream via XDG Desktop Portal (``portal_launch``), captures screen updates on-demand with **GStreamer**, and transmits dirty horizontal pixel spans (2-pixel / 6-byte aligned, ``<= 1222`` bytes per UDP packet) to remote host ``kit`` on port ``57001`` using ``siolib``.
+This guide sets up a virtual Wayland display on **Gentoo Linux** using ``vkms``, negotiates a PipeWire stream with embedded cursor support via XDG Desktop Portal (``portal_launch``), captures screen updates on-demand with **GStreamer**, and transmits dirty horizontal pixel spans (2-pixel / 6-byte aligned, ``<= 1222`` bytes per UDP packet) to remote host ``kit`` (or a custom IP address/hostname) on port ``57001`` using ``siolib``.
 
 .. contents:: Table of Contents
    :depth: 2
@@ -109,8 +109,16 @@ Configure the required USE flags so PipeWire builds its GStreamer plugin (``pipe
 
 2. Launch ``bin/portal_launch`` from the project root directory:
 
-   .. code-block:: bash
+   * **Using default host (``kit``):**
 
-      ./bin/portal_launch
+     .. code-block:: bash
 
-3. When the Wayland screen-share dialog appears, select **Virtual-1**. ``portal_launch`` will open the PipeWire remote file descriptor, spawn ``gst-launch-1.0`` piped into ``./bin/remote_fb_sender``, and stream screen updates to ``kit:57001``.
+        ./bin/portal_launch
+
+   * **Specifying a custom IP address or hostname:**
+
+     .. code-block:: bash
+
+        ./bin/portal_launch 192.168.1.50
+
+3. When the Wayland screen-share dialog appears, select **Virtual-1**. ``portal_launch`` will open the PipeWire remote file descriptor with embedded pointer capture, spawn ``gst-launch-1.0`` piped into ``./bin/remote_fb_sender``, and stream screen updates to the target host on port ``57001``.

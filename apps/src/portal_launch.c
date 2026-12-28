@@ -6,11 +6,14 @@
 #include <unistd.h>
 #include <systemd/sd-bus.h>
 
+#define DEFAULT_REMOTE_HOST "kit"
+
 static sd_bus *bus = NULL;
 static char session_path[256] = {0};
 static int step = 0;
 static int pw_fd = -1;
 static uint32_t node_id = 0;
+static const char *target_host = DEFAULT_REMOTE_HOST;
 
 static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_error)
 {
@@ -42,9 +45,12 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
         sd_bus_message_exit_container(m);
 
         step = 1;
+        // types = 1 (MONITOR), cursor_mode = 2 (EMBEDDED in frame)
         sd_bus_call_method(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
                            "org.freedesktop.portal.ScreenCast", "SelectSources",
-                           NULL, NULL, "oa{sv}", session_path, 1, "types", "u", 1);
+                           NULL, NULL, "oa{sv}", session_path, 2,
+                           "types", "u", 1,
+                           "cursor_mode", "u", 2);
     } else if (step == 1) {
         step = 2;
         sd_bus_call_method(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
@@ -87,11 +93,12 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
 
         char cmd[512];
         snprintf(cmd, sizeof(cmd),
-                 "gst-launch-1.0 -q pipewiresrc fd=%d path=%u do-timestamp=true ! "
+                 "gst-launch-1.0 -q pipewiresrc fd=%d path=%u always-copy=true keepalive-time=100 ! "
                  "video/x-raw ! videoconvert ! videoscale ! "
                  "video/x-raw,format=BGRx,width=1600,height=900 ! "
-                 "fdsink fd=1 | ./bin/remote_fb_sender",
-                 pw_fd, node_id);
+                 "queue max-size-buffers=1 leaky=downstream ! "
+                 "fdsink fd=1 sync=false | ./bin/remote_fb_sender \"%s\"",
+                 pw_fd, node_id, target_host);
 
         pid_t pid = fork();
         if (pid < 0) {
@@ -112,8 +119,12 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
     return 0;
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
+    if (argc > 1 && argv[1][0] != '\0') {
+        target_host = argv[1];
+    }
+
     if (sd_bus_open_user(&bus) < 0) {
         fprintf(stderr, "Failed to connect to session D-Bus\n");
         return 1;
