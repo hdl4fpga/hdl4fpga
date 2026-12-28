@@ -19,8 +19,6 @@
 -- SOFTWARE.                                                                      --
 --                                                                                --
 
-use std.textio.all;
-
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -37,60 +35,72 @@ package hdo is
 		variable tag_position   : inout positive;
 		variable tag_length     : inout natural);
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return string;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return integer;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return boolean;
 
 	subtype hdo is string;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return boolean;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path : string)
 		return integer;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return real;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return std_ulogic;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return std_logic_vector;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return unsigned;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return character;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
 		return hdo;
 
+	impure --|note
 	function "**" (
 		constant object   : hdo;
 		constant position : natural)
@@ -100,6 +110,15 @@ package hdo is
 		constant value : string)
 		return integer;
 
+	function to_string (
+		constant value : natural)
+		return string;
+
+	function to_string (
+		constant value : character)
+		return string;
+
+	impure --|note
 	function tag (
 		constant object : hdo)
 		return string;
@@ -121,6 +140,7 @@ package hdo is
 		constant value : string)
 		return std_logic_vector;
 
+	impure --|note
 	function length(
 		constant object : string)
 		return natural;
@@ -253,7 +273,7 @@ package body hdo is
 		when 'a'|'b'|'c'|'d'|'e'|'f' =>
 			return character'pos(char)-character'pos('a')+10;
 		when others =>
-			report "wrong digit " & character'image(char);
+			report "wrong digit " & to_string(char);
 			return -1;
 		end case;
 	end;
@@ -276,18 +296,87 @@ package body hdo is
 				digit  := to_integer(value(i));
 				if digit < 0 then
 					assert false
-						report "Wrong number " & value & " " & natural'image(base)
+						report "Wrong number " & value & " " & to_string(base)
 						severity failure; 
 				elsif digit < base then
 					retval := retval + digit;
 				else
 					assert false
-						report "Wrong number " & character'image(value(i)) & " " & natural'image(base) 
+						report "Wrong number " & to_string(value(i)) & " " & to_string(base) 
 						severity failure; 
 				end if;
 			end if;
 		end loop;
 		return sign*retval;
+	end;
+
+	function to_string (
+		constant value : natural)
+		return string is
+		variable n      : natural := value;
+		variable digits : string(1 to 10) := (others => '0');
+		variable first  : positive := digits'right;
+		variable result : string(1 to 11);
+		variable count  : natural;
+	begin
+		loop
+			digits(first) := character'val(character'pos('0') + n mod 10);
+			n := n / 10;
+			exit when n = 0;
+			first := first - 1;
+		end loop;
+
+		count := digits'right - first + 1;
+		result(1) := ' ';
+		result(2 to count+1) := digits(first to digits'right);
+		return result(1 to count+1);
+	end;
+
+	function to_string (
+		constant value : character)
+		return string is
+	begin
+		case value is
+		when NUL => return "nul";
+		when SOH => return "soh";
+		when STX => return "stx";
+		when ETX => return "etx";
+		when EOT => return "eot";
+		when ENQ => return "enq";
+		when ACK => return "ack";
+		when BEL => return "bel";
+		when BS  => return "bs";
+		when HT  => return "ht";
+		when LF  => return "lf";
+		when VT  => return "vt";
+		when FF  => return "ff";
+		when CR  => return "cr";
+		when SO  => return "so";
+		when SI  => return "si";
+		when DLE => return "dle";
+		when DC1 => return "dc1";
+		when DC2 => return "dc2";
+		when DC3 => return "dc3";
+		when DC4 => return "dc4";
+		when NAK => return "nak";
+		when SYN => return "syn";
+		when ETB => return "etb";
+		when CAN => return "can";
+		when EM  => return "em";
+		when SUB => return "sub";
+		when ESC => return "esc";
+		when FSP => return "fsp";
+		when GSP => return "gsp";
+		when RSP => return "rsp";
+		when USP => return "usp";
+		when DEL => return "del";
+		when others =>
+			if character'pos(value)=39 then
+				return "''''";
+			else
+				return "'" & value & "'";
+			end if;
+		end case;
 	end;
 
 	function to_stdulogic (
@@ -429,7 +518,7 @@ package body hdo is
 			end if;
 			if not isdigit(value(pos)) then
 				assert false
-					report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
+					report "to_real() : wrong character " & to_string(value(pos)) & " in value : " & value
 					severity failure;
 			end if;
 			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
@@ -445,7 +534,7 @@ package body hdo is
 				exit;
 			end if;
 			if not isdigit(value(pos)) then -- Xilinx ISE 14.7 warning complain
-				report "to_real() : wrong character " & character'image(value(pos)) & " in value : " & value
+				report "to_real() : wrong character " & to_string(value(pos)) & " in value : " & value
 				severity failure; 
 			end if; 
 			mant := 10.0*mant + real(character'pos(value(pos))-character'pos('0'));
@@ -518,14 +607,14 @@ package body hdo is
 				j := j - 1;
 				content(i) := arg(j);
 			end loop;
-			return '(' & positive'image(position) & " to " & natural'image(position+length-1) & ')' & '=' & content;
+			return '(' & to_string(position) & " to " & to_string(position+length-1) & ')' & '=' & content;
 		else
 			if length > 0 then 
 				content(1 to length+2) := '"' & arg(position to position+length-1) & '"';
 			else
 				content(1 to 2) := '"' & '"';
 			end if;
-			return '(' & positive'image(position) & " to " & natural'image(position+length-1) & ')' & '=' & content(1 to length+2);
+			return '(' & to_string(position) & " to " & to_string(position+length-1) & ')' & '=' & content(1 to length+2);
 		end if;
 	end;
 
@@ -719,7 +808,7 @@ package body hdo is
 		constant position : positive)
 		return string is
 	begin
-		return '(' & positive'image(position) & ')' & "=" & character'image(arg(position));
+		return '(' & to_string(position) & ')' & "=" & to_string(arg(position));
 	end;
 
 	procedure resolve (
@@ -738,12 +827,38 @@ package body hdo is
 		variable default_position : positive;
 		variable default_length   : natural;
 
-		function indent (                                               --|note
+		variable level     : natural := 0;     --|note
+		variable last_char : character := ' '; --|note
+
+		impure function indent (                                         --|note
 			constant msg : string)                                       --|note
 			return   string is                                           --|note
 			variable indentation : string(1 to 40) := (others => ' ');   --|note
 		begin                                                            --|note
-			return format(msg, 80);                                      --|note
+			if msg'length > 0 then                                       --|note
+				if msg(msg'left)='@' then                                --|note
+					level := level + 1;                                  --|note
+				elsif msg(msg'left)='#' then                             --|note
+					if level > 0 then                                    --|note
+						level := level - 1;                              --|note
+					end if;                                              --|note
+				end if;                                                  --|note
+			end if;                                                       --|note
+			if last_char='@' then                                        --|note
+				level := level + 1;                                      --|note
+			elsif last_char='#' and level > 0 then                       --|note
+				level := level - 1;                                      --|note
+			end if;                                                       --|note
+			if msg'length > 0 then                                       --|note
+				last_char := msg(msg'left);                              --|note
+			else                                                         --|note
+				last_char := ' ';                                        --|note
+			end if;                                                      --|note
+			if level > 1 then                                            --|note
+				return format(indentation(1 to 2*(level-1)) & msg, 100); --|note
+			else                                                         --|note
+				return format(msg, 80);                                  --|note
+			end if;                                                      --|note
 		end;                                                             --|note
 
 		procedure parse_domain (
@@ -788,7 +903,7 @@ package body hdo is
 					when ']' => 
 						if open_char/='[' then -- Xilinx ISE 14.7 warning complain
 							assert false                                                                                             
-								report "wrong closing character " & at(object, position) & " opened by " & character'image(open_char)
+								report "wrong closing character " & at(object, position) & " opened by " & to_string(open_char)
 								severity failure;                                                                                       
 						end if;                                                                                                        
 
@@ -801,7 +916,7 @@ package body hdo is
 
 						if open_char/='{' then -- Xilinx ISE 14.7 warning complain
 							assert false
-								report "wrong closing character " & at(object, position) & " opened by " & character'image(open_char)
+								report "wrong closing character " & at(object, position) & " opened by " & to_string(open_char)
 								severity failure; 
 						end if;
 
@@ -927,7 +1042,7 @@ package body hdo is
 						end if;
 						if not (stptr<=stack'right) then
 							assert false
-								report "parse_value nesting exceeds " & natural'image(stack'length)
+								report "parse_value nesting exceeds " & to_string(stack'length)
 								severity failure;
 						end if;
 						if stptr<=stack'right then
@@ -1194,7 +1309,7 @@ package body hdo is
 
 					if open_char/='[' then
 						assert false
-							report "wrong close token " & at(object, position) & " opened by " & character'image(open_char)
+							report "wrong close token " & at(object, position) & " opened by " & to_string(open_char)
 							severity failure;
 					end if;
 
@@ -1213,7 +1328,7 @@ package body hdo is
 					end if;
 					if open_char/='{' then
 						assert false
-								report "wrong close path at " & at(object, position) & " opened by " & character'image(open_char)
+								report "wrong close path at " & at(object, position) & " opened by " & to_string(open_char)
 							severity failure;
 					end if;
 
@@ -1231,12 +1346,12 @@ package body hdo is
 						default_position, default_length);
 	
 					assert ((log_flags/log_locatevalue) mod 2=0)                                                       --|note
-						report indent("[" & natural'image(index) & "]=" & field(object, value_position, value_length)) --|note
+							report indent("[" & to_string(index) & "]=" & field(object, value_position, value_length)) --|note
 						severity note;                                                                                 --|note
 				end if;
 
 				if not isdigit(object(domain_position)) then
-n					assert ((log_flags/log_locatevalue) mod 2=0)                                                                                                --|note
+					assert ((log_flags/log_locatevalue) mod 2=0)                                                                                                --|note
 						report indent("object requested path " & field("domain", object, domain_position, domain_length) & " " & field("tag", object, tag_position, tag_length)) --|note
 						severity note;                                                                                                                          --|note
 
@@ -1346,13 +1461,13 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 						report indent(field("default", object, default_position, default_length)) --|note
 						severity note;                                                            --|note
 					assert ((log_flags/log_resolve) mod 2=0)                                      --|note
-						report indent("object_position  : " & positive'image(object_position))    --|note
+							report indent("object_position  : " & to_string(object_position))    --|note
 						severity note;                                                            --|note
 					assert ((log_flags/log_resolve) mod 2=0)                                      --|note
-						report indent("default_position : " & positive'image(default_position))   --|note
+							report indent("default_position : " & to_string(default_position))   --|note
 						severity note;                                                            --|note
 					assert ((log_flags/log_resolve) mod 2=0)                                      --|note
-						report indent("default_length   : " & natural'image(default_length))   --|note
+							report indent("default_length   : " & to_string(default_length))   --|note
 						severity note;                                                            --|note
 
 					value_position  := default_position;
@@ -1404,6 +1519,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 			severity note;                       --|note
 	end;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return string is
@@ -1420,6 +1536,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		end if;
 	end;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return boolean is
@@ -1438,6 +1555,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return true;
 	end;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return integer is
@@ -1450,6 +1568,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return to_integer(object(value_position to value_position+value_length-1));
 	end;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return real is
@@ -1465,6 +1584,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return to_real(object(value_position to value_position+value_length-1));
 	end;
 
+	impure --|note
 	function resolve (
 		constant object : string)
 		return std_logic_vector is
@@ -1480,6 +1600,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return to_stdlogicvector(escaped(object(value_position to value_position+value_length-1)));
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1488,6 +1609,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return resolve(string(object) & path);
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1498,6 +1620,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return retval;
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1506,6 +1629,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return resolve(string(object) & path);
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1524,6 +1648,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return 'X';
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1532,6 +1657,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return unsigned(std_logic_vector'(resolve(string(object) & path)));
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1540,6 +1666,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return resolve(string(object) & path);
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1552,6 +1679,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return retval(retval'left);
 	end;
 
+	impure --|note
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
@@ -1560,14 +1688,16 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		return resolve(string(object) & path);
 	end;
 
+	impure --|note
 	function "**" (
 		constant object   : hdo;
 		constant position : natural)
 		return hdo is
 	begin
-		return resolve(string(object) & '[' & natural'image(position) & ']');
+		return resolve(string(object) & '[' & to_string(position) & ']');
 	end;
 
+	impure --|note
 	function tag (
 		constant object : hdo)
 		return string is
@@ -1628,6 +1758,7 @@ n					assert ((log_flags/log_locatevalue) mod 2=0)                              
 		end if;
 	end;
 
+	impure --|note
 	function length(
 		constant object : string)
 		return natural is
