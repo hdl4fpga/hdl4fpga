@@ -105,6 +105,10 @@ package base is
 		constant padding : boolean := false)
 		return string;
 
+	function to_string (
+		constant value : character)
+		return string;
+
 	function to_naturalvector (
 		constant object : string)
 		return natural_vector;
@@ -729,23 +733,84 @@ package body base is
 		constant width   : natural := 0;
 		constant padding : boolean := false)
 		return string is
-		constant aux : string := natural'image(arg);
+		variable n      : natural := arg;
+		variable digits : string(1 to 10) := (others => '0');
+		variable first  : positive := digits'right;
+		variable count  : natural;
+		variable raw    : string(1 to 11);
 	begin
-		if width > aux'length then
+		loop
+			digits(first) := character'val(character'pos('0') + n mod 10);
+			n := n / 10;
+			exit when n = 0;
+			first := first - 1;
+		end loop;
+
+		count := digits'right - first + 1;
+		raw(1) := ' ';
+		raw(2 to count + 1) := digits(first to digits'right);
+
+		if width = 0 then
+			return raw(1 to count + 1);
+		elsif width >= count then
 			if padding then
-				return (1 to width-aux'length => '0') & aux;
+				return (1 to width - count => '0') & raw(2 to count + 1);
 			else
-				return (1 to width-aux'length => ' ') & aux;
+				return (1 to width - count => ' ') & raw(2 to count + 1);
 			end if;
-		elsif width=0 then
-			return aux;
-		elsif width=aux'length then
-			return aux;
 		else
 			assert false
-				report "to_string() : width(" & natural'image(width) & ") less than value'length(" & natural'image(aux'length) & ")"
-				severity FAILURE;
+				report "to_string: requested width is smaller than the value"
+				severity failure;
+			return raw(1 to count + 1);
 		end if;
+	end;
+
+	function to_string (
+		constant value : character)
+		return string is
+	begin
+		case value is
+		when NUL => return "nul";
+		when SOH => return "soh";
+		when STX => return "stx";
+		when ETX => return "etx";
+		when EOT => return "eot";
+		when ENQ => return "enq";
+		when ACK => return "ack";
+		when BEL => return "bel";
+		when BS  => return "bs";
+		when HT  => return "ht";
+		when LF  => return "lf";
+		when VT  => return "vt";
+		when FF  => return "ff";
+		when CR  => return "cr";
+		when SO  => return "so";
+		when SI  => return "si";
+		when DLE => return "dle";
+		when DC1 => return "dc1";
+		when DC2 => return "dc2";
+		when DC3 => return "dc3";
+		when DC4 => return "dc4";
+		when NAK => return "nak";
+		when SYN => return "syn";
+		when ETB => return "etb";
+		when CAN => return "can";
+		when EM  => return "em";
+		when SUB => return "sub";
+		when ESC => return "esc";
+		when FSP => return "fsp";
+		when GSP => return "gsp";
+		when RSP => return "rsp";
+		when USP => return "usp";
+		when DEL => return "del";
+		when others =>
+			if character'pos(value) = 39 then
+				return "''''";
+			else
+				return "'" & value & "'";
+			end if;
+		end case;
 	end;
 
 	function to_naturalvector (
