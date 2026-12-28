@@ -93,7 +93,8 @@ static int on_response(sd_bus_message *m, void *userdata, sd_bus_error *ret_erro
                  "gst-launch-1.0 -q pipewiresrc fd=%d path=%u do-timestamp=true ! "
                  "video/x-raw ! videoconvert ! videoscale ! "
                  "video/x-raw,format=BGRx,width=1600,height=900 ! "
-                 "fdsink fd=1 | ./bin/remote_fb_sender",
+                 "queue max-size-buffers=1 leaky=downstream ! "
+                 "fdsink fd=1 sync=false | ./bin/remote_fb_sender",
                  pw_fd, node_id);
 
         pid_t pid = fork();
@@ -139,3 +140,4 @@ int main(void)
         sd_bus_wait(bus, (uint64_t)-1);
     }
 }
+
