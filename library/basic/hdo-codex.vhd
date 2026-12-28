@@ -154,12 +154,16 @@ package body hdo is
 		constant wspc : string := (' ', HT, LF, CR, FF))
 		return boolean is
 	begin
-		for i in wspc'range loop
-			if wspc(i)=char then
-				return true;
-			end if;
-		end loop;
-		return false;
+		if wspc = (' ', HT, LF, CR, FF) then
+			return char=' ' or char=HT or char=LF or char=CR or char=FF;
+		else
+			for i in wspc'range loop
+				if wspc(i)=char then
+					return true;
+				end if;
+			end loop;
+			return false;
+		end if;
 	end;
 
 	function compact (
@@ -227,12 +231,17 @@ package body hdo is
 		constant digit : string := "0123456789")
 		return boolean is
 	begin
-		for i in digit'range loop
-			if digit(i)=char then
-				return true;
-			end if;
-		end loop;
-		return false;
+		if digit = "0123456789" then
+			return character'pos('0') <= character'pos(char) and
+			       character'pos(char) <= character'pos('9');
+		else
+			for i in digit'range loop
+				if digit(i)=char then
+					return true;
+				end if;
+			end loop;
+			return false;
+		end if;
 	end;
 
 	function isalpha (
@@ -663,13 +672,8 @@ package body hdo is
 		constant object   : in string;
 		variable position : inout positive) is
 	begin
-		for i in object'range loop
-			if i >= position then 
-				if not isws(object(i)) then
-					exit;
-				end if;
-				position := position + 1;
-			end if;
+		while position <= object'right and isws(object(position)) loop
+			position := position + 1;
 		end loop;
 	end;
 
