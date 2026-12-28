@@ -28,6 +28,13 @@ package hdo is
 		constant object : string)
 		return string;
 
+	-- Test hook for validating compare_string without changing its internal
+	-- implementation.
+	function compare_string_test (
+		constant left  : string;
+		constant right : string)
+		return boolean;
+
 	procedure resolve (
 		constant object         : in    string;
 		variable value_position : inout positive;
@@ -174,6 +181,20 @@ package body hdo is
 		variable bkslh  : boolean;
 		variable n      : positive;
 	begin
+		-- Most HDO literals are already compact.  Avoid allocating and copying
+		-- a result buffer when no character can be removed or interpreted.
+		for i in object'range loop
+			if isws(object(i)) or object(i)='\' or
+			   object(i)=character'val(39) or object(i)=character'val(34) then
+				exit;
+			elsif i=object'right then
+				return object;
+			end if;
+		end loop;
+		if object'length=0 then
+			return object;
+		end if;
+
 		bkslh  := false;
 		escape := false;
 		n      := retval'left;
@@ -672,8 +693,13 @@ package body hdo is
 		constant object   : in string;
 		variable position : inout positive) is
 	begin
-		while position <= object'right and isws(object(position)) loop
-			position := position + 1;
+		for i in object'range loop
+			if i >= position then
+				if not isws(object(i)) then
+					exit;
+				end if;
+				position := position + 1;
+			end if;
 		end loop;
 	end;
 
@@ -688,8 +714,8 @@ package body hdo is
 
 		skipws(object, position);
 		value_position := position;
-		for l in object'range loop           -- Avoid synthesizes tools loop-warnings
-			exit when position > object'right; -- Avoid synthesizes tools loop-warnings
+		for l in object'range loop             -- Avoid synthesizer loop warnings
+			exit when position > object'right;   -- Avoid synthesizer loop warnings
 
 			if bkslh then
 				position := position + 1;
@@ -738,15 +764,89 @@ package body hdo is
 		constant arg1 : string;
 		constant arg2 : string)
 		return boolean is
-		constant esc1 : string := escaped(arg1);
-		constant esc2 : string := escaped(arg2);
+		function plain (
+			constant value : string)
+			return boolean is
+		begin
+			for i in value'range loop
+				if isws(value(i)) or value(i)='\' or
+				   value(i)=character'val(39) or value(i)=character'val(34) then
+					return false;
+				end if;
+			end loop;
+			return true;
+		end;
+
+		procedure next_escaped (
+			constant value  : in string;
+			variable pos    : inout natural;
+			variable quoted : inout boolean;
+			variable slash  : inout boolean;
+			variable valid  : out boolean;
+			variable result : out character) is
+		begin
+			valid := false;
+			while pos <= value'right loop
+				if slash then
+					result := value(pos);
+					slash := false;
+					pos := pos + 1;
+					valid := true;
+					return;
+				elsif value(pos)='\' then
+					slash := true;
+					pos := pos + 1;
+				elsif value(pos)=character'val(39) or value(pos)=character'val(34) then
+					quoted := not quoted;
+					pos := pos + 1;
+				elsif quoted then
+					result := value(pos);
+					pos := pos + 1;
+					valid := true;
+					return;
+				elsif value(pos)=' ' or value(pos)=HT or value(pos)=LF or
+				      value(pos)=CR or value(pos)=FF then
+					pos := pos + 1;
+				else
+					result := value(pos);
+					pos := pos + 1;
+					valid := true;
+					return;
+				end if;
+			end loop;
+		end;
+
+		variable pos1, pos2 : natural;
+		variable quoted1, quoted2 : boolean := false;
+		variable slash1, slash2 : boolean := false;
+		variable valid1, valid2 : boolean;
+		variable char1, char2 : character;
 	begin
-		if esc1'length=esc2'length then
-			if esc1=esc2 then
-				return true;
-			end if;
+		if plain(arg1) and plain(arg2) then
+			return arg1=arg2;
 		end if;
-		return false;
+
+		pos1 := arg1'left;
+		pos2 := arg2'left;
+		loop
+			next_escaped(arg1, pos1, quoted1, slash1, valid1, char1);
+			next_escaped(arg2, pos2, quoted2, slash2, valid2, char2);
+			if valid1 /= valid2 then
+				return false;
+			elsif not valid1 then
+				return true;
+			elsif char1 /= char2 then
+				return false;
+			end if;
+		end loop;
+	end;
+
+	function compare_string_test (
+		constant left  : string;
+		constant right : string)
+		return boolean is
+	begin
+		return compare_string(left, right);
 	end;
 
 	procedure parse_natural (
@@ -757,8 +857,8 @@ package body hdo is
 	begin
 		skipws(object, position);
 		value_position := position;
-		for l in object'range loop            -- Avoid synthesizes tools loop-warnings
-			exit when position > object'right; -- Avoid synthesizes tools loop-warnings
+		for l in object'range loop             -- Avoid synthesizer loop warnings
+			exit when position > object'right;   -- Avoid synthesizer loop warnings
 
 			if isalnum(object(position)) then
 				position := position + 1;
@@ -879,8 +979,8 @@ package body hdo is
 				severity note;                         --|note
 
 			domain_length := 0;
-			for l in object'range loop             -- Avoid synthesizes tools loop-warnings
-				exit when position > object'right; -- Avoid synthesizes tools loop-warnings
+			for l in object'range loop             -- Avoid synthesizer loop warnings
+				exit when position > object'right;   -- Avoid synthesizer loop warnings
 
 				assert (log_flags/log_parsedomain) mod 2=0         --|note
 					report indent(field("path", object, position)) --|note
@@ -1279,8 +1379,8 @@ package body hdo is
 			index := 0;
 			closed := true;
 
-			for l in object'range loop             -- Avoid synthesizes tools loop-warnings
-				exit when position > object'right; -- Avoid synthesizes tools loop-warnings
+			for l in object'range loop             -- Avoid synthesizer loop warnings
+				exit when position > object'right;   -- Avoid synthesizer loop warnings
 			
 				skipws(object, position);
 				case object(position) is
@@ -1766,24 +1866,59 @@ package body hdo is
 	function length(
 		constant object : string)
 		return natural is
-
-		function check (
-			constant arg : string)
-			return boolean is
-		begin
-			if arg'length=0 then
-				return false;
-			end if;
-			return true;
-		end;
-		variable length : natural;
+		variable count      : natural := 0;
+		variable depth      : natural := 0;
+		variable quoted     : boolean := false;
+		variable slash      : boolean := false;
+		variable root_open  : boolean := false;
+		variable token_seen : boolean := false;
 	begin
-		length := 0;
 		for i in object'range loop
-			exit when not check(hdo(object)**length);
-			length := length + 1;
+			if slash then
+				slash := false;
+				if depth=1 then
+					token_seen := true;
+				end if;
+			elsif object(i)='\' then
+				slash := true;
+			elsif quoted then
+				if object(i)=character'val(39) or object(i)=character'val(34) then
+					quoted := false;
+				elsif depth=1 then
+					token_seen := true;
+				end if;
+			elsif object(i)=character'val(39) or object(i)=character'val(34) then
+				quoted := true;
+				if depth=1 then
+					token_seen := true;
+				end if;
+			elsif object(i)='{' or object(i)='[' then
+				depth := depth + 1;
+				if depth=1 then
+					root_open := true;
+				end if;
+			elsif object(i)='}' or object(i)=']' then
+				if depth > 0 then
+					depth := depth - 1;
+				end if;
+			elsif object(i)=',' and depth=1 then
+				if token_seen then
+					count := count + 1;
+					token_seen := false;
+				end if;
+			elsif depth=1 and not isws(object(i)) then
+				token_seen := true;
+			end if;
 		end loop;
-		return length;
+
+		if root_open then
+			if token_seen then
+				count := count + 1;
+			end if;
+		elsif object'length/=0 then
+			count := 1;
+		end if;
+		return count;
 	end;
 
 end;
