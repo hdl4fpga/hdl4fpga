@@ -74,6 +74,7 @@ architecture graphics of nuhs3adsp is
 	constant sdram_gear   : natural := hdo(sdram_settings)**".phy_data.orgz.gear";
 
 	constant ctlr_cl      : std_logic_vector := sdram_settings**".cl";
+
 	signal ctlr_rst       : std_logic;
 	signal ctlr_clk       : std_logic;
 	signal ctlr_clk90     : std_logic;
