@@ -161,7 +161,7 @@ package body hdo is
 		-- a result buffer when no character can be removed or interpreted.
 		for i in object'range loop
 			if isws(object(i)) or object(i)='\' or
-			   object(i)=character'val(39) or object(i)=character'val(34) then
+			   object(i)=''' or object(i)='"' then
 				exit;
 			elsif i=object'right then
 				return object;
@@ -313,6 +313,7 @@ package body hdo is
 	function hdo_tostring (
 		constant value : natural)
 		return string is
+		constant digit_chars : string(1 to 10) := "0123456789";
 		variable n      : natural := value;
 		variable digits : string(1 to 10) := (others => '0');
 		variable first  : positive := digits'right;
@@ -320,7 +321,7 @@ package body hdo is
 		variable count  : natural;
 	begin
 		loop
-			digits(first) := character'val(character'pos('0') + n mod 10);
+			digits(first) := digit_chars((n mod 10) + 1);
 			n := n / 10;
 			exit when n = 0;
 			first := first - 1;
@@ -791,25 +792,25 @@ package body hdo is
 					slash := false;
 					pos := pos + 1;
 					valid := true;
-					return;
+					exit;
 				elsif value(pos)='\' then
 					slash := true;
 					pos := pos + 1;
-				elsif value(pos)=character'val(39) or value(pos)=character'val(34) then
+				elsif value(pos)=''' or value(pos)='"' then
 					quoted := not quoted;
 					pos := pos + 1;
 				elsif quoted then
 					result := value(pos);
 					pos := pos + 1;
 					valid := true;
-					return;
+					exit;
 				elsif isws(value(pos)) then
 					pos := pos + 1;
 				else
 					result := value(pos);
 					pos := pos + 1;
 					valid := true;
-					return;
+					exit;
 				end if;
 			end loop;
 		end;
@@ -825,8 +826,8 @@ package body hdo is
 		while pos1 <= arg1'right and pos2 <= arg2'right loop
 			char1 := arg1(pos1);
 			char2 := arg2(pos2);
-			if isws(char1) or char1='\' or char1=character'val(39) or char1=character'val(34) or
-			   isws(char2) or char2='\' or char2=character'val(39) or char2=character'val(34) then
+			if isws(char1) or char1='\' or char1=''' or char1='"' or
+			   isws(char2) or char2='\' or char2=''' or char2='"' then
 				exit;
 			elsif char1 /= char2 then
 				return false;
