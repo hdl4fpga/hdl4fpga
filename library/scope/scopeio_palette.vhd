@@ -104,7 +104,7 @@ architecture beh of scopeio_palette is
 		variable traces : std_logic_vector(0 to inputs);
 	begin
 		for i in 0 to inputs-1 loop
-			traces(i) := opacity(hdo(waveform)**(".vt[" & natural'image(i) & "].color"));
+			traces(i) := opacity(hdo(waveform)**(".vt[" & to_string(i) & "].color"));
 		end loop;
 		return gui & traces;
 	end;
@@ -322,7 +322,7 @@ begin
     		variable traces : unsigned(0 to inputs*video_color'length-1);
     	begin
     		for i in 0 to inputs-1 loop
-    			traces(0 to video_color'length-1) := unsigned(color(hdo(waveform)**(".vt[" & natural'image(i) & "].color")));
+    			traces(0 to video_color'length-1) := unsigned(color(hdo(waveform)**(".vt[" & to_string(i) & "].color")));
     			traces := rotate_left(unsigned(traces), video_color'length);
     		end loop;
     		return gui & std_logic_vector(traces);

@@ -198,8 +198,8 @@ architecture beh of tb_ethtx is
 				scc => succ,
 				pos  => pos,
 				src  => pick(
-					proto => tag(data&"["&natural'image(i)&"]"), 
-					data  => data**("["&natural'image(i)&"]")) &',');
+					proto => tag(data&"["&to_string(i)&"]"), 
+					data  => data**("["&to_string(i)&"]")) &',');
 			pos := succ;
 		end loop;
 		cont(pos-1) := '}';

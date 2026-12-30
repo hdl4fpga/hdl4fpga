@@ -396,7 +396,7 @@ begin
 				variable retval : natural_vector(0 to inputs-1);
 			begin
 				for i in retval'range loop
-					retval(i) := natural(ceil(real(k*grid_unit)*real'(hdo(vt)**("["&natural'image(i)&"].step"))/vt_unit));
+					retval(i) := natural(ceil(real(k*grid_unit)*real'(hdo(vt)**("["&to_string(i)&"].step"))/vt_unit));
 				end loop;
 				return retval;
 			end;

@@ -64,7 +64,7 @@ entity scopeio_reading is
 		variable retval : real_vector(0 to inputs-1);
 	begin
 		for i in 0 to inputs-1 loop
-			retval(i) := hdo(waveform)**(".vt["& natural'image(i) & "].step");
+			retval(i) := hdo(waveform)**(".vt["& to_string(i) & "].step");
 		end loop;
 		return retval;
 	end;
@@ -309,7 +309,7 @@ begin
 			id := 0;
 			ptr := data'left;
 			for i in 0 to inputs-1 loop
-				insert(id, ptr, textalign(escaped(hdo(vt_labels)**("["&natural'image(i)&"].text")), label_width));
+				insert(id, ptr, textalign(escaped(hdo(vt_labels)**("["&to_string(i)&"].text")), label_width));
 			end loop;
 
 			insert (id, ptr, hz_label);
@@ -354,12 +354,12 @@ begin
 					n := n + 1;
 					lut(n) := i+1;
 					assert false
-						report "table element " & natural'image(lut(n))
+						report "table element " & to_string(lut(n))
 						severity note;
 				end if;
 			end loop;
 			assert true
-				report "Table size " & natural'image(n)
+				report "Table size " & to_string(n)
 				severity note;
 			return lut(0 to n-1);
 		end;

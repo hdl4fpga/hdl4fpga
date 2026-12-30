@@ -37,7 +37,7 @@ use unisim.vcomponents.all;
 
 architecture scopeio of nuhs3adsp is
 
-	constant vt_step  : string := "1.220703125e-4"; --2.0V/2.0**14; -- real'image() does not work on Xilinx ISE
+	constant vt_step  : string := "1.220703125e-4"; --2.0V/2.0**14; -- to_string() does not work on Xilinx ISE
 	constant settings : string := compact("{" &   
 		"inputs:" & "2"                                                                           & ',' &
 		"waveform:{"                                                                              &
@@ -45,12 +45,12 @@ architecture scopeio of nuhs3adsp is
 				"dcm:"     & string'(hdl4fpga.xc3s_profiles.video_dcm(".'20mhz'.'150mhz'"))       & ',' &
 				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'") & ',' &
 				"pixel:"   & "{R:8,G:8,B:8}}"                                                     & ',' &
-			"max_delay:"       & natural'image(2**14)                                             & ',' &
+			"max_delay:"       & to_string(2**14)                                             & ',' &
 			"min_storage:"     & "256"                                                            & ',' & -- samples, storage size will be equal or larger than this
 			"num_of_segments:" & "4"                                                              & ',' &
 			"grid:{"                                                                              &
-				"width:"  & natural'image(50*32+1)                                                & ',' &
-				"height:" & natural'image( 8*32+1)                                                & ',' &
+				"width:"  & to_string(50*32+1)                                                & ',' &
+				"height:" & to_string( 8*32+1)                                                & ',' &
 				"color:"  & "0xff_ff_00_ff"                                                       & ',' &
 				"background-color:" & "0xff_00_00_00}"                                            & ',' &
 			"axis:{"                                                                              &
@@ -60,11 +60,11 @@ architecture scopeio of nuhs3adsp is
 					"background-color:" & "0xff_00_ff_ff}"                                        & ',' &
 				"vertical:{"                                                                      &
 					"unit:"  & "5.0e-3"                                                           & ',' &
-					"width:" & natural'image(6*8)                                                 & ',' &
+					"width:" & to_string(6*8)                                                 & ',' &
 					"color:" & "0xff_00_00_00"                                                    & ',' &
 					"background-color : 0xff_00_ff_ff}},"                                         &
 			"textbox:{"                                                                           &
-				"width:"     & natural'image(33*8)                                                & ',' &
+				"width:"     & to_string(33*8)                                                & ',' &
 				"color:"     & "0xff_ff_00_ff"                                                    & ',' &
 				"background-color:" & "0xff_00_00_00}"                                            & ',' &
 			"main:{"                                                                              &

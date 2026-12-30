@@ -90,7 +90,7 @@ begin
 		-- report "***** " & string'(hdo(generation_db)**("."&string'(hdo(sdram_data)**".generation")));
 		-- for i in tab'range loop
 			-- report LF &
-			-- natural'image(tab(i)) & ", ";
+			-- to_string(tab(i)) & ", ";
 		-- end loop;
 		wait;
 	end process;

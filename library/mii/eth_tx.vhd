@@ -85,7 +85,7 @@ architecture def of eth_tx is
 			" tha:" & string'(hdo(frames)**".format.mac.hwda") & ',' &
 			" sha:" & string'(hdo(frames)**".format.mac.hwsa") & ',' &
 			"type:" & string'(hdo(frames)**".format.mac.type") & ',' &
-			" pad:" & to_string(46*8)                      & '}';
+			" pad:" & natural'image(46*8)                      & '}';
 begin
 
 	decode_frm <= pyl_frm or pyl_irdy;

@@ -49,39 +49,39 @@ architecture scopeio of ulx3s is
 					"pixel:{R:8,G:8,B:8}}"                                                                  & "," &
 				"num_of_segments:"  & "3"                                                                   & ',' &
 				"grid:{" &
-					"width:"  & natural'image(32*32+1) & ',' &
-					"height:" & natural'image( 6*32+1) & ',' &
+					"width:"  & to_string(32*32+1) & ',' &
+					"height:" & to_string( 6*32+1) & ',' &
 					"color:"  & "0xff_ff_00_ff"        & ',' &
 					"background-color: 0xff_00_00_00}" & ',' &
 				"axis:{" &
 					"horizontal:{"                             &
 						"unit:" & "31.25e-6"                   & ','  &
 						"scales:["                             &
-							natural'image(2**(0+0)*5**(0+0))   & ','  & -- [0]
-							natural'image(2**(0+0)*5**(0+0))   & ','  & -- [1]
-							natural'image(2**(0+0)*5**(0+0))   & ','  & -- [2]
-							natural'image(2**(0+0)*5**(0+0))   & ','  & -- [3]
-							natural'image(2**(0+0)*5**(0+0))   & ','  & -- [4]
-							natural'image(2**(1+0)*5**(0+0))   & ','  & -- [5]
-							natural'image(2**(2+0)*5**(0+0))   & ','  & -- [6]
-							natural'image(2**(0+0)*5**(1+0))   & ','  & -- [7]
-							natural'image(2**(0+1)*5**(0+1))   & ','  & -- [8]
-							natural'image(2**(1+1)*5**(0+1))   & ','  & -- [9]
-							natural'image(2**(2+1)*5**(0+1))   & ','  & -- [10]
-							natural'image(2**(0+1)*5**(1+1))   & ','  & -- [11]
-							natural'image(2**(0+2)*5**(0+2))   & ','  & -- [12]
-							natural'image(2**(1+2)*5**(0+2))   & ','  & -- [13]
-							natural'image(2**(2+2)*5**(0+2))   & ','  & -- [14]
-							natural'image(2**(0+2)*5**(1+2))   & "]," &  -- [15]
+							to_string(2**(0+0)*5**(0+0))   & ','  & -- [0]
+							to_string(2**(0+0)*5**(0+0))   & ','  & -- [1]
+							to_string(2**(0+0)*5**(0+0))   & ','  & -- [2]
+							to_string(2**(0+0)*5**(0+0))   & ','  & -- [3]
+							to_string(2**(0+0)*5**(0+0))   & ','  & -- [4]
+							to_string(2**(1+0)*5**(0+0))   & ','  & -- [5]
+							to_string(2**(2+0)*5**(0+0))   & ','  & -- [6]
+							to_string(2**(0+0)*5**(1+0))   & ','  & -- [7]
+							to_string(2**(0+1)*5**(0+1))   & ','  & -- [8]
+							to_string(2**(1+1)*5**(0+1))   & ','  & -- [9]
+							to_string(2**(2+1)*5**(0+1))   & ','  & -- [10]
+							to_string(2**(0+1)*5**(1+1))   & ','  & -- [11]
+							to_string(2**(0+2)*5**(0+2))   & ','  & -- [12]
+							to_string(2**(1+2)*5**(0+2))   & ','  & -- [13]
+							to_string(2**(2+2)*5**(0+2))   & ','  & -- [14]
+							to_string(2**(0+2)*5**(1+2))   & "]," &  -- [15]
 						"color:"            & "0xff_00_00_00"  & ','  &
 						"background-color:" & "0xff_00_ff_ff}" & ','  &
 					"vertical:{" &
 						"unit:"  & "50.00e-3"         & ',' &
-						"width:" & natural'image(6*8) & ',' &
+						"width:" & to_string(6*8) & ',' &
 						"color:" & "0xff_00_00_00"    & ',' &
 						"background-color : 0xff_00_ff_ff}}," &
 				"textbox:{"  &
-					"width:" & natural'image(6*32) & ',' &
+					"width:" & to_string(6*32) & ',' &
 					"color:" & "0xff_ff_00_ff"     & ',' &
 					"background-color:" & "0xff_00_00_00}" & ',' &
 				"main:{" &
@@ -756,7 +756,7 @@ begin
 					for i in 0 to inputs-1 loop
 						if unsigned(input_chno)=i then
 							-- assert false
-							-- report integer'image(i) & " : " & to_string(input_chno) & ": " & std_logic'image(input_ena)
+							-- report to_string(i) & " : " & to_string(input_chno) & ": " & to_string(input_ena)
 							-- severity WARNING;
 							input_samples(i*input_sample'length to (i+1)*input_sample'length-1) <= input_sample;
 						end if;

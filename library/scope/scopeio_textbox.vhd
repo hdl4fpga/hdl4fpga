@@ -99,11 +99,11 @@ begin
 
 	assert false
 		report CR &
-		"font width " & natural'image(fontwidth_bits) & CR &
-		"textbox rows " & natural'image(cga_rows) & CR &
-		"textbox cols " & natural'image(cga_cols) & CR &
-		"textbox size " & natural'image(cga_size) & CR &
-		"textbox mem  " & natural'image(2**cga_addr'length) 
+		"font width " & to_string(fontwidth_bits) & CR &
+		"textbox rows " & to_string(cga_rows) & CR &
+		"textbox cols " & to_string(cga_cols) & CR &
+		"textbox size " & to_string(cga_size) & CR &
+		"textbox mem  " & to_string(2**cga_addr'length) 
 		severity note;
 
 	focus_b : block

@@ -46,43 +46,43 @@ architecture scopeio of arty is
 				"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))                   & ',' &
 				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'")              & ',' &
 				"pixel:"   & "{R:8,G:8,B:8}}"                                                                  & ',' &
-			"max_delay:"       & natural'image(2**14)                                                          & ',' &
+			"max_delay:"       & to_string(2**14)                                                          & ',' &
 			"min_storage:"     & "256"                                                                         & ',' & -- samples, storage size will be equal or larger than this
 			"num_of_segments:" & "4"                                                                           & ',' &
 			"grid:{"                                                                                           &
-				"width:"  & natural'image(50*32+1)                                                             & ',' &
-				"height:" & natural'image( 8*32+1)                                                             & ',' &
+				"width:"  & to_string(50*32+1)                                                             & ',' &
+				"height:" & to_string( 8*32+1)                                                             & ',' &
 				"color:"  & "0xff_ff_00_ff"                                                                    & ',' &
 				"background-color:" & "0xff_00_00_00}"                                                         & ',' &
 			"axis:{"                                                                                           &
 				"horizontal:{"                                                                                 &
 					"unit:"    & "31.25e-6"                                                                    & ',' &
 					"scales:["                                                                                 &
-						natural'image(2**(0+0)*5**(0+0))                                                       & ',' & -- [0]
-						natural'image(2**(0+0)*5**(0+0))                                                       & ',' & -- [1]
-						natural'image(2**(0+0)*5**(0+0))                                                       & ',' & -- [2]
-						natural'image(2**(0+0)*5**(0+0))                                                       & ',' & -- [3]
-						natural'image(2**(0+0)*5**(0+0))                                                       & ',' & -- [4]
-						natural'image(2**(1+0)*5**(0+0))                                                       & ',' & -- [5]
-						natural'image(2**(2+0)*5**(0+0))                                                       & ',' & -- [6]
-						natural'image(2**(0+0)*5**(1+0))                                                       & ',' & -- [7]
-						natural'image(2**(0+1)*5**(0+1))                                                       & ',' & -- [8]
-						natural'image(2**(1+1)*5**(0+1))                                                       & ',' & -- [9]
-						natural'image(2**(2+1)*5**(0+1))                                                       & ',' & -- [10]
-						natural'image(2**(0+1)*5**(1+1))                                                       & ',' & -- [11]
-						natural'image(2**(0+2)*5**(0+2))                                                       & ',' & -- [12]
-						natural'image(2**(1+2)*5**(0+2))                                                       & ',' & -- [13]
-						natural'image(2**(2+2)*5**(0+2))                                                       & ',' & -- [14]
-						natural'image(2**(0+2)*5**(1+2)) & ']'                                                 & ',' &  -- [15]
+						to_string(2**(0+0)*5**(0+0))                                                       & ',' & -- [0]
+						to_string(2**(0+0)*5**(0+0))                                                       & ',' & -- [1]
+						to_string(2**(0+0)*5**(0+0))                                                       & ',' & -- [2]
+						to_string(2**(0+0)*5**(0+0))                                                       & ',' & -- [3]
+						to_string(2**(0+0)*5**(0+0))                                                       & ',' & -- [4]
+						to_string(2**(1+0)*5**(0+0))                                                       & ',' & -- [5]
+						to_string(2**(2+0)*5**(0+0))                                                       & ',' & -- [6]
+						to_string(2**(0+0)*5**(1+0))                                                       & ',' & -- [7]
+						to_string(2**(0+1)*5**(0+1))                                                       & ',' & -- [8]
+						to_string(2**(1+1)*5**(0+1))                                                       & ',' & -- [9]
+						to_string(2**(2+1)*5**(0+1))                                                       & ',' & -- [10]
+						to_string(2**(0+1)*5**(1+1))                                                       & ',' & -- [11]
+						to_string(2**(0+2)*5**(0+2))                                                       & ',' & -- [12]
+						to_string(2**(1+2)*5**(0+2))                                                       & ',' & -- [13]
+						to_string(2**(2+2)*5**(0+2))                                                       & ',' & -- [14]
+						to_string(2**(0+2)*5**(1+2)) & ']'                                                 & ',' &  -- [15]
 					"color:"   & "0xff_00_00_00"                                                               & ',' &
 					"background-color:" & "0xff_00_ff_ff}"                                                     & ',' &
 				"vertical:{"                                                                                   &
 					"unit:"  & "2.0e-3"                                                                        & ',' &
-					"width:" & natural'image(6*8)                                                              & ',' &
+					"width:" & to_string(6*8)                                                              & ',' &
 					"color:" & "0xff_00_00_00"                                                                 & ',' &
 					"background-color : 0xff_00_ff_ff}},"                                                      &
 			"textbox:{"                                                                                        &
-				"width:"     & natural'image(33*8)                                                             & ',' &
+				"width:"     & to_string(33*8)                                                             & ',' &
 				"color:"     & "0xff_ff_00_ff"                                                                 & ',' &
 				"background-color:" & "0xff_00_00_00}"                                                         & ',' &
 			"main:{"                                                                                           &
@@ -90,15 +90,15 @@ architecture scopeio of arty is
 			"segment:{"                                                                                        &
 				"top:1, left:1, right:1, bottom:1, vertical:0, horizontal:1, background-color: 0xff_ff_ff_ff}" & ',' &
 			"vt:["                                                                                             &
-				"{text: 'V P+ V N-', " & "step:" & real'image(vt_step)      & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(0)
-				"{text: 'A6+  A7-',  " & "step:" & real'image(vt_step)      & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(1)
-				"{text: 'A8+  A9-',  " & "step:" & real'image(vt_step)      & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(2)
-				"{text: 'A10+ A11-', " & "step:" & real'image(vt_step)      & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(3)
-				"{text: 'A0',"         & "step:" & real'image(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(4)
-				"{text: 'A1',"         & "step:" & real'image(3.33*vt_step) & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(5)
-				"{text: 'A2',"         & "step:" & real'image(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(6)
-				"{text: 'A3',"         & "step:" & real'image(3.33*vt_step) & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(7)
-				"{text: 'A4',"         & "step:" & real'image(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}]}"  & ',' & -- vt(8)
+				"{text: 'V P+ V N-', " & "step:" & to_string(vt_step)      & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(0)
+				"{text: 'A6+  A7-',  " & "step:" & to_string(vt_step)      & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(1)
+				"{text: 'A8+  A9-',  " & "step:" & to_string(vt_step)      & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(2)
+				"{text: 'A10+ A11-', " & "step:" & to_string(vt_step)      & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(3)
+				"{text: 'A0',"         & "step:" & to_string(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(4)
+				"{text: 'A1',"         & "step:" & to_string(3.33*vt_step) & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(5)
+				"{text: 'A2',"         & "step:" & to_string(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}"    & ',' & -- vt(6)
+				"{text: 'A3',"         & "step:" & to_string(3.33*vt_step) & ',' & "color: 0xff_ff_ff_ff}"    & ',' & -- vt(7)
+				"{text: 'A4',"         & "step:" & to_string(3.33*vt_step) & ',' & "color: 0xff_00_ff_ff}]}"  & ',' & -- vt(8)
 		"sdram:{"                                                                                              &
 			"dcm:"       & string'(hdl4fpga.xc7a_profiles.sdram_dcm(".'100mhz'.'400mhz'"))                     & ',' &
 			"chip_data:" & string'(hdo(sdram_db)**".MT41K128M16-125")                                          & ',' &

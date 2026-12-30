@@ -100,43 +100,43 @@ architecture tb_hdo of testbench is
 				"dcm:"     & string'(hdl4fpga.xc7a_profiles.video_dcm(".'100mhz'.'64mhz'"))                   & ',' &
 				"timings:" & string'(hdl4fpga.videopkg.timings_db**".'1920x1080'.'@60'.'150mhz'")              & ',' &
 				"pixel:"   & "{R:8,G:8,B:8}}"                                                                  & ',' &
-				"max_delay:"       & hdl4fpga.hdo.to_string(2**14)                                                & ',' &
+				"max_delay:"       & natural'image(2**14)                                                & ',' &
 			"min_storage:"     & "256"                                                                         & ',' & -- samples, storage size will be equal or larger than this
 			"num_of_segments:" & "4"                                                                           & ',' &
 			"grid:{"                                                                                           &
-					"width:"  & hdl4fpga.hdo.to_string(50*32+1)                                                   & ',' &
-					"height:" & hdl4fpga.hdo.to_string( 8*32+1)                                                   & ',' &
+					"width:"  & natural'image(50*32+1)                                                   & ',' &
+					"height:" & natural'image( 8*32+1)                                                   & ',' &
 				"color:"  & "0xff_ff_00_ff"                                                                    & ',' &
 				"background-color:" & "0xff_00_00_00}"                                                         & ',' &
 			"axis:{"                                                                                           &
 				"horizontal:{"                                                                                 &
 					"unit:"    & "31.25e-6"                                                                    & ',' &
 					"scales:["                                                                                 &
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(0+0))                                             & ',' & -- [0]
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(0+0))                                             & ',' & -- [1]
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(0+0))                                             & ',' & -- [2]
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(0+0))                                             & ',' & -- [3]
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(0+0))                                             & ',' & -- [4]
-						hdl4fpga.hdo.to_string(2**(1+0)*5**(0+0))                                             & ',' & -- [5]
-						hdl4fpga.hdo.to_string(2**(2+0)*5**(0+0))                                             & ',' & -- [6]
-						hdl4fpga.hdo.to_string(2**(0+0)*5**(1+0))                                             & ',' & -- [7]
-						hdl4fpga.hdo.to_string(2**(0+1)*5**(0+1))                                             & ',' & -- [8]
-						hdl4fpga.hdo.to_string(2**(1+1)*5**(0+1))                                             & ',' & -- [9]
-						hdl4fpga.hdo.to_string(2**(2+1)*5**(0+1))                                             & ',' & -- [10]
-						hdl4fpga.hdo.to_string(2**(0+1)*5**(1+1))                                             & ',' & -- [11]
-						hdl4fpga.hdo.to_string(2**(0+2)*5**(0+2))                                             & ',' & -- [12]
-						hdl4fpga.hdo.to_string(2**(1+2)*5**(0+2))                                             & ',' & -- [13]
-						hdl4fpga.hdo.to_string(2**(2+2)*5**(0+2))                                             & ',' & -- [14]
-						hdl4fpga.hdo.to_string(2**(0+2)*5**(1+2)) & ']'                                       & ',' &  -- [15]
+						natural'image(2**(0+0)*5**(0+0))                                             & ',' & -- [0]
+						natural'image(2**(0+0)*5**(0+0))                                             & ',' & -- [1]
+						natural'image(2**(0+0)*5**(0+0))                                             & ',' & -- [2]
+						natural'image(2**(0+0)*5**(0+0))                                             & ',' & -- [3]
+						natural'image(2**(0+0)*5**(0+0))                                             & ',' & -- [4]
+						natural'image(2**(1+0)*5**(0+0))                                             & ',' & -- [5]
+						natural'image(2**(2+0)*5**(0+0))                                             & ',' & -- [6]
+						natural'image(2**(0+0)*5**(1+0))                                             & ',' & -- [7]
+						natural'image(2**(0+1)*5**(0+1))                                             & ',' & -- [8]
+						natural'image(2**(1+1)*5**(0+1))                                             & ',' & -- [9]
+						natural'image(2**(2+1)*5**(0+1))                                             & ',' & -- [10]
+						natural'image(2**(0+1)*5**(1+1))                                             & ',' & -- [11]
+						natural'image(2**(0+2)*5**(0+2))                                             & ',' & -- [12]
+						natural'image(2**(1+2)*5**(0+2))                                             & ',' & -- [13]
+						natural'image(2**(2+2)*5**(0+2))                                             & ',' & -- [14]
+						natural'image(2**(0+2)*5**(1+2)) & ']'                                       & ',' &  -- [15]
 					"color:"   & "0xff_00_00_00"                                                               & ',' &
 					"background-color:" & "0xff_00_ff_ff}"                                                     & ',' &
 				"vertical:{"                                                                                   &
 					"unit:"  & "2.0e-3"                                                                        & ',' &
-					"width:" & hdl4fpga.hdo.to_string(6*8)                                                    & ',' &
+					"width:" & natural'image(6*8)                                                    & ',' &
 					"color:" & "0xff_00_00_00"                                                                 & ',' &
 					"background-color : 0xff_00_ff_ff}},"                                                      &
 			"textbox:{"                                                                                        &
-				"width:"     & hdl4fpga.hdo.to_string(33*8)                                                   & ',' &
+				"width:"     & natural'image(33*8)                                                   & ',' &
 				"color:"     & "0xff_ff_00_ff"                                                                 & ',' &
 				"background-color:" & "0xff_00_00_00}"                                                         & ',' &
 			"main:{"                                                                                           &
@@ -184,6 +184,25 @@ architecture tb_hdo of testbench is
 		"text:'abcdefghijklmnopqrstuvwxyz0123456789'}";
 	constant large_document : string :=
 		"{values:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]}";
+	constant sliced_items : string(10 to 22) := "[{a:1},{b:2}]";
+	constant empty_string : string := "";
+	constant ws_document : string :=
+		"   {   a  :  1 ,   b :  [  {  c :  2  } ,  {  d :  3  }  ]  ,  e :  'x , y ] z'   }   ";
+	constant deep20_document : string :=
+		"{l0:{l1:{l2:{l3:{l4:{l5:{l6:{l7:{l8:{l9:{l10:{l11:{l12:{l13:{l14:{l15:{l16:{l17:{l18:{l19:77}}}}}}}}}}}}}}}}}}}}";
+	constant deep32_document : string :=
+		"{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{v:32}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}";
+	constant arr128_document : string :=
+		"{v:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31," &
+		"32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63," &
+		"64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95," &
+		"96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127]}";
+	constant ctrlws_document : string :=
+		HT & "{" & LF & CR & " a" & HT & ":" & CR & " 1 ," & LF & " b : [" & HT & "2" & LF & "," & CR & " 3 ] }" & HT;
+	constant special_keys_document : string :=
+		"{'background-color':0x1f_00_00_00,'@60':60,'a.b':7," &
+		"dq:" & '"' & "x,y:z[1]{2}'q'" & '"' & ",sq:'p,q:r" & '"' & "d" & '"' & "'}";
+	constant high_slice : string(50 to 70) := "{p:[{q:11},{q:22}]}  ";
 begin
 	process
 		constant item : hdo := document**".outer.items[1]";
@@ -329,6 +348,168 @@ begin
 		ivalue := stress_document**".large[7]";
 		assert ivalue = 7 report "large array boundary failed" severity failure;
 		assert length(stress_document) = 8 report "stress object length failed" severity failure;
+
+		-- length() edge cases: empty, whitespace, scalars, nested containers, quotes, escapes, paths.
+		assert length(empty_string) = 0 report "empty string length failed" severity failure;
+		assert length("   ") = 0 report "whitespace-only length failed" severity failure;
+		assert length("abc") = 1 report "scalar length failed" severity failure;
+		assert length("'a{b,c}'") = 1 report "quoted scalar with braces length failed" severity failure;
+		assert length("{}") = 0 report "empty object length failed" severity failure;
+		assert length("[]") = 0 report "empty array length failed" severity failure;
+		assert length("{,}") = 0 report "empty comma object length failed" severity failure;
+		assert length("{a:1,b:2,}") = 2 report "trailing comma length failed" severity failure;
+		assert length("[{a:1},{b:2}]") = 2 report "nested object array length failed" severity failure;
+		assert length("[[1,2],[3,4]]") = 2 report "nested array length failed" severity failure;
+		assert length("[{}]") = 1 report "single empty object elem length failed" severity failure;
+		assert length("[{},{}]") = 2 report "multiple empty object elem length failed" severity failure;
+		assert length("[1,{a:2},3]") = 3 report "mixed array length failed" severity failure;
+		assert length("[{a:1},2,[3,4]]") = 3 report "mixed nested array length failed" severity failure;
+		assert length(hdo(sdr_init_data)**".ddr3.seq") = 16 report "ddr3 init seq length failed" severity failure;
+		assert length("foo:{a:1,b:2}") = 2 report "tagged object length failed" severity failure;
+		assert length("foo:[{a:1},{b:2}]") = 2 report "tagged nested array length failed" severity failure;
+		assert length("{a:'x,y',b:" & '"' & "it's,ok" & '"' & "}") = 2 report "mismatched quote length failed" severity failure;
+		assert length("{a:'[1,2]',b:" & '"' & "{x:1,y:2}" & '"' & "}") = 2 report "quoted delimiter length failed" severity failure;
+		assert length("{a:'x\\',b:2}") = 2 report "escaped backslash length failed" severity failure;
+		assert length("{a:'x\'y,z',b:2}") = 2 report "escaped quote length failed" severity failure;
+		assert length("{a:[1,2],b:3}.a") = 2 report "trailing path array length failed" severity failure;
+		assert length("{a:1,b:2}.a") = 1 report "trailing path scalar length failed" severity failure;
+		assert length("{a:1}[0]") = 1 report "trailing index length failed" severity failure;
+		assert length("{a:1,b:2}.missing") = 0 report "trailing missing path length failed" severity failure;
+		assert length("{a:1,b:2}.missing={x:1,y:2,z:3}") = 3 report "trailing default length failed" severity failure;
+		assert length(sliced_items) = 2 report "non-unit sliced array length failed" severity failure;
+		assert length(large_document**".values") = 64 report "large array length failed" severity failure;
+
+		-- Embedded paths, defaults, pathless resolve/tag, whitespace, and non-unit slices.
+		assert tag("foo:{a:1,b:2}") = "foo" report "tag() stress failed" severity failure;
+		assert string'(resolve("foo:{a:1,b:2}")) = "{a:1,b:2}" report "pathless resolve() failed" severity failure;
+		assert string'(resolve("0x2a")) = "0x2a" report "scalar resolve() failed" severity failure;
+		assert string'(hdo'("{a:1,b:2}")**"") = "{a:1,b:2}" report "empty path ** failed" severity failure;
+		assert string'(hdo'("{a:1}")**"   ") = "{a:1}" report "whitespace path ** failed" severity failure;
+		assert string'(hdo'("{a:1}")**"   .a") = "1" report "leading whitespace path ** failed" severity failure;
+		assert string'(hdo'("{a:1}")**"=[2]") = "{a:1}" report "leading = without obj path failed" severity failure;
+		assert string'(hdo'("[xx:{yy:4}].xx")**".yy") = "4" report "embedded path ** failed" severity failure;
+		assert string'(hdo'("[xx:{yy:4}].missing={yy:7}")**".yy") = "{yy:7}" report "embedded default swallow failed" severity failure;
+		assert string'(hdo'("{a:1}.a=99")**".yy") = "1" report "embedded hit with default swallow failed" severity failure;
+		assert string'(hdo'("[xx:{yy:4}].missing")**".yy=9") = "9" report "embedded miss with path default failed" severity failure;
+		assert string'(hdo'("[xx:{yy:4}].missing")**"=99") = "99" report "embedded miss with =default failed" severity failure;
+		assert string'(hdo'("{a:1}")**".missing=foo:bar") = "bar" report "tagged default ** failed" severity failure;
+		assert string'(hdo'("{a:1}")**".missing") = "" report "missing without default ** failed" severity failure;
+		assert string'(hdo'("{a:1}")**".a.b=99") = "99" report "step 2 miss default ** failed" severity failure;
+		assert string'(hdo'(sliced_items)**"[1].b") = "2" report "non-unit sliced ** failed" severity failure;
+		assert string'(hdo'("[10,20,30]")**2) = "30" report "natural index ** failed" severity failure;
+		assert to_integer(hdo'(settings)**".waveform.axis.horizontal.scales"**15) = 2**2*5**3
+			report "settings scale natural ** failed" severity failure;
+
+		-- Whitespace-heavy, quoted/escaped values, and 20-level deep nesting.
+		assert string'(hdo'(ws_document)**".b[1].d") = "3" report "ws_document nested lookup failed" severity failure;
+		assert string'(hdo'(ws_document)**".e") = "'x , y ] z'" report "ws_document quoted delimiter failed" severity failure;
+		assert string'(hdo'("{a:'x\'y',b:2}")**".a") = "'x\'y'" report "escaped quote value failed" severity failure;
+		assert integer'(hdo'(deep20_document)**".l0.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.l12.l13.l14.l15.l16.l17.l18.l19") = 77
+			report "20-level deep nesting stress failed" severity failure;
+
+		-- Key comparison edge cases via lookup (plain, prefix, quoted, escaped).
+		assert integer'(hdo'("{ab:1,abc:2,abcd:3}")**".ab") = 1 report "prefix key ab failed" severity failure;
+		assert integer'(hdo'("{ab:1,abc:2,abcd:3}")**".abc") = 2 report "prefix key abc failed" severity failure;
+		assert integer'(hdo'("{ab:1,abc:2,abcd:3}")**".abcd") = 3 report "prefix key abcd failed" severity failure;
+		assert integer'(hdo'("{bLength:1,idVendor:2}")**".idVendor") = 2 report "plain key mismatch scan failed" severity failure;
+
+		-- escaped(), to_stdlogicvector(), to_real(), std_ulogic, and scalar defaults.
+		assert escaped("plain") = "plain" report "escaped plain fast path failed" severity failure;
+		assert escaped("") = "" report "escaped empty failed" severity failure;
+		assert escaped("'a\\b'") = "a\b" report "escaped backslash failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0x2a")) = "00101010" report "to_stdlogicvector hex failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0b1010_0101")) = "10100101" report "to_stdlogicvector bin underscore failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0b-XZ")) = "-XZ" report "to_stdlogicvector meta failed" severity failure;
+		assert abs(real'(hdo'("{s:1.52587890625e-5}")**".s") - 1.0/2.0**16) < 1.0e-15 report "to_real vt_step failed" severity failure;
+		assert abs(real'(hdo'("{s:31.25e-6}")**".s") - 31.25e-6) < 1.0e-15 report "to_real 31.25e-6 failed" severity failure;
+		assert abs(real'(hdo'("{s:-2.25}")**".s") - (-2.25)) < 1.0e-15 report "to_real -2.25 failed" severity failure;
+		assert abs(real'(hdo'("{s:1.25e+2}")**".s") - 125.0) < 1.0e-12 report "to_real 1.25e+2 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:1}")**".b") = '1' report "std_ulogic plain 1 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:  '0'}")**".b") = '0' report "std_ulogic ws quoted 0 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:\1}")**".b") = '1' report "std_ulogic escaped 1 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:a}")**".b") = '-' report "std_ulogic other failed" severity failure;
+		assert std_ulogic'(hdo'("{b:1}")**".missing") = 'X' report "std_ulogic missing failed" severity failure;
+		assert boolean'(hdo'("{ok:true}")**".ok") report "boolean ** failed" severity failure;
+		assert not boolean'(hdo'("{ok:true}")**".missing=false") report "boolean default ** failed" severity failure;
+		assert integer'(hdo'("{n:42}")**".missing=7") = 7 report "integer default ** failed" severity failure;
+		assert real'(hdo'("{r:3.5}")**".missing=2") = 2.0 report "real default ** failed" severity failure;
+		assert std_logic_vector'(hdo'("{v:0b1010}")**".missing=0b0101") = "0101" report "slv default ** failed" severity failure;
+		assert character'(hdo'("{c:\A}")**".missing=Z") = 'Z' report "character default ** failed" severity failure;
+
+		-- Exact 32-level nesting limit (parse_value stack bound) and 128-element array.
+		assert integer'(hdo'(deep32_document)**".a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.v") = 32
+			report "32-level deep nesting limit failed" severity failure;
+		assert length(hdo'(arr128_document)**".v") = 128 report "128-element array length failed" severity failure;
+		assert integer'(hdo'(arr128_document)**".v[0]") = 0 report "128-element array [0] failed" severity failure;
+		assert integer'(hdo'(arr128_document)**".v[64]") = 64 report "128-element array [64] failed" severity failure;
+		assert integer'(hdo'(arr128_document)**".v[127]") = 127 report "128-element array [127] failed" severity failure;
+
+		-- Brace/bracket key paths, tagged arrays, whitespace in paths, and control whitespace.
+		assert integer'(hdo'("{a:1,b:2}")**"{b}") = 2 report "brace key path failed" severity failure;
+		assert integer'(hdo'("{a:1,b:2}")**"['b']") = 2 report "bracket quoted key path failed" severity failure;
+		assert integer'(hdo'("foo:[10,20,30]")**"[2]") = 30 report "tagged array element lookup failed" severity failure;
+		assert integer'(hdo'("{a:foo:[10,20,30]}")**".a[2]") = 30 report "double-tagged array element lookup failed" severity failure;
+		assert integer'(hdo'("{a:foo:{b:17}}")**".a.b") = 17 report "double-tagged object lookup failed" severity failure;
+		assert integer'(hdo'("{a:foo:bar:[4,5,6]}")**".a[1]") = 5 report "triple-tagged array element lookup failed" severity failure;
+		assert string'(hdo'("{content:0x1122,content:0x3344}")**"[ 0].content=") = "0x1122" report "indexed scalar keyed lookup [ 0].content failed" severity failure;
+		assert string'(hdo'("{content:0x1122,content:0x3344}")**"[ 1].content=") = "0x3344" report "indexed scalar keyed lookup [ 1].content failed" severity failure;
+		assert string'(hdo'("{content:0x1122,content:0x3344}")**"[0].other=fallback") = "fallback" report "indexed scalar keyed mismatch default failed" severity failure;
+		assert integer'(hdo'("{a:1,b:2}")**" . b ") = 2 report "whitespace in path failed" severity failure;
+		assert integer'(hdo'(ctrlws_document)**".a") = 1 report "control whitespace key a failed" severity failure;
+		assert integer'(hdo'(ctrlws_document)**".b[1]") = 3 report "control whitespace array [1] failed" severity failure;
+		assert length(ctrlws_document) = 2 report "control whitespace length failed" severity failure;
+
+		-- Special-character quoted keys and mixed quote delimiters in values.
+		assert integer'(hdo'(special_keys_document)**".'background-color'") = 16#1f000000#
+			report "dashed quoted key hex lookup failed" severity failure;
+		assert integer'(hdo'(special_keys_document)**".'@60'") = 60 report "@ quoted key failed" severity failure;
+		assert integer'(hdo'(special_keys_document)**".'a.b'") = 7 report "dotted quoted key failed" severity failure;
+		assert string'(hdo'(special_keys_document)**".dq") = '"' & "x,y:z[1]{2}'q'" & '"'
+			report "double-quoted delimiters value failed" severity failure;
+		assert string'(hdo'(special_keys_document)**".sq") = "'p,q:r" & '"' & "d" & '"' & "'"
+			report "single-quoted delimiters value failed" severity failure;
+
+		-- Out-of-range array defaults, nested hit/miss defaults, duplicate nested keys, and high slices.
+		assert integer'(hdo'("{items:[1]}")**".items[4]=99") = 99 report "out-of-range array default failed" severity failure;
+		assert string'(hdo'("{items:[1]}")**".items[4]") = "" report "out-of-range array string failed" severity failure;
+		assert length("{items:[1]}.items[4]") = 0 report "out-of-range array length failed" severity failure;
+		assert integer'(hdo'("{a:{b:1}}")**".a.b=42") = 1 report "step 2 hit with default failed" severity failure;
+		assert integer'(hdo'("{a:{b:1}}")**".a.missing=42") = 42 report "step 2 missing with default failed" severity failure;
+		assert integer'(hdo'("{x:{y:1},x:{y:2}}")**".x.y") = 1 report "duplicate nested key failed" severity failure;
+		assert integer'(hdo'(high_slice)**".p[1].q") = 22 report "high-offset slice lookup failed" severity failure;
+		assert length(high_slice) = 1 report "high-offset slice length failed" severity failure;
+
+		-- Extended numeric, SLV, real, std_ulogic, length(), and escaped() edge cases.
+		assert integer'(hdo'("{v:0X7f}")**".v") = 16#7f# report "uppercase 0X hex failed" severity failure;
+		assert integer'(hdo'("{v:0B10_01}")**".v") = 9 report "uppercase 0B binary failed" severity failure;
+		assert integer'(hdo'("{v:0x7fff_ffff}")**".v") = 2147483647 report "INT_MAX hex failed" severity failure;
+		assert integer'(hdo'("{v:0b111_1111_1111_1111_1111_1111_1111_1111}")**".v") = 2147483647
+			report "INT_MAX binary failed" severity failure;
+		assert integer'(hdo'("{v:007}")**".v") = 7 report "leading-zero decimal failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0X_F_")) = "1111" report "SLV uppercase hex underscore trim failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0xA__B")) = "10101011" report "SLV double underscore hex failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0b_1__0_")) = "10" report "SLV binary underscore trim failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0x-XZ")) = "----XXXXZZZZ" report "SLV hex meta-value failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0bUXZWLH-")) = "UXZWLH-" report "SLV full meta-value failed" severity failure;
+		assert abs(real'(hdo'("{s:1E3}")**".s") - 1000.0) < 1.0e-12 report "to_real 1E3 failed" severity failure;
+		assert abs(real'(hdo'("{s:1.5E-2}")**".s") - 0.015) < 1.0e-15 report "to_real 1.5E-2 failed" severity failure;
+		assert abs(real'(hdo'("{s:+3.5}")**".s") - 3.5) < 1.0e-15 report "to_real +3.5 failed" severity failure;
+		assert abs(real'(hdo'("{s:5.}")**".s") - 5.0) < 1.0e-15 report "to_real 5. failed" severity failure;
+		assert abs(real'(hdo'("{s:1e3}")**".s") - 1000.0) < 1.0e-12 report "to_real 1e3 failed" severity failure;
+		assert abs(real'(hdo'("{s:1.5e-2}")**".s") - 0.015) < 1.0e-15 report "to_real 1.5e-2 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:" & '"' & "1" & '"' & "}")**".b") = '1' report "std_ulogic double-quoted 1 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:" & '"' & "0" & '"' & "}")**".b") = '0' report "std_ulogic double-quoted 0 failed" severity failure;
+		assert length("{arr:[{a:1,},{b:2,},]}") = 1 report "nested trailing comma object length failed" severity failure;
+		assert length(hdo'("{arr:[{a:1,},{b:2,},]}")**".arr") = 2 report "nested trailing comma array length failed" severity failure;
+		assert length("   [  1 , 2 , 3  ]   ") = 3 report "padded array length failed" severity failure;
+		assert length("{a:[1,2]}.a[1]") = 1 report "trailing nested index length failed" severity failure;
+		assert length("1,2") = 1 report "unbracketed comma scalar length failed" severity failure;
+		assert length("{a:1,b:2}.a=99") = 1 report "trailing hit default length failed" severity failure;
+		assert escaped('"' & "a\" & '"' & "b" & '"') = "a" & '"' & "b" report "escaped double quote failed" severity failure;
+		assert escaped("''") = "" report "escaped empty single quotes failed" severity failure;
+		assert escaped('"' & '"') = "" report "escaped empty double quotes failed" severity failure;
+		assert escaped("  'a b'  ") = "a b" report "escaped outer whitespace trim failed" severity failure;
+		assert escaped("'a\\'") = "a\" report "escaped trailing backslash failed" severity failure;
 
 		report "tb_hdo: all checks passed" severity note;
 		wait;
