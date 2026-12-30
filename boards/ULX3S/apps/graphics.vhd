@@ -480,7 +480,7 @@ begin
 				dvid_crgb       => monitor_crgb);
 		end generate;
 		
-		gpdix2_g : if string'(settings**".video.gear")="2" generate 
+		gpdix2_g : if settings**".video.gear"=2 generate 
 			signal crgb         : std_logic_vector(graphichs_crgb'range);
 			signal latency_crgb : std_logic_vector(graphichs_crgb'range);
 		begin
@@ -509,7 +509,6 @@ begin
 		end generate;
 
 		gpdix4x7_g : if settings**".video.gear"=7 or settings**".video.gear"=4 generate 
---		gpdix4x7_g : if string'(settings**".video.gear")="7" or string'(settings**".video.gear")="4" generate 
 			signal crgb : std_logic_vector(graphichs_crgb'range);
 		begin
 			crgb <= monitor_crgb when monitor else graphichs_crgb;
