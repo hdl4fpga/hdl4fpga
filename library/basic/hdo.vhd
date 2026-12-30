@@ -159,41 +159,45 @@ package body hdo is
 	begin
 		-- Most HDO literals are already compact.  Avoid allocating and copying
 		-- a result buffer when no character can be removed or interpreted.
-		for i in object'range loop
-			if isws(object(i)) or object(i)='\' or
-			   object(i)=''' or object(i)='"' then
-				exit;
-			elsif i=object'right then
-				return object;
-			end if;
-		end loop;
-		if object'length=0 then
-			return object;
-		end if;
-
 		bkslh  := false;
 		escape := false;
 		n      := retval'left;
 		for i in object'range loop
-			if bkslh then
-				retval(n) := object(i);
-				n := n + 1;
-			elsif escape then
-				retval(n) := object(i);
-				n := n + 1;
-			elsif not isws(object(i)) then
-				retval(n) := object(i);
-				n := n + 1;
-			end if;
-			if bkslh then
-				bkslh := false;
-			elsif object(i)='\' then
-				bkslh := true;
-			elsif object(i)=''' or object(i)='"' then
-				escape := not escape;
+			if isws(object(i)) or object(i)='\' or
+			   object(i)=''' or object(i)='"' then
+				if i > object'left then
+					retval(1 to i-object'left) := object(object'left to i-1);
+					n := i-object'left+1;
+				end if;
+				for j in i to object'right loop
+					if bkslh then
+						retval(n) := object(j);
+						n := n + 1;
+						bkslh := false;
+					elsif escape then
+						retval(n) := object(j);
+						n := n + 1;
+						if object(j)='\' then
+							bkslh := true;
+						elsif object(j)=''' or object(j)='"' then
+							escape := false;
+						end if;
+					else
+						if not isws(object(j)) then
+							retval(n) := object(j);
+							n := n + 1;
+						end if;
+						if object(j)='\' then
+							bkslh := true;
+						elsif object(j)=''' or object(j)='"' then
+							escape := true;
+						end if;
+					end if;
+				end loop;
+				return retval(1 to n-1);
 			end if;
 		end loop;
-		return retval(1 to n-1);
+		return object;
 	end;
 
 	constant log_parsestring  : natural := 2**0;
@@ -205,7 +209,7 @@ package body hdo is
 	constant log_parsetagvaluepathdefault : natural := 2**8;
 	constant log_locatevalue  : natural := 2**6;
 	constant log_resolve      : natural := 2**7;
-	constant log_flags        : natural := 511-log_parsestring;
+	constant log_flags        : natural := 0;
 
 	function unsigned_num_bits (
 		arg: natural)
@@ -239,26 +243,24 @@ package body hdo is
 		constant char : character)
 		return boolean is
 	begin
-		if character'pos('A') <= character'pos(char) and character'pos(char) <= character'pos('Z') then
+		case char is
+		when 'A' to 'Z' | 'a' to 'z' =>
 			return true;
-		elsif character'pos('a') <= character'pos(char) and character'pos(char) <= character'pos('z') then
-			return true;
-		else
+		when others =>
 			return false;
-		end if;
+		end case;
 	end;
 
 	function isalnum (
 		constant char : character)
 		return boolean is
 	begin
-		if isdigit(char) then
+		case char is
+		when '0' to '9' | 'A' to 'Z' | 'a' to 'z' =>
 			return true;
-		elsif isalpha(char) then
-			return true;
-		else
+		when others =>
 			return false;
-		end if;
+		end case;
 	end;
 
 	function to_integer (
@@ -315,22 +317,18 @@ package body hdo is
 		return string is
 		constant digit_chars : string(1 to 10) := "0123456789";
 		variable n      : natural := value;
-		variable digits : string(1 to 10) := (others => '0');
-		variable first  : positive := digits'right;
 		variable result : string(1 to 11);
-		variable count  : natural;
+		variable first  : positive := result'right;
 	begin
 		loop
-			digits(first) := digit_chars((n mod 10) + 1);
+			result(first) := digit_chars((n mod 10) + 1);
 			n := n / 10;
 			exit when n = 0;
 			first := first - 1;
 		end loop;
 
-		count := digits'right - first + 1;
-		result(1) := ' ';
-		result(2 to count+1) := digits(first to digits'right);
-		return result(1 to count+1);
+		result(first-1) := ' ';
+		return result(first-1 to result'right);
 	end;
 
 	function hdo_tostring (
@@ -394,18 +392,60 @@ package body hdo is
 	end;
 
 	function to_stdlogicvector (
-		constant char : character;
-		constant base : natural)
+		constant char     : character;
+		constant base     : natural;
+		constant log2base : natural)
 		return std_logic_vector is
-		variable log2base : natural;
 		variable digit    : integer;
 	begin
 		if base=16 then
-			log2base := 4;
+			case char is
+			when '0' => return "0000";
+			when '1' => return "0001";
+			when '2' => return "0010";
+			when '3' => return "0011";
+			when '4' => return "0100";
+			when '5' => return "0101";
+			when '6' => return "0110";
+			when '7' => return "0111";
+			when '8' => return "1000";
+			when '9' => return "1001";
+			when 'A'|'a' => return "1010";
+			when 'B'|'b' => return "1011";
+			when 'C'|'c' => return "1100";
+			when 'D'|'d' => return "1101";
+			when 'E'|'e' => return "1110";
+			when 'F'|'f' => return "1111";
+			when '-' => return "----";
+			when 'Z' => return "ZZZZ";
+			when 'X' => return "XXXX";
+			when 'U' => return "UUUU";
+			when 'W' => return "WWWW";
+			when 'L' => return "LLLL";
+			when 'H' => return "HHHH";
+			when others =>
+				assert false
+					report "to_stdlogicvector() : wrong digit " & hdo_tostring(char) & " for base " & hdo_tostring(base)
+					severity failure;
+				return "XXXX";
+			end case;
 		elsif base=2 then
-			log2base := 1;
-		else
-			log2base := unsigned_num_bits(base-1);
+			case char is
+			when '0' => return "0";
+			when '1' => return "1";
+			when '-' => return "-";
+			when 'Z' => return "Z";
+			when 'X' => return "X";
+			when 'U' => return "U";
+			when 'W' => return "W";
+			when 'L' => return "L";
+			when 'H' => return "H";
+			when others =>
+				assert false
+					report "to_stdlogicvector() : wrong digit " & hdo_tostring(char) & " for base " & hdo_tostring(base)
+					severity failure;
+				return "X";
+			end case;
 		end if;
 		case char is
 		when '-' =>
@@ -443,29 +483,17 @@ package body hdo is
 			constant base     : natural;
 			constant log2base : natural)
 			return std_logic_vector is
-			variable n        : natural;
 			variable i        : natural;
 			variable retval   : std_logic_vector(0 to log2base*value'length-1);
 		begin
-			n := value'left;
 			i := 0;
 			for j in value'range loop
-				for l in value'range loop    -- avoid synthesizes tools loop-warnings
-					exit when value(n)/='_'; -- avoid synthesizes tools loop-warnings
-
-					n := n + 1;
-					if n > value'right then
-						return retval(0 to i*log2base-1);
-					end if;
-				end loop;
-				retval(i*log2base to (i+1)*log2base-1) := to_stdlogicvector(value(n), base);
-				i := i + 1;
-				n := n + 1;
-				if n > value'right then
-					return retval(0 to i*log2base-1);
+				if value(j)/='_' then
+					retval(i*log2base to (i+1)*log2base-1) := to_stdlogicvector(value(j), base, log2base);
+					i := i + 1;
 				end if;
 			end loop;
-			return retval;
+			return retval(0 to i*log2base-1);
 		end;
 
 	begin
@@ -495,7 +523,6 @@ package body hdo is
 	function to_integer (
 		constant value : string)
 		return integer is
-		variable retval : integer;
 	begin
 		if value'length > 1 then
 			if value(value'left)='0' then
@@ -700,7 +727,6 @@ package body hdo is
 		constant object   : in string;
 		constant position : in positive)
 		return positive is
-		variable retval : natural;
 	begin
 		for i in position to object'right loop
 			if not isws(object(i)) then
@@ -750,6 +776,7 @@ package body hdo is
 					if object(position)=quote then
 						position := position + 1;
 						quote := NUL;
+						value_length := position-value_position;
 						exit;
 					else
 						position := position + 1;
@@ -826,10 +853,14 @@ package body hdo is
 		while pos1 <= arg1'right and pos2 <= arg2'right loop
 			char1 := arg1(pos1);
 			char2 := arg2(pos2);
-			if isws(char1) or char1='\' or char1=''' or char1='"' or
-			   isws(char2) or char2='\' or char2=''' or char2='"' then
+			if char1 = char2 then
+				if isws(char1) or char1='\' or char1=''' or char1='"' then
+					exit;
+				end if;
+			elsif isws(char1) or char1='\' or char1=''' or char1='"' or
+			      isws(char2) or char2='\' or char2=''' or char2='"' then
 				exit;
-			elsif char1 /= char2 then
+			else
 				return false;
 			end if;
 			pos1 := pos1 + 1;
@@ -927,6 +958,8 @@ package body hdo is
 	procedure resolve_impl (
 		constant object           : in    string;
 		constant path             : in    string;
+		constant index_lookup     : in    boolean;
+		constant index_value      : in    natural;
 		variable result_in_path   : out   boolean;
 		variable value_position   : inout positive;
 		variable value_length     : inout natural;
@@ -951,6 +984,11 @@ package body hdo is
 		variable object_has_path  : boolean;
 		variable object_has_def   : boolean;
 		variable obj_missed       : boolean;
+		variable has_parsed       : boolean;
+		variable elem_path_pos    : positive;
+		variable elem_path_len    : natural;
+		variable elem_default_pos : positive;
+		variable elem_default_len : natural;
 
 
 
@@ -1017,7 +1055,6 @@ package body hdo is
 					exit;
 				when '.' =>
 					position := position + 1;
-					skipws(object, position);
 					parse_string(object, position, domain_position, domain_length);
 					position := domain_position+domain_length;
 					exit;
@@ -1206,13 +1243,11 @@ package body hdo is
 						tag_position   := value_position;
 						tag_length     := value_length;
 						position       := position + 1;
-						skipws(object, position);
 						parse_value(object, position, value_position, value_length);
 
 					end if;
 				else
 				end if;
-				skipws(object, position);
 				parse_path(object, position, path_position, path_length);
 
 			end if;
@@ -1251,22 +1286,25 @@ package body hdo is
 		end;
 
 		procedure locate_value (
-			constant object          : in    string;
-			variable position        : inout positive;
-			constant domain          : in    string;
-			variable tag_position    : inout positive;
-			variable tag_length      : inout natural;
-			variable value_position  : inout positive;
-			variable value_length    : inout natural) is
-			variable path_position   : positive;
-			variable path_length     : natural;
-			variable default_position : positive;
-			variable default_length : natural;
-			variable index          : natural;
-			variable open_char      : character;
-			variable closed         : boolean;
-			variable is_index            : boolean;
-			variable target_index        : integer;
+			constant object           : in    string;
+			variable position         : inout positive;
+			constant domain           : in    string;
+			constant is_index_arg     : in    boolean;
+			constant target_index_arg : in    integer;
+			variable has_parsed       : inout boolean;
+			variable tag_position     : inout positive;
+			variable tag_length       : inout natural;
+			variable value_position   : inout positive;
+			variable value_length     : inout natural;
+			variable path_position    : inout positive;
+			variable path_length      : inout natural;
+			variable default_position : inout positive;
+			variable default_length   : inout natural) is
+			variable index            : natural;
+			variable open_char        : character;
+			variable closed           : boolean;
+			variable is_index         : boolean;
+			variable target_index     : integer;
 			variable val_end             : natural;
 			variable next_tag_position   : positive;
 			variable next_tag_length     : natural;
@@ -1276,16 +1314,21 @@ package body hdo is
 			variable next_path_length    : natural;
 			variable next_default_pos    : positive;
 			variable next_default_len    : natural;
+			variable cur_val_pos         : positive;
+			variable cur_val_len         : natural;
 		begin
 
 	
 
-			parse_tagvaluepathdefault(
-				object,           position,
-				tag_position,     tag_length, 
-				value_position,   value_length, 
-				path_position,    path_length, 
-				default_position, default_length);
+			if not has_parsed then
+				parse_tagvaluepathdefault(
+					object,           position,
+					tag_position,     tag_length, 
+					value_position,   value_length, 
+					path_position,    path_length, 
+					default_position, default_length);
+			end if;
+			has_parsed := false;
 
 			for l in object'range loop             -- Unwrap chained tags (e.g. a:foo:[...])
 				exit when tag_length=0 or value_length=0;
@@ -1311,16 +1354,23 @@ package body hdo is
 				default_length   := next_default_len;
 			end loop;
 
+			cur_val_pos    := value_position;
+			cur_val_len    := value_length;
 			position       := value_position;
 			value_length   := 0;
 			value_position := tag_position;
 			index          := 0;
 			closed         := true;
-			is_index       := isdigit(domain(domain'left));
-			if is_index then
-				target_index := to_integer(domain);
+			if is_index_arg then
+				is_index     := true;
+				target_index := target_index_arg;
 			else
-				target_index := 0;
+				is_index := isdigit(domain(domain'left));
+				if is_index then
+					target_index := to_integer(domain);
+				else
+					target_index := 0;
+				end if;
 			end if;
 
 			for l in object'range loop             -- Avoid synthesizer loop warnings
@@ -1384,8 +1434,11 @@ package body hdo is
 
 					if tag_length/=0 then
 						if compare_string(domain, object(tag_position to tag_position+tag_length-1)) then
-							value_position := tag_position;
-							value_length   := position-value_position;
+							if closed then
+								value_position := cur_val_pos;
+								value_length   := cur_val_len;
+							end if;
+							has_parsed := true;
 							exit;
 						else
 							tag_position   := position;
@@ -1404,8 +1457,11 @@ package body hdo is
 						end if;
 					end if;
 				elsif target_index <= index then
-					value_position := tag_position;
-					value_length   := position-value_position;
+					if closed then
+						value_position := cur_val_pos;
+						value_length   := cur_val_len;
+					end if;
+					has_parsed := true;
 
 					exit;
 				elsif closed then
@@ -1440,8 +1496,13 @@ package body hdo is
 			path_position,    path_length, 
 			default_position, default_length);
 
-		object_has_path := path_length /= 0;
-		object_has_def  := default_length /= 0;
+		object_has_path  := path_length /= 0;
+		object_has_def   := default_length /= 0;
+		has_parsed       := true;
+		elem_path_pos    := path_position;
+		elem_path_len    := path_length;
+		elem_default_pos := default_position;
+		elem_default_len := default_length;
 
 
 		object_position := value_position;
@@ -1451,8 +1512,15 @@ package body hdo is
 				exit when domain_length=0;
 
 
-				locate_value(object, object_position, object(domain_position to domain_position+domain_length-1), tag_position, tag_length, value_position, value_length);
-				if value_length=0 then 
+				locate_value(
+					object, object_position,
+					object(domain_position to domain_position+domain_length-1),
+					false, 0, has_parsed,
+					tag_position, tag_length,
+					value_position, value_length,
+					elem_path_pos, elem_path_len,
+					elem_default_pos, elem_default_len);
+				if not has_parsed then 
 
 
 					value_position  := default_position;
@@ -1463,11 +1531,26 @@ package body hdo is
 				end if;
 
 
-				object_position := value_position;
+				object_position := tag_position;
 			end loop;
 		end if;
 
-		if path'length/=0 and not object_has_def then
+		if index_lookup and not obj_missed and not object_has_def then
+			object_has_path := true;
+			locate_value(
+				object, object_position,
+				"0",
+				true, integer(index_value), has_parsed,
+				tag_position, tag_length,
+				value_position, value_length,
+				elem_path_pos, elem_path_len,
+				elem_default_pos, elem_default_len);
+			if not has_parsed then
+				value_length := 0;
+			else
+				object_position := tag_position;
+			end if;
+		elsif path'length/=0 and not object_has_def then
 			p_pos := path'left;
 			parse_path(path, p_pos, p_path_position, p_path_length);
 			skipws(path, p_pos);
@@ -1493,8 +1576,15 @@ package body hdo is
 					parse_domain(path, p_path_position, domain_position, domain_length);
 					exit when domain_length=0;
 
-					locate_value(object, object_position, path(domain_position to domain_position+domain_length-1), tag_position, tag_length, value_position, value_length);
-					if value_length=0 then
+					locate_value(
+						object, object_position,
+						path(domain_position to domain_position+domain_length-1),
+						false, 0, has_parsed,
+						tag_position, tag_length,
+						value_position, value_length,
+						elem_path_pos, elem_path_len,
+						elem_default_pos, elem_default_len);
+					if not has_parsed then
 						if p_default_len/=0 then
 							result_in_path  := true;
 							matched_default := true;
@@ -1504,7 +1594,7 @@ package body hdo is
 						end if;
 						exit;
 					end if;
-					object_position := value_position;
+					object_position := tag_position;
 				end loop;
 			end if;
 		end if;
@@ -1516,7 +1606,7 @@ package body hdo is
 				value_position,   value_length, 
 				path_position,    path_length,
 				default_position, default_length);
-		elsif object_has_path and value_length/=0 then
+		elsif object_has_path and value_length/=0 and not has_parsed then
 
 			parse_tagvaluepathdefault(
 				object,           object_position,
@@ -1537,7 +1627,7 @@ package body hdo is
 		variable tag_length       : inout natural) is
 		variable result_in_path : boolean;
 	begin
-		resolve_impl(object, "", result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, "", false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 	end;
 
 	function resolve (
@@ -1550,7 +1640,7 @@ package body hdo is
 		variable tag_position   : positive;
 		variable tag_length     : natural;
 	begin
-		resolve_impl(object, path, result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 		if value_length/=0 then
 			if result_in_path then
 				return path(value_position to value_position+value_length-1);
@@ -1573,7 +1663,7 @@ package body hdo is
 		variable tag_position   : positive;
 		variable tag_length     : natural;
 	begin
-		resolve_impl(object, path, result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 		if value_length/=true_value'length then          -- avoid synthesizes tools length-warnings
 			return false;
 		elsif result_in_path then
@@ -1593,7 +1683,7 @@ package body hdo is
 		variable tag_position   : positive;
 		variable tag_length     : natural;
 	begin
-		resolve_impl(object, path, result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 		if value_length=0 then
 			assert false
 				report "missing or out-of-range value for path " & path
@@ -1616,7 +1706,7 @@ package body hdo is
 		variable tag_position   : positive;
 		variable tag_length     : natural;
 	begin
-		resolve_impl(object, path, result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 		if value_length=0 then
 			return 0.0;
 		elsif result_in_path then
@@ -1636,7 +1726,7 @@ package body hdo is
 		variable tag_position   : positive;
 		variable tag_length     : natural;
 	begin
-		resolve_impl(object, path, result_in_path, value_position, value_length, tag_position, tag_length);
+		resolve_impl(object, path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
 		if value_length=0 then
 			return "X";
 		elsif result_in_path then
@@ -1752,47 +1842,49 @@ package body hdo is
 		constant object : hdo;
 		constant path   : string)
 		return std_ulogic is
-		constant value  : string := resolve(string(object), path);
-		variable escape : boolean := false;
-		variable bkslh  : boolean := false;
-		variable c      : character;
-	begin
-		for i in value'range loop
-			c := value(i);
-			if bkslh then
-				if c='1' then
-					return '1';
-				elsif c='0' then
-					return '0';
-				else
-					return '-';
-				end if;
-			elsif escape then
-				if not (c=''' or c='"' or c='\') then
-					if c='1' then
-						return '1';
-					elsif c='0' then
-						return '0';
-					else
-						return '-';
+		function scan_stdulogic (
+			constant value  : string;
+			constant vpos   : positive;
+			constant vlen   : natural)
+			return std_ulogic is
+			variable escape : boolean := false;
+			variable bkslh  : boolean := false;
+			variable c      : character;
+		begin
+			for i in vpos to vpos+vlen-1 loop
+				c := value(i);
+				if bkslh then
+					return to_stdulogic(c);
+				elsif escape then
+					if not (c=''' or c='"' or c='\') then
+						return to_stdulogic(c);
 					end if;
+				elsif not (c=''' or c='"' or c='\' or isws(c)) then
+					return to_stdulogic(c);
 				end if;
-			elsif not (c=''' or c='"' or c='\' or isws(c)) then
-				if c='1' then
-					return '1';
-				elsif c='0' then
-					return '0';
-				else
-					return '-';
+				if c='\' then
+					bkslh := true;
+				elsif c=''' or c='"' then
+					escape := not escape;
 				end if;
-			end if;
-			if c='\' then
-				bkslh := true;
-			elsif c=''' or c='"' then
-				escape := not escape;
-			end if;
-		end loop;
-		return 'X';
+			end loop;
+			return 'X';
+		end;
+
+		variable result_in_path : boolean;
+		variable value_position : positive;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
+	begin
+		resolve_impl(string(object), path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
+		if value_length=0 then
+			return 'X';
+		elsif result_in_path then
+			return scan_stdulogic(path, value_position, value_length);
+		else
+			return scan_stdulogic(string(object), value_position, value_length);
+		end if;
 	end;
 
 	function "**" (
@@ -1807,12 +1899,24 @@ package body hdo is
 		constant object : hdo;
 		constant path   : string)
 		return character is
-		constant retval : string := resolve(string(object), path);
+		variable result_in_path : boolean;
+		variable value_position : positive;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
-		if retval(retval'left)='\' then
-			return retval(retval'left+1);
+		resolve_impl(string(object), path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
+		if result_in_path then
+			if path(value_position)='\' then
+				return path(value_position+1);
+			end if;
+			return path(value_position);
+		else
+			if object(value_position)='\' then
+				return object(value_position+1);
+			end if;
+			return object(value_position);
 		end if;
-		return retval(retval'left);
 	end;
 
 	function "**" (
@@ -1827,9 +1931,18 @@ package body hdo is
 		constant object   : hdo;
 		constant position : natural)
 		return hdo is
-		constant index : string := hdo_tostring(position);
+		variable result_in_path : boolean;
+		variable value_position : positive;
+		variable value_length   : natural;
+		variable tag_position   : positive;
+		variable tag_length     : natural;
 	begin
-		return resolve(string(object), '[' & index(index'left+1 to index'right) & ']');
+		resolve_impl(string(object), "", true, position, result_in_path, value_position, value_length, tag_position, tag_length);
+		if value_length/=0 then
+			return object(value_position to value_position+value_length-1);
+		else
+			return "";
+		end if;
 	end;
 
 	function tag (
@@ -1882,14 +1995,49 @@ package body hdo is
 		return string is
 		variable length : natural;
 		variable retval : string(1 to object'length);
+		variable escape : boolean;
+		variable bkslh  : boolean;
 		variable c      : character;
 	begin
 		for i in object'range loop
 			c := object(i);
 			if c=''' or c='"' or c='\' or isws(c) then
-				escaped(retval, length, object);
+				length := i-object'left;
+				if length > 0 then
+					retval(1 to length) := object(object'left to i-1);
+				end if;
+				escape := false;
+				bkslh  := false;
+				for j in i to object'right loop
+					c := object(j);
+					if bkslh then
+						retval(length+1) := c;
+						length := length + 1;
+						bkslh := false;
+					elsif escape then
+						if not (c=''' or c='"' or c='\') then
+							retval(length+1) := c;
+							length := length + 1;
+						end if;
+						if c='\' then
+							bkslh := true;
+						elsif c=''' or c='"' then
+							escape := false;
+						end if;
+					else
+						if not (c=''' or c='"' or c='\' or isws(c)) then
+							retval(length+1) := c;
+							length := length + 1;
+						end if;
+						if c='\' then
+							bkslh := true;
+						elsif c=''' or c='"' then
+							escape := true;
+						end if;
+					end if;
+				end loop;
 				if length/=0 then
-					return retval(retval'left to retval'left+length-1);
+					return retval(1 to length);
 				else
 					return "";
 				end if;

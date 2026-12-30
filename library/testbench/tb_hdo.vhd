@@ -203,8 +203,25 @@ architecture tb_hdo of testbench is
 		"{'background-color':0x1f_00_00_00,'@60':60,'a.b':7," &
 		"dq:" & '"' & "x,y:z[1]{2}'q'" & '"' & ",sq:'p,q:r" & '"' & "d" & '"' & "'}";
 	constant high_slice : string(50 to 70) := "{p:[{q:11},{q:22}]}  ";
+	constant compact_slice : string(20 to 30) := "abc  d'e f'";
+	constant escaped_slice : string(15 to 28) := "pre 'a b' post";
+	constant cmp_slice_a   : string(30 to 34) := "alpha";
+	constant cmp_slice_b   : string(40 to 44) := "alpha";
+	constant cmp_slice_c   : string(50 to 54) := "alpxa";
 begin
 	process
+		function is_empty_slv (
+			constant v : std_logic_vector)
+			return boolean is
+		begin
+			return v'length = 0;
+		end;
+		function str_len (
+			constant s : string)
+			return natural is
+		begin
+			return s'length;
+		end;
 		constant item : hdo := document**".outer.items[1]";
 		variable bits : std_logic_vector(0 to 3);
 		variable widebits : std_logic_vector(0 to 7);
@@ -510,6 +527,111 @@ begin
 		assert escaped('"' & '"') = "" report "escaped empty double quotes failed" severity failure;
 		assert escaped("  'a b'  ") = "a b" report "escaped outer whitespace trim failed" severity failure;
 		assert escaped("'a\\'") = "a\" report "escaped trailing backslash failed" severity failure;
+
+		-- Optimization-path and edge-case regression checks.
+		assert compact("") = "" report "compact empty failed" severity failure;
+		assert compact("abc123") = "abc123" report "compact clean fast-path failed" severity failure;
+		assert compact("  abc  def  ") = "abcdef" report "compact ws trim failed" severity failure;
+		assert compact(compact_slice) = "abcd'e f'" report "compact non-unit slice failed" severity failure;
+		assert compact("pre'x y'  z") = "pre'x y'z" report "compact prefix+quoted failed" severity failure;
+		assert compact("pre\  z") = "pre\ z" report "compact prefix+backslash failed" severity failure;
+		assert escaped("pre" & " " & "'a b' post") = "prea bpost" report "escaped prefix+quoted failed" severity failure;
+		assert escaped(escaped_slice) = "prea bpost" report "escaped non-unit slice failed" severity failure;
+		assert escaped("pre'x\'y'z") = "prex'yz" report "escaped prefix+escaped quote failed" severity failure;
+
+		assert compare_string_test("abcdef", "abcdef") report "compare_string equal failed" severity failure;
+		assert not compare_string_test("abcdef", "abcxef") report "compare_string mismatch failed" severity failure;
+		assert compare_string_test("a b", "ab") report "compare_string ws equivalence failed" severity failure;
+		assert compare_string_test("'ab'", "ab") report "compare_string quote equivalence failed" severity failure;
+		assert not compare_string_test("'a b'", "ab") report "compare_string quoted ws preserved failed" severity failure;
+		assert compare_string_test("\a", "a") report "compare_string slash equivalence failed" severity failure;
+		assert compare_string_test(cmp_slice_a, cmp_slice_b) report "compare_string equal non-unit slice failed" severity failure;
+		assert not compare_string_test(cmp_slice_a, cmp_slice_c) report "compare_string mismatch non-unit slice failed" severity failure;
+
+		assert hdo_tostring(0) = " 0" report "hdo_tostring(0) failed" severity failure;
+		assert hdo_tostring(1) = " 1" report "hdo_tostring(1) failed" severity failure;
+		assert hdo_tostring(9) = " 9" report "hdo_tostring(9) failed" severity failure;
+		assert hdo_tostring(10) = " 10" report "hdo_tostring(10) failed" severity failure;
+		assert hdo_tostring(99) = " 99" report "hdo_tostring(99) failed" severity failure;
+		assert hdo_tostring(100) = " 100" report "hdo_tostring(100) failed" severity failure;
+		assert hdo_tostring(2147483647) = " 2147483647" report "hdo_tostring(INT_MAX) failed" severity failure;
+
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0x0123456789abcdef")) =
+			x"0123456789abcdef" report "SLV lowercase hex table failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0xABCDEF")) =
+			x"ABCDEF" report "SLV uppercase hex table failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0x-ZXUWLH")) =
+			"----ZZZZXXXXUUUUWWWWLLLLHHHH" report "SLV all hex meta failed" severity failure;
+		assert hdl4fpga.hdo.to_stdlogicvector(string'("0b01-ZXUWLH")) =
+			"01-ZXUWLH" report "SLV all bin meta failed" severity failure;
+		assert is_empty_slv(hdl4fpga.hdo.to_stdlogicvector(string'("0b___")))
+			report "SLV all-underscore binary failed" severity failure;
+		assert is_empty_slv(hdl4fpga.hdo.to_stdlogicvector(string'("0x___")))
+			report "SLV all-underscore hex failed" severity failure;
+
+		assert string'(hdo'("[10,20,30]")**2) = "30" report "natural index array failed" severity failure;
+		assert string'(hdo'("{10,20,30}")**1) = "20" report "natural index brace failed" severity failure;
+		assert string'(hdo'("[10,20,30]")**5) = "" report "natural index out-of-range failed" severity failure;
+		assert string'(hdo'("{a:[10,20,30]}.a")**2) = "30" report "natural index after embedded path failed" severity failure;
+		assert string'(hdo'("foo:42")**0) = "42" report "natural index scalar keyed [0] failed" severity failure;
+		assert std_ulogic'(hdo'("{b:1}")**".b") = '1' report "std_ulogic 1 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:0}")**".b") = '0' report "std_ulogic 0 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:-}")**".b") = '-' report "std_ulogic - failed" severity failure;
+		assert std_ulogic'(hdo'("{b:'1'}")**".b") = '1' report "std_ulogic single-quoted 1 failed" severity failure;
+		assert std_ulogic'(hdo'("{b:\0}")**".b") = '0' report "std_ulogic escaped 0 failed" severity failure;
+		assert std_ulogic'(hdo'("{b: 1}")**".b") = '1' report "std_ulogic leading ws failed" severity failure;
+		assert std_ulogic'(hdo'("{b:1}")**".missing=1") = '1' report "std_ulogic default failed" severity failure;
+		assert std_ulogic'(hdo'("{b:1}")**".missing") = 'X' report "std_ulogic missing failed" severity failure;
+		assert character'(hdo'("{c:A}")**".c") = 'A' report "character plain failed" severity failure;
+		assert character'(hdo'("{c:\A}")**".c") = 'A' report "character escaped failed" severity failure;
+		assert character'(hdo'("{c:A}")**".missing=Z") = 'Z' report "character default failed" severity failure;
+		assert character'(hdo'("{c:A}")**".missing=\Q") = 'Q' report "character escaped default failed" severity failure;
+
+		assert string'(hdo'("{a:1,b:2}.missing={x:1,y:2,z:3}")**".y") = "{x:1,y:2,z:3}"
+			report "embedded miss root default object swallow failed" severity failure;
+		assert integer'(hdo'("{a:{b:{c:7}}}.a.b.c")**".d=99") = 99
+			report "embedded multi-hop scalar miss default failed" severity failure;
+		assert string'(hdo'("{k:10,k:20}")**"[0].k=") = "10"
+			report "indexed scalar self-tag [0] failed" severity failure;
+		assert string'(hdo'("{k:10,k:20}")**"[1].k=") = "20"
+			report "indexed scalar self-tag [1] failed" severity failure;
+		assert string'(hdo'("{k:10,k:20}")**"[0].other=99") = "99"
+			report "indexed scalar self-tag mismatch default failed" severity failure;
+		assert integer'(hdo'("{a:b:c:[10,20,30]}")**".a[2]") = 30
+			report "chained tag array lookup failed" severity failure;
+		assert integer'(hdo'("{a:b:42}")**".a.b") = 42
+			report "chained tag scalar lookup failed" severity failure;
+
+		-- Repeated tight-loop stress test across lookup and conversion paths.
+		for iter in 1 to 500 loop
+			ivalue := stress_document**".a.b[0].c.d.e";
+			assert ivalue = 42 report "stress loop nested lookup failed" severity failure;
+			ivalue := arr128_document**".v[127]";
+			assert ivalue = 127 report "stress loop arr128[127] failed" severity failure;
+			ivalue := deep32_document**".a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.v";
+			assert ivalue = 32 report "stress loop deep32 failed" severity failure;
+			case iter mod 3 is
+			when 0 =>
+				assert string'(hdo'("[10,20,30]")**(iter mod 3)) = "10"
+					report "stress loop natural index 0 failed" severity failure;
+			when 1 =>
+				assert string'(hdo'("[10,20,30]")**(iter mod 3)) = "20"
+					report "stress loop natural index 1 failed" severity failure;
+			when others =>
+				assert string'(hdo'("[10,20,30]")**(iter mod 3)) = "30"
+					report "stress loop natural index 2 failed" severity failure;
+			end case;
+			assert compact("  abc'd e'  ") = "abc'd e'"
+				report "stress loop compact failed" severity failure;
+			assert escaped("pre 'a b' post") = "prea bpost"
+				report "stress loop escaped failed" severity failure;
+			assert compare_string_test(cmp_slice_a, cmp_slice_b)
+				report "stress loop compare_string_test failed" severity failure;
+			assert hdl4fpga.hdo.to_stdlogicvector(string'("0x5a_c3")) = x"5ac3"
+				report "stress loop to_stdlogicvector failed" severity failure;
+			assert str_len(hdo_tostring(iter)) >= 2
+				report "stress loop hdo_tostring failed" severity failure;
+		end loop;
 
 		report "tb_hdo: all checks passed" severity note;
 		wait;

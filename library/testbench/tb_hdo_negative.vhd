@@ -66,9 +66,27 @@ begin
   when 17 =>
    -- Unclosed bracket path token at EOF: expected assertion failure.
    value := "{items:[1]}"**".items[0";
+  when 18 =>
+   -- Invalid hex digit 'g' in direct base-16 lookup: expected assertion failure.
+   bits := to_stdlogicvector(string'("0x1g"));
+  when 19 =>
+   -- Lowercase 'z' is invalid in base-16 lookup (unlike meta 'Z'): expected assertion failure.
+   bits := to_stdlogicvector(string'("0xz"));
+  when 20 =>
+   -- Lowercase 'x' is invalid in base-2 lookup (unlike meta 'X'): expected assertion failure.
+   bits := to_stdlogicvector(string'("0b10_x"));
+  when 21 =>
+   -- Invalid digit after underscores in single-loop to_bin: expected assertion failure.
+   bits := to_stdlogicvector(string'("0x__?"));
+  when 22 =>
+   -- Missing object key after embedded path hit: expected assertion failure.
+   value := hdo'("{a:{b:1}}.a")**".missing";
+  when 23 =>
+   -- Missing object key after embedded path miss without default: expected assertion failure.
+   value := hdo'("{a:1,b:2}.missing")**".y";
   when others =>
    assert false
-    report "Select case_id 1..17 for a negative HDO test"
+    report "Select case_id 1..23 for a negative HDO test"
     severity failure;
   end case;
   assert false report "negative test unexpectedly completed" severity failure;
