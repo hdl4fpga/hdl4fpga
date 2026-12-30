@@ -753,8 +753,9 @@ package body hdo is
 		constant object   : in string;
 		variable position : inout positive) is
 	begin
-		for i in position to object'right loop
-			if not isws(object(i)) then
+		for l in object'range loop             -- Avoid synthesizer loop warnings
+			exit when position > object'right;   -- Avoid synthesizer loop warnings
+			if not isws(object(position)) then
 				exit;
 			end if;
 			position := position + 1;

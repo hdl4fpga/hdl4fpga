@@ -465,26 +465,28 @@ package body base is
 	function toupper(
 		constant char : character)
 		return character is
+		constant upper : string := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 	begin
 		if character'pos('a') > character'pos(char) then
 			return char;
 		elsif character'pos('z') < character'pos(char) then
 			return char;
 		else
-			return character'val(character'pos(char)-character'pos('a')+ character'pos('A'));
+			return upper(character'pos(char)-character'pos('a')+1);
 		end if;
 	end;
 
 	function tolower(
 		constant char : character)
 		return character is
+		constant lower : string := "abcdefghijklmnopqrstuvwxyz";
 	begin
 		if character'pos('A') > character'pos(char) then
 			return char;
 		elsif character'pos('Z') < character'pos(char) then
 			return char;
 		else
-			return character'val(character'pos(char)-character'pos('A')+ character'pos('a'));
+			return lower(character'pos(char)-character'pos('A')+1);
 		end if;
 	end;
 
@@ -846,6 +848,7 @@ package body base is
 		constant width   : natural := 0;
 		constant padding : boolean := false)
 		return string is
+		constant table  : string := "0123456789";
 		variable neg    : boolean := arg < 0;
 		variable n      : integer := arg;
 		variable digits : string(1 to 10) := (others => '0');
@@ -856,9 +859,9 @@ package body base is
 	begin
 		loop
 			if neg then
-				digits(first) := character'val(character'pos('0') - (n rem 10));
+				digits(first) := table(1 - (n rem 10));
 			else
-				digits(first) := character'val(character'pos('0') + (n rem 10));
+				digits(first) := table(1 + (n rem 10));
 			end if;
 			n := n / 10;
 			exit when n = 0;
@@ -901,12 +904,13 @@ package body base is
 
 	function to_string (constant arg : real) return string is
 		function exp_to_string (constant val : integer) return string is
+			constant table  : string := "0123456789";
 			variable n      : natural := abs(val);
 			variable digits : string(1 to 10) := (others => '0');
 			variable first  : positive := digits'right;
 		begin
 			loop
-				digits(first) := character'val(character'pos('0') + n mod 10);
+				digits(first) := table(1 + (n mod 10));
 				n := n / 10;
 				exit when n = 0;
 				first := first - 1;
