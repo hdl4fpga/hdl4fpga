@@ -198,8 +198,8 @@ architecture beh of tb_ethtx is
 				scc => succ,
 				pos  => pos,
 				src  => pick(
-					proto => tag(data&"["&natural'image(i)&"]"), 
-					data  => data**("["&natural'image(i)&"]")) &',');
+					proto => tag(data&"["&to_string(i)&"]"), 
+					data  => data**("["&to_string(i)&"]")) &',');
 			pos := succ;
 		end loop;
 		cont(pos-1) := '}';
@@ -215,7 +215,7 @@ architecture beh of tb_ethtx is
 	constant data_mapped : string := map_memory(data_content(data));
 	constant data_table  : string := map_table(data_mapped**".table");
 	constant mem_data    : std_logic_vector := reverse(hdo(data_mapped)**".content",8);
-	constant mem_table   : unsigned := hdo(data_table)**".content";
+	constant mem_table   : unsigned := unsigned(std_logic_vector'(hdo(data_table)**".content"));
 
 	signal line   : std_logic_vector(hdo(data_table)**".base.left" to hdo(data_table)**".length.right");
 	signal addr   : unsigned(hdo(data_table)**".base.left"   to hdo(data_table)**".base.right");

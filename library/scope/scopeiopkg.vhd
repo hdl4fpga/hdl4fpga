@@ -162,7 +162,7 @@ package scopeiopkg is
 		"    oneshot : {offset :  1, length :  1}," &
 		"    slope   : {offset :  2, length :  1}," &
 		"    level   : {offset :  3, length : 16}," &
-		"    chanid  : {offset : 19, length : " & natural'image(chanid_maxsize) & "}"  &
+		"    chanid  : {offset : 19, length : " & to_string(chanid_maxsize) & "}"  &
 		"}");
 
 	constant gainid_maxsize : natural := 4;
@@ -227,40 +227,40 @@ package scopeiopkg is
 		return natural;
 
 	constant dflt_hzscale : string := '['      &
-		natural'image(2**(0+0)*5**(0+0)) & ',' & -- [0]
-		natural'image(2**(1+0)*5**(0+0)) & ',' & -- [1]
-		natural'image(2**(2+0)*5**(0+0)) & ',' & -- [2]
-		natural'image(2**(0+0)*5**(1+0)) & ',' & -- [3]
-		natural'image(2**(0+1)*5**(0+1)) & ',' & -- [4]
-		natural'image(2**(1+1)*5**(0+1)) & ',' & -- [5]  
-		natural'image(2**(2+1)*5**(0+1)) & ',' & -- [6]  
-		natural'image(2**(0+1)*5**(1+1)) & ',' & -- [7]  
-		natural'image(2**(0+2)*5**(0+2)) & ',' & -- [8]  
-		natural'image(2**(1+2)*5**(0+2)) & ',' & -- [9]  
-		natural'image(2**(2+2)*5**(0+2)) & ',' & -- [10] 
-		natural'image(2**(0+2)*5**(1+2)) & ',' & -- [11] 
-		natural'image(2**(0+3)*5**(0+3)) & ',' & -- [12]
-		natural'image(2**(1+3)*5**(0+3)) & ',' & -- [13]
-		natural'image(2**(2+3)*5**(0+3)) & ',' & -- [14]
-		natural'image(2**(0+3)*5**(1+3)) & ']';  -- [15]
+		to_string(2**(0+0)*5**(0+0)) & ',' & -- [0]
+		to_string(2**(1+0)*5**(0+0)) & ',' & -- [1]
+		to_string(2**(2+0)*5**(0+0)) & ',' & -- [2]
+		to_string(2**(0+0)*5**(1+0)) & ',' & -- [3]
+		to_string(2**(0+1)*5**(0+1)) & ',' & -- [4]
+		to_string(2**(1+1)*5**(0+1)) & ',' & -- [5]  
+		to_string(2**(2+1)*5**(0+1)) & ',' & -- [6]  
+		to_string(2**(0+1)*5**(1+1)) & ',' & -- [7]  
+		to_string(2**(0+2)*5**(0+2)) & ',' & -- [8]  
+		to_string(2**(1+2)*5**(0+2)) & ',' & -- [9]  
+		to_string(2**(2+2)*5**(0+2)) & ',' & -- [10] 
+		to_string(2**(0+2)*5**(1+2)) & ',' & -- [11] 
+		to_string(2**(0+3)*5**(0+3)) & ',' & -- [12]
+		to_string(2**(1+3)*5**(0+3)) & ',' & -- [13]
+		to_string(2**(2+3)*5**(0+3)) & ',' & -- [14]
+		to_string(2**(0+3)*5**(1+3)) & ']';  -- [15]
 
 	constant dlft_vtscale : string := '['              &
-		natural'image(2**17/(2**(0+0)*5**(0+0))) & ',' & -- [0]
-		natural'image(2**17/(2**(1+0)*5**(0+0))) & ',' & -- [1]
-		natural'image(2**17/(2**(2+0)*5**(0+0))) & ',' & -- [2]
-		natural'image(2**17/(2**(0+0)*5**(1+0))) & ',' & -- [3]
-		natural'image(2**17/(2**(0+1)*5**(0+1))) & ',' & -- [4]
-		natural'image(2**17/(2**(1+1)*5**(0+1))) & ',' & -- [5]
-		natural'image(2**17/(2**(2+1)*5**(0+1))) & ',' & -- [6]
-		natural'image(2**17/(2**(0+1)*5**(1+1))) & ',' & -- [7]
-		natural'image(2**17/(2**(0+2)*5**(0+2))) & ',' & -- [8]
-		natural'image(2**17/(2**(1+2)*5**(0+2))) & ',' & -- [9]
-		natural'image(2**17/(2**(2+2)*5**(0+2))) & ',' & -- [10]
-		natural'image(2**17/(2**(0+2)*5**(1+2))) & ',' & -- [11]
-		natural'image(2**17/(2**(0+3)*5**(0+3))) & ',' & -- [12]
-		natural'image(2**17/(2**(1+3)*5**(0+3))) & ',' & -- [13]
-		natural'image(2**17/(2**(2+3)*5**(0+3))) & ',' & -- [14]
-		natural'image(2**17/(2**(0+3)*5**(1+3))) & ']';  -- [15]
+		to_string(2**17/(2**(0+0)*5**(0+0))) & ',' & -- [0]
+		to_string(2**17/(2**(1+0)*5**(0+0))) & ',' & -- [1]
+		to_string(2**17/(2**(2+0)*5**(0+0))) & ',' & -- [2]
+		to_string(2**17/(2**(0+0)*5**(1+0))) & ',' & -- [3]
+		to_string(2**17/(2**(0+1)*5**(0+1))) & ',' & -- [4]
+		to_string(2**17/(2**(1+1)*5**(0+1))) & ',' & -- [5]
+		to_string(2**17/(2**(2+1)*5**(0+1))) & ',' & -- [6]
+		to_string(2**17/(2**(0+1)*5**(1+1))) & ',' & -- [7]
+		to_string(2**17/(2**(0+2)*5**(0+2))) & ',' & -- [8]
+		to_string(2**17/(2**(1+2)*5**(0+2))) & ',' & -- [9]
+		to_string(2**17/(2**(2+2)*5**(0+2))) & ',' & -- [10]
+		to_string(2**17/(2**(0+2)*5**(1+2))) & ',' & -- [11]
+		to_string(2**17/(2**(0+3)*5**(0+3))) & ',' & -- [12]
+		to_string(2**17/(2**(1+3)*5**(0+3))) & ',' & -- [13]
+		to_string(2**17/(2**(2+3)*5**(0+3))) & ',' & -- [14]
+		to_string(2**17/(2**(0+3)*5**(1+3))) & ']';  -- [15]
 end;
 
 package body scopeiopkg is
@@ -303,9 +303,9 @@ package body scopeiopkg is
 		end loop;
 		aux := natural(round(sgfc)); -- Requiered by Latticesemi Diamond
 		return compact(
-			"{ sgfc : " &  natural'image(aux) & "," &
-			"  exp  : " &  integer'image(exp) & "," &
-			"  len  : " &  integer'image(len) & "}");
+			"{ sgfc : " &  to_string(aux) & "," &
+			"  exp  : " &  to_string(exp) & "," &
+			"  len  : " &  to_string(len) & "}");
 	end;
 
 	function get_significand1245 (
@@ -384,7 +384,7 @@ package body scopeiopkg is
 			else
 				prc := 0;
 			end if;
-			-- report LF & "-> " & natural'image(i) & ", exp :" & integer'image(exp) & ", pfx : " & integer'image(pfx) & ", len : " & natural'image(len) & ", prc :" & natural'image(prc) & ", " & natural'image(natural(aux));
+			-- report LF & "-> " & to_string(i) & ", exp :" & to_string(exp) & ", pfx : " & to_string(pfx) & ", len : " & to_string(len) & ", prc :" & to_string(prc) & ", " & to_string(natural(aux));
 			retval(2*i to 2*(i+1)-1) := (pfx, prc);
 		end loop;
 
@@ -509,7 +509,7 @@ package body scopeiopkg is
 		function text_length (
 			constant i : natural)
 			return natural is
-			constant retval : string := escaped(hdo(labels)**("["&natural'image(i)&"].text"));
+			constant retval : string := escaped(hdo(labels)**("["&to_string(i)&"].text"));
 		begin
 			return retval'length;
 		end;

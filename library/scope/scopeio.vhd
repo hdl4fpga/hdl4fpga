@@ -329,7 +329,7 @@ begin
 
 			amp_g : for i in 0 to inputs-1 generate
 
-				constant vt_step : real := hdo(vt)**("["&natural'image(i)&"].step");
+				constant vt_step : real := hdo(vt)**("["&to_string(i)&"].step");
 
 				function init_gains
 					return natural_vector is
@@ -339,7 +339,7 @@ begin
 				begin
 					retval := vt_gains;
 					assert k < 1.0
-						report "unit " & real'image(vt_unit) & " : " & real'image(real(grid_unit)*vt_step) & " unit should be increase"
+						report "unit " & to_string(vt_unit) & " : " & to_string(real(grid_unit)*vt_step) & " unit should be increase"
 						severity FAILURE;
 
 					if k > 0.0 then

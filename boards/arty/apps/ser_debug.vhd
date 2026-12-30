@@ -55,6 +55,7 @@ architecture ser_debug of arty is
 
 
 	constant settings : string := hdo(presets)**".vga";
+	constant video_settings : string := hdo(settings)**".video";
 	constant io_link  : string := settings**".io_link";
 
 	alias sys_clk is gclk100;
@@ -99,7 +100,7 @@ begin
 
 	videodcm_i : entity hdl4fpga.xc7a_videodcm
 	generic map(
-		settings => hdo(settings)**".video")
+		settings => video_settings)
 	port map(
 		clk             => sys_clk,
 		video_clkx2     => video_clkx2,

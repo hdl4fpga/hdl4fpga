@@ -73,11 +73,19 @@ architecture graphics of arty is
 	signal dvid_crgb      : std_logic_vector(4*settings**".video.gear=4"-1 downto 0);
 	signal videoio_clk    : std_logic;
 
-	constant sdram_gear   : natural := hdo(settings)**".sdram.phy_data.orgz.gear";
+	constant sdram_settings : string := hdo(settings)**".sdram";
+	constant sdramdcm_settings : string := hdo(sdram_settings)**".dcm";
+	constant sdram_gear   : natural := hdo(sdram_settings)**".phy_data.orgz.gear";
+	constant ctlr_cl      : std_logic_vector := sdram_settings**".cl";
+	constant ctlr_cwl     : std_logic_vector := sdram_settings**".cwl";
 	signal ctlr_clk       : std_logic;
 	signal ctlr_clkx2     : std_logic;
 	signal ctlr_clk90     : std_logic;
 	signal ctlr_clk90x2   : std_logic;
+
+	constant sdrphy_taps  : natural := natural(floor((32.0*2.0*gclk100_freq)/(sdram_freq(sdram_settings**".dcm")/2.0)))-1;
+	constant sdrphy_device : string := hdo(sdram_settings)**".phy_data.device";
+
 	signal sdrsys_rst     : std_logic;
 	signal sdrphy_rst0    : std_logic;
 	signal sdrphy_rst90   : std_logic;
@@ -165,7 +173,7 @@ begin
 			-- "gear:" & string'(hdo(settings)**".sdram.phy_data.orgz.gear") & '}')
 	sdramdcm_i : entity hdl4fpga.xc7a_sdramdcm
 	generic map (
-		settings  => settings**".sdram.dcm")
+		settings  => sdramdcm_settings)
 	port map (
 		rst          => sys_rst,
 		clk          => sys_clk,
@@ -286,8 +294,8 @@ begin
 		ctlr_clk     => ctlr_clk,
 		ctlr_rst     => sdrphy_rst0,
 		ctlr_bl      => "00",
-		ctlr_cl      => settings**".sdram.cl",
-		ctlr_cwl     => settings**".sdram.cwl",
+		ctlr_cl      => ctlr_cl,
+		ctlr_cwl     => ctlr_cwl,
 		ctlr_rtt     => "001",
 		ctlr_cmd     => ctlrphy_cmd,
 
@@ -364,8 +372,8 @@ begin
 		byte_size   => ddr3_dq'length/ddr3_dqs_p'length,
 		gear        => sdram_gear,
 		ba_latency  => 1,
-		device     => hdo(settings)**".sdram.phy_data.device",
-		taps        => natural(floor((32.0*2.0*gclk100_freq)/(sdram_freq(settings**".sdram.dcm")/2.0)))-1,
+		device      => sdrphy_device,
+		taps        => sdrphy_taps,
 		dqs_highz   => false,
 		bufio       => bufiog,
 		bypass      => false,

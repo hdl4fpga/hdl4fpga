@@ -79,7 +79,7 @@ package sdrampkg is
 		"           xc5vg4:{ device:xc5v, orgz:{gear:4}, tmng:{STRL: 9, DQSL: 2, DQSZL: 2, DQZL:-1, WWNL:-3, STRXL:0, DQSZXL:1, DQSXL:0, DQZXL:0, WWNXL:0}}," &
 		"           xc7vg4:{ device:xc7a, orgz:{gear:4}, tmng:{STRL: 9, DQSL: 1, DQSZL: 1, DQZL:-1, WWNL:-1, STRXL:0, DQSZXL:2, DQSXL:2, DQZXL:0, WWNXL:0}}," &
 		"    ulx4ld_ecp5g4:{ device:ecp5, orgz:{gear:4}, tmng:{STRL: 0, DQSL:"&natural'image(4*1-2+2)&", DQSZL:"&natural'image(4*1+0+2)&", DQZL:"&natural'image(4*1+0+2)&", WWNL:"&natural'image(4*1-4+2)&", STRXL:0, DQSZXL:2, DQSXL:2, DQZXL:0, WWNXL:2}}," &
-		"orangecrab_ecp5g4:{ device:ecp5, orgz:{gear:4}, tmng:{STRL: 0, DQSL:"&natural'image(4*1-2+0)&", DQSZL:"&natural'image(4*1+0+0)&", DQZL:"&natural'image(4*1+0+0)&", WWNL:"&natural'image(4*1-4+0)&", STRXL:0, DQSZXL:2, DQSXL:2, DQZXL:0, WWNXL:2}}]");
+		"orangecrab_ecp5g4:{ device:ecp5, orgz:{gear:4}, tmng:{STRL: 0, DQSL:"&natural'image(4*1-2+0)&", DQSZL:"&natural'image(4*1+0+0)&", DQZL:"&natural'image(4*1+0+0)&", WWNL:"&to_string(4*1-4+0)&", STRXL:0, DQSZXL:2, DQSXL:2, DQZXL:0, WWNXL:2}}]");
 
 	constant cmd : string := "{nop :'111', mrs:'000', act:'011', read:'101', write:'100', pre:'010', aref:'001', zqc:'110'}";
 

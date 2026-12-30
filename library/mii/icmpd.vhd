@@ -228,6 +228,9 @@ begin
 			hdo(frames)**".format.icmp.type" +
 			hdo(frames)**".format.icmp.code";
 		constant lead_value : string := natural'image(lead_length);
+		constant frame : string := '{' &
+			"lead:" & lead_value & ',' &
+			"chksum:" & string'(hdo(frames)**".format.icmp.chksum") & '}';
 	begin
 
 		decode_frm  <= tx_irdy;
@@ -236,9 +239,7 @@ begin
 
 		icmptx_i : entity hdl4fpga.frame_decode
 		generic map (
-			frame => compact('{'     &
-				"lead:" & lead_value & ',' &
-				"chksum:" & string'(hdo(frames)**".format.icmp.chksum") & '}'),
+			frame => frame,
 			size  => icmptx_data'length)
 		port map (
 			clk      => miitx_clk,

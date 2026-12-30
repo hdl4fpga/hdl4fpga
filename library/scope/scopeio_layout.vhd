@@ -283,7 +283,7 @@ entity scopeio_layout is
 			gap          => main_horizontal);
 	begin
 		assert sides(sides'right)<=main_width
-			report "Boxes' width sum up " & natural'image(sides(sides'right)) & " cannot be greater than Display's width " & natural'image(main_width)
+			report "Boxes' width sum up " & to_string(sides(sides'right)) & " cannot be greater than Display's width " & to_string(main_width)
 			severity FAILURE;
 		return to_edges(sides);
 	end;

@@ -100,9 +100,16 @@ package base is
 		return string;
 
 	function to_string (
-		constant arg  : natural;
+		constant arg     : integer;
 		constant width   : natural := 0;
 		constant padding : boolean := false)
+		return string;
+
+	function to_string (constant arg : real) return string;
+	function to_string (constant arg : boolean) return string;
+	function to_string (constant arg : std_logic) return string;
+	function to_string (
+		constant value : character)
 		return string;
 
 	function to_naturalvector (
@@ -458,26 +465,28 @@ package body base is
 	function toupper(
 		constant char : character)
 		return character is
+		constant upper : string := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 	begin
 		if character'pos('a') > character'pos(char) then
 			return char;
 		elsif character'pos('z') < character'pos(char) then
 			return char;
 		else
-			return character'val(character'pos(char)-character'pos('a')+ character'pos('A'));
+			return upper(character'pos(char)-character'pos('a')+1);
 		end if;
 	end;
 
 	function tolower(
 		constant char : character)
 		return character is
+		constant lower : string := "abcdefghijklmnopqrstuvwxyz";
 	begin
 		if character'pos('A') > character'pos(char) then
 			return char;
 		elsif character'pos('Z') < character'pos(char) then
 			return char;
 		else
-			return character'val(character'pos(char)-character'pos('A')+ character'pos('a'));
+			return lower(character'pos(char)-character'pos('A')+1);
 		end if;
 	end;
 
@@ -515,95 +524,177 @@ package body base is
 		constant num     : real;
 		constant ndigits : natural)
 		return string is
-		constant lookup : string := "0123456789";
-
-		variable mant   : real;
-		variable exp    : integer;
-		variable retval : string(1 to ndigits+1);
-		variable cy     : natural range 0 to 1;
-		variable digit  : natural range 0 to 9;
-		variable n      : natural;
+		constant lookup     : string := "0123456789";
+		variable neg        : boolean;
+		variable sign_len   : natural;
+		variable mant       : real;
+		variable exp        : integer;
+		variable int_digits : string(1 to ndigits+1);
+		variable frac_digits: string(1 to ndigits+1);
+		variable retval     : string(1 to ndigits);
+		variable cy         : natural range 0 to 1;
+		variable digit      : natural range 0 to 9;
+		variable guard      : natural range 0 to 9;
+		variable raw_digit  : integer;
+		variable n          : natural;
+		variable frac_len   : natural;
+		variable pos        : natural;
+		variable rem_len    : natural;
 	begin
-		mant := abs(num);
-		exp  := 0;
-		n    := 1;
-		retval(1) := '0';
-		if mant/=0.0 then
-			if mant > 1.0 then
-				loop
-					exit when mant >= 1.0;
-					mant := mant * 2.0;
-					exp  := exp - 1;
-				end loop;
-
-				loop
-					exit when mant < 1.0;
-					mant := mant / 2.0;
-					exp  := exp + 1;
-				end loop;
-
-				double_dabble_lp : for i in 0 to exp-1 loop
-					mant  := mant * 2.0;
-					cy    := setif(mant >= 1.0, 1, 0);
-					mant  := mant - real(cy);
-					for j in n downto 1 loop
-						digit := character'pos(retval(j))-character'pos('0');
-						if digit < 5 then
-							retval(j) := lookup(2*digit+cy+1);
-							cy := 0;
-						else
-							retval(j) := lookup(2*digit+cy-10+1);
-							cy := 1;
-						end if;
-					end loop;
-					if cy > 0 then
-						retval := shift_right(retval, 1);
-						n      := n + 1;
-						retval(1) := '1';
-					end if;
-				end loop;
-
-			end if;
+		if ndigits = 0 then
+			return "";
 		end if;
 
-		n := n + 1;
-		retval(n) := '.';
-		for i in 1 to ndigits-n loop
-			digit := natural(floor(10.0*mant));
-			mant  := mant*10.0-floor(10.0*mant);
-			retval(n+i) := lookup(digit+1);
-		end loop;
-		n := ndigits;
+		neg        := num < 0.0;
+		sign_len   := setif(neg, 1, 0);
+		mant       := abs(num);
+		int_digits := (others => '0');
+		frac_digits:= (others => '0');
+		n          := 1;
+		exp        := 0;
 
-		cy := setif(character'pos(retval(n))-character'pos('0') >= 5, 1, 0);
-		round_loop : if cy > 0 then
-			for i in n downto 1 loop
-				next when retval(i)='.';
-				digit := character'pos(retval(i))-character'pos('0');
+		if mant >= 1.0 then
+			for i in 0 to 1024 loop
+				exit when mant < 1.0;
+				mant := mant / 2.0;
+				exp  := exp + 1;
+			end loop;
+
+			double_dabble_lp : for i in 0 to exp-1 loop
+				mant := mant * 2.0;
+				if mant >= 1.0 then
+					cy   := 1;
+					mant := mant - 1.0;
+				else
+					cy   := 0;
+				end if;
+				for j in n downto 1 loop
+					digit := character'pos(int_digits(j)) - character'pos('0');
+					if digit < 5 then
+						int_digits(j) := lookup(2*digit + cy + 1);
+						cy := 0;
+					else
+						int_digits(j) := lookup(2*digit + cy - 10 + 1);
+						cy := 1;
+					end if;
+				end loop;
+				if cy > 0 then
+					if n >= int_digits'length then
+						assert false
+							report "ftoa: value exceeds requested width"
+							severity failure;
+						return (1 to ndigits => '#');
+					end if;
+					for j in n downto 1 loop
+						int_digits(j+1) := int_digits(j);
+					end loop;
+					n := n + 1;
+					int_digits(1) := '1';
+				end if;
+			end loop;
+		end if;
+
+		if sign_len + n > ndigits then
+			assert false
+				report "ftoa: value exceeds requested width"
+				severity failure;
+			return (1 to ndigits => '#');
+		end if;
+
+		rem_len := ndigits - (sign_len + n);
+		if rem_len >= 2 then
+			frac_len := rem_len - 1;
+		else
+			frac_len := 0;
+		end if;
+
+		for i in 1 to frac_len loop
+			raw_digit := integer(floor(10.0*mant));
+			if raw_digit < 0 then
+				digit := 0;
+			elsif raw_digit > 9 then
+				digit := 9;
+			else
+				digit := raw_digit;
+			end if;
+			mant := 10.0*mant - real(digit);
+			frac_digits(i) := lookup(digit + 1);
+		end loop;
+
+		raw_digit := integer(floor(10.0*mant));
+		if raw_digit < 0 then
+			guard := 0;
+		elsif raw_digit > 9 then
+			guard := 9;
+		else
+			guard := raw_digit;
+		end if;
+
+		if guard >= 5 then
+			cy := 1;
+			for i in frac_len downto 1 loop
+				exit when cy = 0;
+				digit := character'pos(frac_digits(i)) - character'pos('0');
 				if digit < 9 then
-					retval(i) := lookup(digit+cy+1);
+					frac_digits(i) := lookup(digit + cy + 1);
 					cy := 0;
-				elsif cy > 0 then
-					retval(i) := lookup(digit+cy-10+1);
+				else
+					frac_digits(i) := '0';
+					cy := 1;
+				end if;
+			end loop;
+			for i in n downto 1 loop
+				exit when cy = 0;
+				digit := character'pos(int_digits(i)) - character'pos('0');
+				if digit < 9 then
+					int_digits(i) := lookup(digit + cy + 1);
+					cy := 0;
+				else
+					int_digits(i) := '0';
 					cy := 1;
 				end if;
 			end loop;
 			if cy > 0 then
-				retval := shift_right(retval, 1);
-				n      := n + 1;
-				retval(1) := '1';
+				for j in n downto 1 loop
+					int_digits(j+1) := int_digits(j);
+				end loop;
+				n := n + 1;
+				int_digits(1) := '1';
+				if sign_len + n > ndigits then
+					assert false
+						report "ftoa: rounded value exceeds requested width"
+						severity failure;
+					return (1 to ndigits => '#');
+				end if;
+				rem_len := ndigits - (sign_len + n);
+				if rem_len >= 2 then
+					frac_len := rem_len - 1;
+				else
+					frac_len := 0;
+				end if;
 			end if;
 		end if;
 
-		if num < 0.0 then
-			retval := shift_right(retval,1);
-			retval(1) := '-';
+		retval := (others => ' ');
+		pos := 1;
+		if neg then
+			retval(pos) := '-';
+			pos := pos + 1;
 		end if;
-		if retval(ndigits)='.' then
-			retval := shift_right(retval,1);
+		for i in 1 to n loop
+			retval(pos) := int_digits(i);
+			pos := pos + 1;
+		end loop;
+		if pos <= ndigits then
+			retval(pos) := '.';
+			pos := pos + 1;
 		end if;
+		for i in 1 to frac_len loop
+			retval(pos) := frac_digits(i);
+			pos := pos + 1;
+		end loop;
 
-		return retval(1 to ndigits);
+		return retval;
 	end;
 
 	function to_bcd(
@@ -631,7 +722,7 @@ package body base is
 	function to_hex(
 		constant arg : std_logic_vector)
 		return string is
-		constant tab    : string :="01234567890ABCDEF"; 
+		constant tab    : string := "0123456789ABCDEF"; 
 		variable aux    : unsigned(0 to 4*((arg'length+4-1)/4)-1);
 		variable retval : string(1 to aux'length/4);
 	begin
@@ -695,25 +786,53 @@ package body base is
 		constant arg  : std_logic_vector;
 		constant base : natural := 2)
 		return string is
-		constant table  : string := "0123456789abcdef";
-		variable digit  : std_logic_vector(0 to unsigned_num_bits(base-1)-1);
-		variable aux    : std_logic_vector(0 to arg'length-1);
-		variable retval : string(1 to (arg'length+digit'length-1)/digit'length);
+		constant table : string := "0123456789abcdef";
+
+		function format_pow2 (
+			constant val        : std_logic_vector;
+			constant digit_bits : positive)
+			return string is
+			constant num_digits : natural := (val'length + digit_bits - 1) / digit_bits;
+			variable aux        : std_logic_vector(0 to num_digits*digit_bits-1) := (others => '0');
+			variable digit      : std_logic_vector(0 to digit_bits-1);
+			variable retval     : string(1 to num_digits);
+			variable all_same   : boolean;
+			variable has_meta   : boolean;
+		begin
+			aux(aux'length - val'length to aux'length - 1) := val;
+			for i in retval'range loop
+				digit    := aux((i-1)*digit_bits to i*digit_bits-1);
+				all_same := true;
+				has_meta := false;
+				for j in digit'range loop
+					if digit(j) /= digit(digit'left) then
+						all_same := false;
+					end if;
+					if digit(j) /= '0' and digit(j) /= '1' then
+						has_meta := true;
+					end if;
+				end loop;
+				if not has_meta then
+					retval(i) := table(to_integer(unsigned(digit)) + 1);
+				elsif all_same then
+					retval(i) := to_string(digit(digit'left))(2);
+				else
+					retval(i) := 'X';
+				end if;
+			end loop;
+			return retval;
+		end;
 	begin
-		aux := arg;
-		for i in retval'range loop
-			if (i-1)*digit'length < arg'length then 
-				digit := aux((i-1)*digit'length to i*digit'length-1);
-			else
-				digit := (others => '-');
-			end if;
-			if digit=(0 to digit'length-1 => '-') then
-				retval(i) := '-';
-			else
-				retval(i) := table(to_integer(unsigned(digit))+1);
-			end if;
-		end loop;
-		return retval;
+		if not (base = 2 or base = 4 or base = 8 or base = 16) then
+			assert false
+				report "to_string: only power-of-two bases 2, 4, 8, 16 are supported"
+				severity failure;
+			return "";
+		end if;
+		if arg'length = 0 then
+			return "";
+		end if;
+		return format_pow2(arg, unsigned_num_bits(base - 1));
 	end;
 
 	function to_string(
@@ -725,27 +844,185 @@ package body base is
 	end;
 
 	function to_string(
-		constant arg     : natural;
+		constant arg     : integer;
 		constant width   : natural := 0;
 		constant padding : boolean := false)
 		return string is
-		constant aux : string := natural'image(arg);
+		constant table  : string := "0123456789";
+		variable neg    : boolean := arg < 0;
+		variable n      : integer := arg;
+		variable digits : string(1 to 10) := (others => '0');
+		variable first  : positive := digits'right;
+		variable count  : natural;
+		variable total  : natural;
+		variable raw    : string(1 to 11);
 	begin
-		if width > aux'length then
-			if padding then
-				return (1 to width-aux'length => '0') & aux;
+		loop
+			if neg then
+				digits(first) := table(1 - (n rem 10));
 			else
-				return (1 to width-aux'length => ' ') & aux;
+				digits(first) := table(1 + (n rem 10));
 			end if;
-		elsif width=0 then
-			return aux;
-		elsif width=aux'length then
-			return aux;
+			n := n / 10;
+			exit when n = 0;
+			first := first - 1;
+		end loop;
+
+		count := digits'right - first + 1;
+		if neg then
+			raw(1) := '-';
+			total  := count + 1;
+		else
+			raw(1) := ' ';
+			total  := count;
+		end if;
+		raw(2 to count + 1) := digits(first to digits'right);
+
+		if width = 0 then
+			return raw(1 to count + 1);
+		elsif width >= total then
+			if padding then
+				if neg then
+					return '-' & (1 to width - total => '0') & raw(2 to count + 1);
+				else
+					return (1 to width - total => '0') & raw(2 to count + 1);
+				end if;
+			else
+				if neg then
+					return (1 to width - total => ' ') & raw(1 to count + 1);
+				else
+					return (1 to width - total => ' ') & raw(2 to count + 1);
+				end if;
+			end if;
 		else
 			assert false
-				report "to_string() : width(" & natural'image(width) & ") less than value'length(" & natural'image(aux'length) & ")"
-				severity FAILURE;
+				report "to_string: requested width is smaller than the value"
+				severity failure;
+			return raw(1 to count + 1);
 		end if;
+	end;
+
+	function to_string (constant arg : real) return string is
+		function exp_to_string (constant val : integer) return string is
+			constant table  : string := "0123456789";
+			variable n      : natural := abs(val);
+			variable digits : string(1 to 10) := (others => '0');
+			variable first  : positive := digits'right;
+		begin
+			loop
+				digits(first) := table(1 + (n mod 10));
+				n := n / 10;
+				exit when n = 0;
+				first := first - 1;
+			end loop;
+			if val < 0 then
+				return "-" & digits(first to digits'right);
+			else
+				return digits(first to digits'right);
+			end if;
+		end;
+		variable mant : real;
+		variable exp  : integer;
+		variable str  : string(1 to 13);
+	begin
+		if arg = 0.0 then
+			return ftoa(0.0, 15);
+		elsif abs(arg) >= 1.0e-3 and abs(arg) < 1.0e12 then
+			return ftoa(arg, 15);
+		end if;
+
+		mant := abs(arg);
+		exp  := 0;
+		for i in 0 to 1024 loop
+			exit when mant < 10.0;
+			mant := mant / 10.0;
+			exp  := exp + 1;
+		end loop;
+		for i in 0 to 1024 loop
+			exit when mant >= 1.0;
+			mant := mant * 10.0;
+			exp  := exp - 1;
+		end loop;
+
+		str := ftoa(mant, 13);
+		if str(1 to 2) = "10" then
+			str := "1." & str(4 to str'right) & '0';
+			exp := exp + 1;
+		end if;
+
+		if arg < 0.0 then
+			return "-" & str & "e" & exp_to_string(exp);
+		else
+			return str & "e" & exp_to_string(exp);
+		end if;
+	end;
+
+	function to_string (constant arg : boolean) return string is
+	begin
+		if arg then return "TRUE"; end if;
+		return "FALSE";
+	end;
+
+	function to_string (constant arg : std_logic) return string is
+	begin
+		case arg is
+		when 'U' => return "'U'";
+		when 'X' => return "'X'";
+		when '0' => return "'0'";
+		when '1' => return "'1'";
+		when 'Z' => return "'Z'";
+		when 'W' => return "'W'";
+		when 'L' => return "'L'";
+		when 'H' => return "'H'";
+		when '-' => return "'-'";
+		end case;
+	end;
+
+	function to_string (
+		constant value : character)
+		return string is
+	begin
+		case value is
+		when NUL => return "nul";
+		when SOH => return "soh";
+		when STX => return "stx";
+		when ETX => return "etx";
+		when EOT => return "eot";
+		when ENQ => return "enq";
+		when ACK => return "ack";
+		when BEL => return "bel";
+		when BS  => return "bs";
+		when HT  => return "ht";
+		when LF  => return "lf";
+		when VT  => return "vt";
+		when FF  => return "ff";
+		when CR  => return "cr";
+		when SO  => return "so";
+		when SI  => return "si";
+		when DLE => return "dle";
+		when DC1 => return "dc1";
+		when DC2 => return "dc2";
+		when DC3 => return "dc3";
+		when DC4 => return "dc4";
+		when NAK => return "nak";
+		when SYN => return "syn";
+		when ETB => return "etb";
+		when CAN => return "can";
+		when EM  => return "em";
+		when SUB => return "sub";
+		when ESC => return "esc";
+		when FSP => return "fsp";
+		when GSP => return "gsp";
+		when RSP => return "rsp";
+		when USP => return "usp";
+		when DEL => return "del";
+		when others =>
+			if character'pos(value) = 39 then
+				return "''''";
+			else
+				return "'" & value & "'";
+			end if;
+		end case;
 	end;
 
 	function to_naturalvector (
@@ -1082,7 +1359,7 @@ package body base is
 		variable retval : std_logic_vector(0 to arg1'length/arg2'length-1);
 	begin
 		assert arg1'length mod arg2'length = 0
-			report "std_logic wirebus " & natural'image(arg1'length) & " " & natural'image(arg2'length)
+			report "std_logic wirebus " & to_string(arg1'length, 0, false) & " " & to_string(arg2'length, 0, false)
 			severity failure;
 
 		aux(0 to arg1'length-1) := unsigned(arg1);
@@ -1105,7 +1382,7 @@ package body base is
 		variable retval : natural;
 	begin
 		assert arg1'length mod arg2'length = 0
-			report "natural wirebus " & natural'image(arg1'length) & " " & natural'image(arg2'length)
+			report "natural wirebus " & to_string(arg1'length, 0, false) & " " & to_string(arg2'length, 0, false)
 			severity failure;
 
 		aux1 := arg1;
@@ -1127,7 +1404,7 @@ package body base is
 		variable retval : integer;
 	begin
 		assert arg1'length mod arg2'length = 0
-			report "integer wirebus " & natural'image(arg1'length) & " " & natural'image(arg2'length)
+			report "integer wirebus " & to_string(arg1'length, 0, false) & " " & to_string(arg2'length, 0, false)
 			severity failure;
 
 
@@ -1242,7 +1519,7 @@ package body base is
 		variable byte : std_logic_vector(0 to word'length/2**addr'length-1);
 	begin
 		assert word'length mod byte'length = 0
-			report "multiplex mod : word'length : addr'length" & natural'image(word'length) & ":" & natural'image(addr'length)
+			report "multiplex mod : word'length : addr'length" & to_string(word'length, 0, false) & ":" & to_string(addr'length, 0, false)
 			severity failure;
 
 		assert word'length mod 2**addr'length = 0
@@ -1313,7 +1590,7 @@ package body base is
 		variable retval : unsigned(0 to ((word'length+size-1)/size)*size-1);
 	begin
 		assert word'length mod size = 0
-			report "multiplex mod : word'length : size " & natural'image(word'length) & ":" & natural'image(size)
+			report "multiplex mod : word'length : size " & to_string(word'length, 0, false) & ":" & to_string(size, 0, false)
 			severity failure;
 
 		retval(0 to word'length-1) := unsigned(word);
@@ -1350,7 +1627,7 @@ package body base is
 	begin
 		if full then
 				assert true
-				report "XXXXXX **** " & natural'image(data'length) & "XXXXXX **** " & natural'image(size)
+				report "XXXXXX **** " & to_string(data'length, 0, false) & "XXXXXX **** " & to_string(size, 0, false)
 				severity failure;
 			for i in 0 to size/data'length-1 loop
 

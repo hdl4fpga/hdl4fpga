@@ -92,7 +92,7 @@ begin
 	begin
 
 		assert num_of_taps < 2**delay'length
-			report "num_of_steps " & integer'image(num_of_taps) & " greater or equal than 2**delay'length-1 "  & integer'image(2**delay'length-1)
+			report "num_of_steps " & to_string(num_of_taps) & " greater or equal than 2**delay'length-1 "  & to_string(2**delay'length-1)
 			severity warning;
 
 		pattern := (others => '-');

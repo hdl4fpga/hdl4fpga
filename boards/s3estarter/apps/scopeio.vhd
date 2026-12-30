@@ -36,7 +36,7 @@ use unisim.vcomponents.all;
 
 architecture scopeio of s3estarter is
 
-	constant vt_step  : string := "0.152587890625e-3";  -- 2.5V/ 2.0**14 real'image() does not work on Xilinx ISE
+	constant vt_step  : string := "0.152587890625e-3";  -- 2.5V/ 2.0**14 to_string() does not work on Xilinx ISE
 	constant settings : string := "{"                                                             &
 		"inputs:" & "2"                                                                           & ',' &
 		"waveform:{"                                                                              &
@@ -46,39 +46,39 @@ architecture scopeio of s3estarter is
 				"pixel:"   & "{R:1,G:1,B:1}}"                                                     & ',' &
 			"num_of_segments:" & "2"                                                              & ',' &
 			"grid:{"                                                                              &
-				"width:"  & natural'image(18*32+1)                                                & ',' &
-				"height:" & natural'image( 6*32+1)                                                & ',' &
+				"width:"  & to_string(18*32+1)                                                & ',' &
+				"height:" & to_string( 6*32+1)                                                & ',' &
 				"color:"  & "0xff_ff_00_ff"                                                       & ',' &
 				"background-color:" & "0xff_00_00_00}"                                            & ',' &
 			"axis:{"                                                                              &
 				"horizontal:{"                                                                    &
 					"scales:["                                                                    &
-						natural'image(     2**(0+0)*5**(0+0))                                     & ',' & -- [0]
-						natural'image(     2**(0+0)*5**(0+0))                                     & ',' & -- [1]
-						natural'image(2**((-1)+2+0)*5**(0+0))                                     & ',' & -- [2]
-						natural'image(2**((-1)+1+0)*5**(0+1))                                     & ',' & -- [3]
-						natural'image(2**((-1)+0+1)*5**(1+0))                                     & ',' & -- [4]
-						natural'image(2**((-1)+1+1)*5**(1+0))                                     & ',' & -- [5]
-						natural'image(2**((-1)+2+1)*5**(0+1))                                     & ',' & -- [6]
-						natural'image(2**((-1)+0+1)*5**(1+1))                                     & ',' & -- [7]
-						natural'image(2**((-1)+0+2)*5**(2+0))                                     & ',' & -- [8]
-						natural'image(2**((-1)+1+2)*5**(2+0))                                     & ',' & -- [9]
-						natural'image(2**((-1)+2+2)*5**(0+2))                                     & ',' & -- [10]
-						natural'image(2**((-1)+0+2)*5**(1+2))                                     & ',' & -- [11]
-						natural'image(2**((-1)+0+3)*5**(3+0))                                     & ',' & -- [12]
-						natural'image(2**((-1)+1+3)*5**(3+0))                                     & ',' & -- [13]
-						natural'image(2**((-1)+2+3)*5**(0+3))                                     & ',' & -- [14]
-						natural'image(2**((-1)+0+3)*5**(1+3)) & ']'                               & ',' & -- [15]
+						to_string(     2**(0+0)*5**(0+0))                                     & ',' & -- [0]
+						to_string(     2**(0+0)*5**(0+0))                                     & ',' & -- [1]
+						to_string(2**((-1)+2+0)*5**(0+0))                                     & ',' & -- [2]
+						to_string(2**((-1)+1+0)*5**(0+1))                                     & ',' & -- [3]
+						to_string(2**((-1)+0+1)*5**(1+0))                                     & ',' & -- [4]
+						to_string(2**((-1)+1+1)*5**(1+0))                                     & ',' & -- [5]
+						to_string(2**((-1)+2+1)*5**(0+1))                                     & ',' & -- [6]
+						to_string(2**((-1)+0+1)*5**(1+1))                                     & ',' & -- [7]
+						to_string(2**((-1)+0+2)*5**(2+0))                                     & ',' & -- [8]
+						to_string(2**((-1)+1+2)*5**(2+0))                                     & ',' & -- [9]
+						to_string(2**((-1)+2+2)*5**(0+2))                                     & ',' & -- [10]
+						to_string(2**((-1)+0+2)*5**(1+2))                                     & ',' & -- [11]
+						to_string(2**((-1)+0+3)*5**(3+0))                                     & ',' & -- [12]
+						to_string(2**((-1)+1+3)*5**(3+0))                                     & ',' & -- [13]
+						to_string(2**((-1)+2+3)*5**(0+3))                                     & ',' & -- [14]
+						to_string(2**((-1)+0+3)*5**(1+3)) & ']'                               & ',' & -- [15]
 					"unit:"    & "25.0e-6"                                                        & ',' &
 					"color:"   & "0xff_00_00_00"                                                  & ',' &
 					"background-color:" & "0xff_00_ff_ff}"                                        & ',' &
 				"vertical:{"                                                                      &
 					"unit:"  & "5.0e-3"                                                           & ',' &
-					"width:" & natural'image(6*8)                                                 & ',' &
+					"width:" & to_string(6*8)                                                 & ',' &
 					"color:" & "0xff_00_00_00"                                                    & ',' &
 					"background-color : 0xff_00_ff_ff}},"                                         &
 			"textbox:{"                                                                           &
-				"width:"     & natural'image(21*8)                                                & ',' &
+				"width:"     & to_string(21*8)                                                & ',' &
 				"color:"     & "0xff_ff_00_ff"                                                    & ',' &
 				"background-color:" & "0xff_00_00_00}"                                            & ',' &
 			"main:{"                                                                              &

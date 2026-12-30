@@ -730,7 +730,7 @@ begin
 		end generate;
 		
 		assert wr_fifo and gear/=4
-		report boolean'image(wr_fifo) & " : " & integer'image(gear) & " : " & "direct write fifo unfinished"
+		report to_string(wr_fifo) & " : " & to_string(gear) & " : " & "direct write fifo unfinished"
 		-- severity FAILURE;
 		severity WARNING;
 
