@@ -89,7 +89,7 @@ begin
 	wr_b : block
 		signal cntr : unsigned(0 to wr_addr'length);
 	begin
-		process (si_irdy, si_clk)
+		process (si_clk)
 			variable active : std_logic;
 		begin
 			if rising_edge(si_clk) then
@@ -108,9 +108,9 @@ begin
 					active := '1';
 				end if;
 			end if;
-			wr_ena  <= si_irdy;
-			si_trdy <= si_irdy;
 		end process;
+		wr_ena  <= si_irdy;
+		si_trdy <= si_irdy;
 		wr_addr <= std_logic_vector(cntr(wr_addr'range));
 	end block;
 
