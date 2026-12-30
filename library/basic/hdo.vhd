@@ -84,11 +84,6 @@ package hdo is
 	function "**" (
 		constant object : hdo;
 		constant path   : string)
-		return unsigned;
-
-	function "**" (
-		constant object : hdo;
-		constant path   : string)
 		return character;
 
 	function "**" (
@@ -1797,14 +1792,6 @@ package body hdo is
 			end if;
 		end loop;
 		return 'X';
-	end;
-
-	function "**" (
-		constant object : hdo;
-		constant path   : string)
-		return unsigned is
-	begin
-		return unsigned(std_logic_vector'(resolve(string(object), path)));
 	end;
 
 	function "**" (

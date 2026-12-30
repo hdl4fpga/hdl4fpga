@@ -259,7 +259,7 @@ begin
 		assert rvalue = 3.5 report "real conversion failed" severity failure;
 		bits := document**".bits";
 		assert bits = "1010" report "binary conversion failed" severity failure;
-		ubits := document**".bits";
+		ubits := unsigned(std_logic_vector'(document**".bits"));
 		assert ubits = "1010" report "unsigned conversion failed" severity failure;
 		ubit := document**".bits";
 		assert ubit = '0' report "std_ulogic conversion failed" severity failure;
