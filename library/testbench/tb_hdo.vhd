@@ -222,6 +222,35 @@ begin
 		begin
 			return s'length;
 		end;
+		-- Builds {k0:{v:0,r:0.5},k1:{v:1,r:1.5},...} to stress long objects.
+		function many_keys (
+			constant n : positive)
+			return string is
+			variable buf : string(1 to 32*n+2);
+			variable len : natural := 0;
+			procedure add (
+				constant t : in string) is
+			begin
+				buf(len+1 to len+t'length) := t;
+				len := len + t'length;
+			end;
+		begin
+			add("{");
+			for i in 0 to n-1 loop
+				if i > 0 then
+					add(",");
+				end if;
+				add("k" & natural'image(i) & ":{v:" & natural'image(i) & ",r:" & natural'image(i) & ".5}");
+			end loop;
+			add("}");
+			return buf(1 to len);
+		end;
+		constant keys200 : string := many_keys(200);
+		constant proc_doc : string(11 to 17) := "k:[1,2]";
+		variable vpos, tpos : positive;
+		variable vlen, tlen : natural;
+		variable ebuf : string(1 to 16);
+		variable elen : natural;
 		constant item : hdo := document**".outer.items[1]";
 		variable bits : std_logic_vector(0 to 3);
 		variable widebits : std_logic_vector(0 to 7);
@@ -632,6 +661,45 @@ begin
 			assert str_len(hdo_tostring(iter)) >= 2
 				report "stress loop hdo_tostring failed" severity failure;
 		end loop;
+
+		-- Long object: 200 keys, first, middle, last and missing.
+		assert length(keys200) = 200 report "200-key length failed" severity failure;
+		assert integer'(hdo'(keys200)**".k0.v") = 0 report "200-key first failed" severity failure;
+		assert integer'(hdo'(keys200)**".k100.v") = 100 report "200-key middle failed" severity failure;
+		assert integer'(hdo'(keys200)**".k199.v") = 199 report "200-key last failed" severity failure;
+		assert integer'(hdo'(keys200)**".k200=7") = 7 report "200-key missing failed" severity failure;
+		assert abs(real'(hdo'(keys200)**".k199.r") - 199.5) < 1.0e-12 report "200-key real failed" severity failure;
+
+		-- Decimal numbers must not be read as a value followed by a path.
+		assert string'(hdo'("3.14")**"") = "3.14" report "root decimal failed" severity failure;
+		assert abs(real'(hdo'("[3.14,2]")**"[0]") - 3.14) < 1.0e-12 report "decimal element failed" severity failure;
+		assert abs(real'(hdo'("{v:[1.5,2.5]}")**".v[1]") - 2.5) < 1.0e-12 report "nested decimal failed" severity failure;
+		assert abs(real'(hdo'("[2.5e+3]")**"[0]") - 2500.0) < 1.0e-9 report "positive exponent element failed" severity failure;
+		assert abs(real'(hdo'("[2.5e-3]")**"[0]") - 0.0025) < 1.0e-15 report "negative exponent element failed" severity failure;
+		assert abs(real'(hdo'("{}")**".x=1.25") - 1.25) < 1.0e-12 report "decimal default failed" severity failure;
+		assert integer'(hdo'("{a:[[1,2],[3,4]]}")**".a.1.0") = 3 report "dotted index path failed" severity failure;
+
+		-- A string closes only with the quote that opened it.
+		assert compare_string_test("'aaaaa'", '"' & "aaaaa" & '"') report "quote styles differ" severity failure;
+		assert integer'(hdo'("{a:" & '"' & "x',y" & '"' & ",b:2}")**".b") = 2 report "single quote inside double failed" severity failure;
+		assert integer'(hdo'("{a:'x" & '"' & ",y',b:2}")**".b") = 2 report "double quote inside single failed" severity failure;
+
+		-- Procedure forms of resolve() and escaped().
+		resolve(proc_doc, vpos, vlen, tpos, tlen);
+		assert vpos = 13 and vlen = 5 and tpos = 11 and tlen = 1 report "resolve procedure failed" severity failure;
+		escaped(ebuf, elen, "a 'b c'");
+		assert ebuf(1 to elen) = "ab c" report "escaped procedure failed" severity failure;
+
+		-- Empty list followed by a further step is a miss, not an abort.
+		assert integer'(hdo'("{a:[]}")**".a[0].x=5") = 5 report "empty list step failed" severity failure;
+
+		-- The other quote character is ordinary text inside a string.
+		assert escaped('"' & "it's" & '"') = "it's" report "escaped apostrophe failed" severity failure;
+		assert compact('"' & "a ' b" & '"' & " c") = '"' & "a ' b" & '"' & "c" report "compact mixed quotes failed" severity failure;
+		assert not compare_string_test('"' & "it's" & '"', "its") report "compare apostrophe failed" severity failure;
+
+		assert character'(hdo'("{c:'xy'}")**".c") = 'x' report "quoted character failed" severity failure;
+		assert abs(real'(hdo'("[+4.5]")**"[0]") - 4.5) < 1.0e-12 report "leading plus element failed" severity failure;
 
 		report "tb_hdo: all checks passed" severity note;
 		wait;

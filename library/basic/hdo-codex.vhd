@@ -166,14 +166,14 @@ package body hdo is
 		constant object : string)
 		return string is
 		variable retval : string(1 to object'length);
-		variable escape : boolean;
+		variable quote  : character;
 		variable bkslh  : boolean;
 		variable n      : positive;
 	begin
 		-- Most HDO literals are already compact.  Avoid allocating and copying
 		-- a result buffer when no character can be removed or interpreted.
 		bkslh  := false;
-		escape := false;
+		quote  := NUL;
 		n      := retval'left;
 		for i in object'range loop
 			if isws(object(i)) or object(i)='\' or
@@ -187,13 +187,13 @@ package body hdo is
 						retval(n) := object(j);
 						n := n + 1;
 						bkslh := false;
-					elsif escape then
+					elsif quote/=NUL then
 						retval(n) := object(j);
 						n := n + 1;
 						if object(j)='\' then
 							bkslh := true;
-						elsif object(j)=''' or object(j)='"' then
-							escape := false;
+						elsif object(j)=quote then
+							quote := NUL;
 						end if;
 					else
 						if not isws(object(j)) then
@@ -203,7 +203,7 @@ package body hdo is
 						if object(j)='\' then
 							bkslh := true;
 						elsif object(j)=''' or object(j)='"' then
-							escape := true;
+							quote := object(j);
 						end if;
 					end if;
 				end loop;
@@ -766,13 +766,18 @@ package body hdo is
 		constant object         : in  string;
 		variable position       : inout positive;
 		variable value_position : inout positive;
-		variable value_length   : inout natural) is
+		variable value_length   : inout natural;
+		constant number         : in  boolean := false) is
 		variable quote  : character := NUL;
 		variable bkslh  : boolean := false;
+		variable numeric : boolean := false;
 	begin
 
 		skipws(object, position);
 		value_position := position;
+		if number and position <= object'right then
+			numeric := isdigit(object(position)) or object(position)='-' or object(position)='+';
+		end if;
 		for l in object'range loop             -- Avoid synthesizer loop warnings
 			exit when position > object'right;   -- Avoid synthesizer loop warnings
 
@@ -804,6 +809,18 @@ package body hdo is
 					case object(position) is
 					when '-'|'_' =>
 						position := position + 1;
+					when '.' =>
+						-- decimal point of a number, not the start of a path
+						exit when not (numeric and position < object'right);
+						exit when not isdigit(object(position+1));
+						position := position + 1;
+					when '+' =>
+						-- leading sign, or exponent sign as in 2.5e+3
+						exit when not numeric;
+						if position > value_position then
+							exit when not (object(position-1)='e' or object(position-1)='E');
+						end if;
+						position := position + 1;
 					when others =>
 						exit;
 					end case;
@@ -827,7 +844,7 @@ package body hdo is
 		procedure next_escaped (
 			constant value  : in string;
 			variable pos    : inout natural;
-			variable quoted : inout boolean;
+			variable quoted : inout character;
 			variable slash  : inout boolean;
 			variable valid  : out boolean;
 			variable result : out character) is
@@ -843,10 +860,13 @@ package body hdo is
 				elsif value(pos)='\' then
 					slash := true;
 					pos := pos + 1;
-				elsif value(pos)=''' or value(pos)='"' then
-					quoted := not quoted;
+				elsif quoted=NUL and (value(pos)=''' or value(pos)='"') then
+					quoted := value(pos);
 					pos := pos + 1;
-				elsif quoted then
+				elsif value(pos)=quoted then
+					quoted := NUL;
+					pos := pos + 1;
+				elsif quoted/=NUL then
 					result := value(pos);
 					pos := pos + 1;
 					valid := true;
@@ -863,7 +883,7 @@ package body hdo is
 		end;
 
 		variable pos1, pos2 : natural;
-		variable quoted1, quoted2 : boolean := false;
+		variable quoted1, quoted2 : character := NUL;
 		variable slash1, slash2 : boolean := false;
 		variable valid1, valid2 : boolean;
 		variable char1, char2 : character;
@@ -1341,7 +1361,7 @@ package body hdo is
 					value_position := position;
 					value_length   := 0;
 				else
-					parse_string(object, position, value_position, value_length);
+					parse_string(object, position, value_position, value_length, true);
 					skipws(object, position);
 				end if;
 				tag_position := value_position;
@@ -1552,9 +1572,6 @@ package body hdo is
 						severity note;                                      --|note
 
 					if closed then
-						assert false
-							report "array haven't been opened yet" & at(object, position)
-							severity failure;
 						exit;
 					end if;
 
@@ -2116,7 +2133,7 @@ package body hdo is
 			constant vpos   : positive;
 			constant vlen   : natural)
 			return std_ulogic is
-			variable escape : boolean := false;
+			variable quote  : character := NUL;
 			variable bkslh  : boolean := false;
 			variable c      : character;
 		begin
@@ -2124,8 +2141,8 @@ package body hdo is
 				c := value(i);
 				if bkslh then
 					return to_stdulogic(c);
-				elsif escape then
-					if not (c=''' or c='"' or c='\') then
+				elsif quote/=NUL then
+					if not (c=quote or c='\') then
 						return to_stdulogic(c);
 					end if;
 				elsif not (c=''' or c='"' or c='\' or isws(c)) then
@@ -2133,8 +2150,10 @@ package body hdo is
 				end if;
 				if c='\' then
 					bkslh := true;
-				elsif c=''' or c='"' then
-					escape := not escape;
+				elsif quote=NUL and (c=''' or c='"') then
+					quote := c;
+				elsif c=quote then
+					quote := NUL;
 				end if;
 			end loop;
 			return 'X';
@@ -2165,6 +2184,13 @@ package body hdo is
 		return resolve(string(object), path);
 	end;
 
+	function first_of (
+		constant value : string)
+		return character is
+	begin
+		return value(value'left);
+	end;
+
 	impure --|note
 	function "**" (
 		constant object : hdo;
@@ -2177,6 +2203,15 @@ package body hdo is
 		variable tag_length     : natural;
 	begin
 		resolve_impl(string(object), path, false, 0, result_in_path, value_position, value_length, tag_position, tag_length);
+		if value_length/=0 then
+			if result_in_path then
+				if path(value_position)=''' or path(value_position)='"' then
+					return first_of(escaped(path(value_position to value_position+value_length-1)));
+				end if;
+			elsif object(value_position)=''' or object(value_position)='"' then
+				return first_of(escaped(object(value_position to value_position+value_length-1)));
+			end if;
+		end if;
 		if result_in_path then
 			if path(value_position)='\' then
 				return path(value_position+1);
@@ -2235,18 +2270,18 @@ package body hdo is
 		variable retval : inout string;
 		variable length : inout natural;
 		constant object : in    string) is
-		variable escape : boolean;
+		variable quote  : character;
 		variable bkslh  : boolean;
 	begin
 		length := 0;
-		escape := false;
+		quote  := NUL;
 		bkslh  := false;
 		for i in object'range loop
 			if bkslh then
 				retval(retval'left+length) := object(i);
 				length := length + 1;
-			elsif escape then
-				if not (object(i)=''' or object(i)='"' or object(i)='\') then
+			elsif quote/=NUL then
+				if not (object(i)=quote or object(i)='\') then
 					retval(retval'left+length) := object(i);
 					length := length + 1;
 				end if;
@@ -2258,8 +2293,10 @@ package body hdo is
 				bkslh := false;
 			elsif object(i)='\' then
 				bkslh := true;
-			elsif object(i)=''' or object(i)='"' then
-				escape := not escape;
+			elsif quote=NUL and (object(i)=''' or object(i)='"') then
+				quote := object(i);
+			elsif object(i)=quote then
+				quote := NUL;
 			end if;
 		end loop;
 	end;
@@ -2269,7 +2306,7 @@ package body hdo is
 		return string is
 		variable length : natural;
 		variable retval : string(1 to object'length);
-		variable escape : boolean;
+		variable quote  : character;
 		variable bkslh  : boolean;
 		variable c      : character;
 	begin
@@ -2280,7 +2317,7 @@ package body hdo is
 				if length > 0 then
 					retval(1 to length) := object(object'left to i-1);
 				end if;
-				escape := false;
+				quote  := NUL;
 				bkslh  := false;
 				for j in i to object'right loop
 					c := object(j);
@@ -2288,15 +2325,15 @@ package body hdo is
 						retval(length+1) := c;
 						length := length + 1;
 						bkslh := false;
-					elsif escape then
-						if not (c=''' or c='"' or c='\') then
+					elsif quote/=NUL then
+						if not (c=quote or c='\') then
 							retval(length+1) := c;
 							length := length + 1;
 						end if;
 						if c='\' then
 							bkslh := true;
-						elsif c=''' or c='"' then
-							escape := false;
+						elsif c=quote then
+							quote := NUL;
 						end if;
 					else
 						if not (c=''' or c='"' or c='\' or isws(c)) then
@@ -2306,7 +2343,7 @@ package body hdo is
 						if c='\' then
 							bkslh := true;
 						elsif c=''' or c='"' then
-							escape := true;
+							quote := c;
 						end if;
 					end if;
 				end loop;
@@ -2441,29 +2478,5 @@ package body hdo is
 		end if;
 		return count;
 	end;
-
---	impure --|note
---	function length(
---		constant object : string)
---		return natural is
---
---		function check (
---			constant arg : string)
---			return boolean is
---		begin
---			if arg'length=0 then
---				return false;
---			end if;
---			return true;
---		end;
---		variable length : natural;
---	begin
---		length := 0;
---		for i in object'range loop
---			exit when not check(hdo(object)**length);
---			length := length + 1;
---		end loop;
---		return length;
---	end;
 
 end;

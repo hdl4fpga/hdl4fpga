@@ -149,6 +149,29 @@ begin
 
 	end generate;
 
+	ddrio_b : block
+	begin
+		obufds_i : obufds
+		generic map (
+			iostandard => "DIFF_SSTL135")
+		port map (
+			i  => '0',
+			o  => ddr3_clk_p,
+			ob => ddr3_clk_n);
+
+		dqs_g : for i in ddr3_dqs_p'range generate
+			iobuf_i : iobufds
+			generic map (
+				iostandard => "DIFF_SSTL135")
+			port map (
+				t   => 'Z',
+				i   => '0',
+				io  => ddr3_dqs_p(i),
+				iob => ddr3_dqs_n(i));
+
+		end generate;
+	end block;
+
 	ser_debug_e : entity hdl4fpga.ser_debug
 	generic map (
 		settings => hdo(settings)**".video")
