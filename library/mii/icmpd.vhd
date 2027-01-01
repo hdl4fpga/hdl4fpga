@@ -30,7 +30,6 @@ use hdl4fpga.ipoepkg.all;
 
 entity icmpd is
 	port (
-		tp : out std_logic_vector(1 to 32);
 		miirx_clk   : in  std_logic;
 
 		sharx_frm   : in  std_logic;
@@ -71,10 +70,6 @@ begin
 	sharx_trdy     <= '1';
 	ipv4lenrx_trdy <= '1';
 	icmprx_trdy    <= '1';
-
-		tp(1) <= (icmprx_frm) or (icmptx_frm or icmptx_irdy);
-		tp(2) <= (icmprx_irdy)  or (icmptx_irdy and icmptx_trdy);
-		tp(3 to 3+icmptx_data'length-1) <= icmptx_data when (icmptx_frm or icmptx_irdy)='1' else icmprx_data;
 
 	rqst_b : block
 		constant icmprx_frame : string := compact('{'                                    &
@@ -130,7 +125,7 @@ begin
 
 		recalculate_icmp_chksum_e : entity hdl4fpga.mii_adjlen
 		port map (
-			clk     => miitx_clk,
+			clk     => miirx_clk,
 			init    => 
 				std_logic_vector'(hdo(frames)**".data.icmp.rqst.type") & 
 				std_logic_vector'(hdo(frames)**".data.icmp.rqst.code"),

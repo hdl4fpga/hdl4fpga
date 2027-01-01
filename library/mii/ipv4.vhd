@@ -187,6 +187,7 @@ begin
 			signal dflt_equ  : std_logic;
 			signal icmp_equ  : std_logic;
 			signal udp_equ   : std_logic;
+			signal icmp_tp : std_logic_vector(1 to 32);
 		begin
 
 			bcstcmp_i : entity hdl4fpga.sio_cmp
@@ -624,9 +625,16 @@ begin
 
 	end block;
 
+--		tp(1) <= (ipv4rx_frm); -- or (ipv4tx_frm or ipv4tx_irdy);
+--		tp(2) <= (ipv4rx_irdy); --  or (ipv4tx_irdy and ipv4tx_trdy);
+--		tp(3 to 3+ipv4rx_data'length-1) <= ipv4rx_data; -- when (ipv4tx_frm or ipv4tx_irdy)='0' else ipv4tx_data;
+
+--		tp(1) <= (icmprx_frm); -- or (ipv4tx_frm or ipv4tx_irdy);
+--		tp(2) <= (icmprx_irdy); --  or (ipv4tx_irdy and ipv4tx_trdy);
+--		tp(3 to 3+icmprx_data'length-1) <= icmprx_data; -- when (ipv4tx_frm or ipv4tx_irdy)='0' else ipv4tx_data;
+
 	icmpd_i : entity hdl4fpga.icmpd
 	port map (
-		tp => tp,
 		miirx_clk      => miirx_clk,
 		sharx_frm      => tha1rx_frm,
 		sharx_irdy     => tha1rx_irdy,

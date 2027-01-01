@@ -51,8 +51,9 @@ begin
 				cntr := cntr + 1;
 			end if;
 			if (so_frm or so_irdy)='0' then
-				cntr := (others => '0');
-				cntr := cntr-bitdata'length/so_data'length;
+--				cntr := (others => '0');
+--				cntr := cntr-bitdata'length/so_data'length;
+				cntr := to_unsigned(2**cntr'length - (bitdata'length/so_data'length), cntr'length);
 			end if;
 			if so_frm='0' then
 				if so_irdy='0' then

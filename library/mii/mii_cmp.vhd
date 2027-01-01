@@ -30,6 +30,7 @@ entity mii_cmp is
 	generic (
 		bitdata : std_logic_vector);
     port (
+		tp : out std_logic_vector(1 to 32);
 		mii_clk : in  std_logic;
 		frm     : in  std_logic := '0';
 		irdy    : in  std_logic := '0';
@@ -39,16 +40,13 @@ entity mii_cmp is
 end;
 
 architecture def of mii_cmp is
-	signal si_data : std_logic_vector(data'range) := (others => '-');
 	signal so_data : std_logic_vector(data'range);
 begin
 
-	mem_i : entity hdl4fpga.sio_ram
+	mem_i : entity hdl4fpga.sio_rom
    	generic map (
 		bitdata => bitdata)
 	port map (
-		si_clk  => mii_clk,
-		si_data => si_data,
 		so_clk  => mii_clk,
 		so_frm  => frm,
 		so_irdy => irdy,

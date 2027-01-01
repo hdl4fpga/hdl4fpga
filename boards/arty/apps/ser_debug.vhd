@@ -61,13 +61,12 @@ architecture ser_debug of arty is
 	alias sys_clk is gclk100;
 
 	signal so_frm          : std_logic;
-	signal so_irdy         : std_logic := '1';
+	signal so_irdy         : std_logic := '0';
 	signal so_trdy         : std_logic := '1';
 	signal so_data         : std_logic_vector(0 to 8-1);
-	signal si_frm          : std_logic;
+	signal si_frm          : std_logic := '0';
 	signal si_irdy         : std_logic := '1';
 	signal si_trdy         : std_logic := '1';
-	signal si_end          : std_logic;
 	signal si_data         : std_logic_vector(0 to 8-1);
 
 	signal videoio_clk     : std_logic;
@@ -80,10 +79,6 @@ architecture ser_debug of arty is
 	signal video_pixel     : std_logic_vector(settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1 downto 0);
 	signal dvid_crgb       : std_logic_vector(4*hdo(settings)**".video.gear=2"-1 downto 0);
 
-	signal ser_clk         : std_logic;
-	signal ser_frm         : std_logic;
-	signal ser_irdy        : std_logic;
-	signal ser_data        : std_logic_vector(0 to eth_rxd'length-1);
 
 	signal tp  : std_logic_vector(1 to 32);
 
@@ -189,7 +184,7 @@ begin
 	generic map (
 		settings => hdo(settings)**".video")
 	port map (
-		ser_clk      => eth_tx_clk, 
+		ser_clk      => eth_rx_clk, 
 		ser_frm      => tp(1), 
 		ser_irdy     => tp(2),
 		ser_data     => tp(3 to 3+4-1), 

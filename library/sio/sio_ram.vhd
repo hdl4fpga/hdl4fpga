@@ -65,7 +65,8 @@ begin
 		begin
 			if rising_edge(so_clk) then
 				if (so_frm or so_irdy)='0' then
-					cntr <= to_unsigned(0, cntr'length)-bitdata'length/so_data'length;
+--					cntr <= to_unsigned(0, cntr'length)-bitdata'length/so_data'length;
+					cntr <= to_unsigned(2**cntr'length - (bitdata'length/so_data'length), cntr'length);
 				elsif so_irdy='1' then
 					cntr <= cntr + 1;
 				end if;

@@ -124,7 +124,7 @@ begin
 	xtal_p <= not xtal after 5 ns;
 	xtal_n <=     xtal after 5 ns;
 
-	btn0   <= '1', '1' after 2 us;
+	btn0   <= '1', '0' after 100 ns;
 
 	process (btn0, mii_refclk)
 		variable req : std_logic;
@@ -275,7 +275,7 @@ begin
 --				"icmp:" & string'(hdo(data)**"[1]") & "," &
 				-- "udp:" & string'(hdo(data)**"[5]") & "," &
 --				"udp:" & string'(hdo(data)**"[4]") & "," &
-				"udp:" & string'(hdo(data)**"[4]") &
+				"icmp:" & string'(hdo(data)**"[1]") &
 				"}")
 		port map (
 			req  => mii_req,
