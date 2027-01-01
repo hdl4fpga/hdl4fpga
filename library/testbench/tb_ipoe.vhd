@@ -104,7 +104,7 @@ begin
 		txen => txen,
 		txd  => txd);
 
-	tbehrx_e : entity hdl4fpga.eth_rx
+	tbethrx_e : entity hdl4fpga.eth_rx
 	port map (
 		mii_clk  => rxc,
 		mii_frm  => rxdv,

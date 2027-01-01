@@ -113,7 +113,7 @@ begin
 		hwaddr        => hwaddr,
 		ipv4addr      => ipv4addr)
 	port map (
-		tp            => tp_mii,
+		tp            => tp,
 		dhcpcd_req    => dhcpcd_req,
 		dhcpcd_rdy    => dhcpcd_rdy,
 
@@ -225,9 +225,9 @@ begin
 --	tp(2) <= (srztx_irdy and srztx_trdy) or (pylrx_irdy and pylrx_trdy);
 --	tp(3 to 3+srztx_data'length-1) <= srztx_data when srztx_frm='1' else pylrx_data;
 
-	tp(1) <= si_frm or pylrx_frm;
-	tp(2) <= (si_irdy and sitrdy) or (pylrx_irdy and pylrx_trdy);
-	tp(3 to 3+si_data'length-1) <= si_data when si_frm='1' else pylrx_data;
+--	tp(1) <= si_frm or pylrx_frm;
+--	tp(2) <= (si_irdy and sitrdy) or (pylrx_irdy and pylrx_trdy);
+--	tp(3 to 3+si_data'length-1) <= si_data when si_frm='1' else pylrx_data;
 
 	sio_flow_e : entity hdl4fpga.sio_flow
 	port map (

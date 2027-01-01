@@ -259,7 +259,7 @@ begin
 						rdy <= req;
 					else
 						pos <= pos - txd'length;
-						if pos > 1 then
+						if pos > txd'length-1  then
 							addr <= addr + txd'length;
 						end if;
 					end if;

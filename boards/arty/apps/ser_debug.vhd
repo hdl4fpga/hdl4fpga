@@ -108,10 +108,19 @@ begin
 		video_clk       => video_clk);
 
 	ipoe_g : if io_link="io_ipoe" generate
-		signal mii_txc  : std_logic;
+		signal mii_rxd  : std_logic_vector(eth_rxd'range);
+		signal mii_rxdv : std_logic;
 		signal mii_txd  : std_logic_vector(eth_rxd'range);
 		signal mii_txen : std_logic;
 	begin
+		process(eth_rx_clk)
+		begin
+			if rising_edge(eth_rx_clk) then
+				mii_rxdv <= eth_rx_dv;
+				mii_rxd  <= eth_rxd; 
+			end if;
+		end process;
+
 		mii_e : entity hdl4fpga.link_mii
 		generic map (
 			rmii_enable => false,
@@ -136,14 +145,18 @@ begin
 			mii_txd  => mii_txd,
 
 			mii_rxc  => eth_rx_clk,
-			mii_rxdv => eth_rx_dv, 
-			mii_rxd  => eth_rxd);   
+			mii_rxdv => mii_rxdv, 
+			mii_rxd  => mii_rxd);   
 
-		process(eth_rx_clk)
+--		tp(1) <= mii_txen;
+--		tp(2) <= mii_txen;
+--		tp(3 to 3+4-1) <= mii_txd;
+
+		process(eth_tx_clk)
 		begin
-			if rising_edge(eth_rx_clk) then
-				eth_tx_en  <= mii_txen;
-				eth_txd    <= mii_txd;
+			if rising_edge(eth_tx_clk) then
+				eth_tx_en <= mii_txen;
+				eth_txd   <= mii_txd;
 			end if;
 		end process;
 
@@ -168,18 +181,19 @@ begin
 				i   => '0',
 				io  => ddr3_dqs_p(i),
 				iob => ddr3_dqs_n(i));
-
 		end generate;
+
 	end block;
 
 	ser_debug_e : entity hdl4fpga.ser_debug
 	generic map (
 		settings => hdo(settings)**".video")
 	port map (
-		ser_clk      => ser_clk, 
+		ser_clk      => eth_tx_clk, 
 		ser_frm      => tp(1), 
 		ser_irdy     => tp(2),
-		ser_data     => tp(3 to 3+8-1), 
+		ser_data     => tp(3 to 3+4-1), 
+--		ser_data     => tp(3 to 3+8-1), 
 		
 		video_clk    => video_clk,
 		video_shift_clk => video_shift_clk,

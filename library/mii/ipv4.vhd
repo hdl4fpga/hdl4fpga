@@ -626,6 +626,7 @@ begin
 
 	icmpd_i : entity hdl4fpga.icmpd
 	port map (
+		tp => tp,
 		miirx_clk      => miirx_clk,
 		sharx_frm      => tha1rx_frm,
 		sharx_irdy     => tha1rx_irdy,
@@ -653,7 +654,7 @@ begin
 	generic map (
 		hwaddr => hwaddr)
 	port map (
-		tp => tp,
+--		tp => tp,
 
 		dhcpcd_req => dhcpcd_req,
 		dhcpcd_rdy => dhcpcd_rdy,

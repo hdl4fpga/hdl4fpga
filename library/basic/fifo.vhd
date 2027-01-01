@@ -148,7 +148,7 @@ entity fifo is
 		dst_trdy   : in  std_logic := '1';
 		dst_data   : buffer std_logic_vector);
 
-	constant debug       : boolean := hdo(settings)**".debug=true";
+	constant debug       : boolean := hdo(settings)**".debug=false";
 	constant depth       : natural := hdo(settings)**".depth=0";
 	constant data        : std_logic_vector := hdo(settings)**".data";
 	constant synchronous : boolean := hdo(settings)**".synchronous=true";
