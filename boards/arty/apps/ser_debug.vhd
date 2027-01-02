@@ -54,7 +54,7 @@ architecture ser_debug of arty is
 				"pixel:"   & "{R:1,G:1,B:1}}}]";
 
 
-	constant settings : string := hdo(presets)**".vga";
+	constant settings : string := hdo(presets)**".hdmi";
 	constant video_settings : string := hdo(settings)**".video";
 	constant io_link  : string := settings**".io_link";
 
@@ -123,7 +123,7 @@ begin
 			ipv4addr => aton("192.168.0.14"),
 			n        => eth_rxd'length)
 		port map (
-			tp       => tp,
+--			tp       => tp,
 			si_frm   => si_frm,
 			si_irdy  => si_irdy,
 			si_trdy  => si_trdy,
@@ -143,9 +143,9 @@ begin
 			mii_rxdv => mii_rxdv, 
 			mii_rxd  => mii_rxd);   
 
---		tp(1) <= mii_txen;
---		tp(2) <= mii_txen;
---		tp(3 to 3+4-1) <= mii_txd;
+			tp(1) <= mii_txen;
+			tp(2) <= mii_txen;
+			tp(3 to 3+4-1) <= mii_txd;
 
 		process(eth_tx_clk)
 		begin
@@ -188,7 +188,6 @@ begin
 		ser_frm      => tp(1), 
 		ser_irdy     => tp(2),
 		ser_data     => tp(3 to 3+4-1), 
---		ser_data     => tp(3 to 3+8-1), 
 		
 		video_clk    => video_clk,
 		video_shift_clk => video_shift_clk,
@@ -200,9 +199,9 @@ begin
 	process (video_clk)
 	begin
 		if rising_edge(video_clk) then
-			ja(1)  <= video_pixel(2);
-			ja(2)  <= video_pixel(1);
-			ja(3)  <= video_pixel(0);
+			ja(1)  <= video_pixel(settings**".video.pixel.R=8"+settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+			ja(2)  <= video_pixel(settings**".video.pixel.G=8"+settings**".video.pixel.B=8"-1);
+			ja(3)  <= video_pixel(settings**".video.pixel.B=8"-1);
 			ja(4)  <= video_hzsync;
 			ja(10) <= video_vtsync;
 		end if;
@@ -212,19 +211,21 @@ begin
 		signal q : std_logic_vector(0 to 4-1);
 		signal p : std_logic_vector(q'range);
 		signal n : std_logic_vector(p'range);
+		signal crgb : std_logic_vector(4*hdo(settings)**".video.gear=2"-1 downto 0);
 	begin
+		crgb <= not reverse(dvid_crgb,2);
 		oddr_i : entity hdl4fpga.ogbx
 		generic map (
 			device => hdo(settings)**".sdram.phy_data.device",
 			size   => 4,
 			gear   => hdo(settings)**".video.gear")
 		port map (
-			clk   => video_shift_clk,
+			clk   => video_clkx2,
 			clkx2 => video_clkx2,
-			d     => dvid_crgb,
+			d     => crgb,
 			q     => q);
 
-		hdmi_g : for i in q'range generate
+		obufds_g : for i in q'range generate
 			obufds_i : obufds
 			generic map (
 				iostandard => "TMDS_33",
@@ -234,8 +235,8 @@ begin
 				o  => p(i),
 				ob => n(i));
 		end generate;
-		(jb(1), jb(3), jb(7), jb(9))  <= p;
-		(jb(2), jb(4), jb(8), jb(10)) <= n;
+		(jb(9),  jb(1), jb(3), jb(7)) <= p;
+		(jb(10), jb(2), jb(4), jb(8)) <= n;
 
 	end generate;
 
